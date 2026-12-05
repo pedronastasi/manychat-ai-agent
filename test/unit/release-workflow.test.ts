@@ -162,7 +162,7 @@ describe('write access is confined to the release workflow', () => {
   it('deepseek.yml pins the shared review workflow to its exact commit (specs/010, specs/011)', () => {
     const body = readFileSync(join(WORKFLOW_DIR, 'deepseek.yml'), 'utf8');
     expect(body).toMatch(
-      /pedronastasi\/dev-standards\/\.github\/workflows\/deepseek-review\.yml@a0ab86ddbcd9f6cfa3738b77dca6dc7b8c7c5a16/,
+      /pedronastasi\/dev-standards\/\.github\/workflows\/deepseek-review\.yml@05e770b5c093fb59b71988f72235e6d92aff517a/,
     );
   });
 
