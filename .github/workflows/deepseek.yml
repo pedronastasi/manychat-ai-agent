@@ -1,0 +1,21 @@
+name: DeepSeek Review
+
+# A code review on every pull request, posted by DeepSeek
+# (deepseek-v4-flash by default):
+# https://github.com/pedronastasi/dev-standards
+# Needs a DEEPSEEK_API_KEY secret in the repository, from
+# https://platform.deepseek.com.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@main
+    permissions: { contents: read, pull-requests: write }
+    secrets:
+      deepseek-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
