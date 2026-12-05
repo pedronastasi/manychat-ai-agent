@@ -14,23 +14,13 @@ permissions:
   pull-requests: write
 
 jobs:
+  # Opens and updates the release PR; on merge, tags and writes CHANGELOG.md:
+  # https://github.com/pedronastasi/dev-standards. The guard keeps a copy of this
+  # file in a tenant project from opening release PRs there.
   release-please:
-    # The workflow file is synced to the deploy repo via force push. Without
-    # this guard release-please runs on both repos, creating duplicate release
-    # PRs — and on the org repo it fails because GITHUB_TOKEN cannot open PRs.
     if: github.repository == 'pedronastasi/manychat-ai-agent'
-    runs-on: ubuntu-latest
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-      version: ${{ steps.release.outputs.version }}
-    steps:
-      # No checkout step: the action works through the API, not the worktree.
-      - uses: googleapis/release-please-action@v5
-        id: release
-        with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+    uses: pedronastasi/dev-standards/.github/workflows/release-please.yml@main
+    permissions: { contents: write, pull-requests: write }
 
   publish-npm:
     needs: release-please

@@ -164,7 +164,7 @@ Nine non-negotiable clauses:
 
 ## CI
 
-GitHub Actions (`ci.yml`): `verify` runs typecheck → lint → format:check → test:coverage → eval:mock → conversation suite validation → build; `docs` runs the Renovate config validator and docs:build beside it; plus Gitleaks (secrets scan) and CodeQL. `docs.yml` deploys the docs site to GitHub Pages on every push to `main`.
+GitHub Actions (`ci.yml`): `standard` calls dev-standards' `node-ci.yml`, which runs typecheck → lint → format:check → test:coverage → build (with ffmpeg), the spec metadata check, the Renovate config validator, Gitleaks, Semgrep and CodeQL; `evals` runs the mock evals and the conversation suite validation, and `docs` runs docs:build, beside it. `docs.yml` deploys the docs site to GitHub Pages on every push to `main`.
 
 ## Environment
 
@@ -182,3 +182,31 @@ All env vars documented in `.env.example`. Key variables:
   `LANGSMITH_PROJECT`. Default `off`
 
 Tenant config (`config/prompt.md`, `catalog.json`, `rules.json`, optional `tools.json`) reloads on `SIGHUP` without restart.
+
+## Conventions
+
+Read by the `sdlc` plugin's skills
+([pedronastasi/dev-standards](https://github.com/pedronastasi/dev-standards)).
+Keep the keys exactly as written; change only the values. A value of `none`
+means the repository does not have that thing.
+
+| Key               | Value                                                                                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Specs             | `specs/`                                                                                                                                                                                                           |
+| Constitution      | `specs/000-constitution.md`                                                                                                                                                                                        |
+| ADRs              | `docs/adr/`                                                                                                                                                                                                        |
+| ADR index         | `docs/guides/how-it-works.md` § Design decisions                                                                                                                                                                   |
+| Tests             | `test/unit/` and `test/integration/` (Vitest, PGlite); eval cases in `evals/golden/`                                                                                                                               |
+| Spec citation     | `(specs/NNN Vn)` in the `describe` name; a header comment citing `specs/NNN-slug.md` where a file covers a whole spec                                                                                              |
+| Bootstrap         | `pnpm install --frozen-lockfile && pnpm bootstrap`                                                                                                                                                                 |
+| Checks (CI order) | `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:coverage && pnpm build && pnpm eval:mock && pnpm eval:conversations:validate && pnpm docs:build`                                                    |
+| Checks env        | The evals: `AGENT_MODEL=mock:demo PUBLIC_BASE_URL=https://ci.example.com MANYCHAT_SHARED_SECRET=ci-secret-ci-secret-ci-secret-xx DATABASE_URL=pglite CONFIG_DIR=test/fixtures/config`; the video tests need ffmpeg |
+| Build             | `pnpm build`                                                                                                                                                                                                       |
+| Private data      | Any tenant's data: business names, people, prices, schedules, URLs, prompts and catalogues (C1); contacts' names, phone numbers, email addresses and messages; API keys, tokens and `.env` values                  |
+| Leak words        | Ask the user for the real business names, people and prices to search for; none are stored on disk                                                                                                                 |
+| Language          | English for everything in the repository, fixtures and eval cases included (C9). A tenant's copy lives in its own `config/`, outside this repository                                                               |
+| Worktrees         | `.claude/worktrees/`                                                                                                                                                                                               |
+| Merge style       | merge commits                                                                                                                                                                                                      |
+| Example spec      | `specs/008-spec-metadata.md`                                                                                                                                                                                       |
+| Example ADR       | `docs/adr/0001-hybrid-race-reply-path.md`                                                                                                                                                                          |
+| Example PR        | none yet                                                                                                                                                                                                           |

@@ -26,6 +26,7 @@ Cite the spec clause a behavioural change satisfies (Constitution C8).
 | `pnpm test`                                        |        |
 | `pnpm eval:mock`                                   |        |
 | `pnpm typecheck && pnpm lint && pnpm format:check` |        |
+| `pnpm spec:index`, index unchanged                 |        |
 
 ## Risk
 
