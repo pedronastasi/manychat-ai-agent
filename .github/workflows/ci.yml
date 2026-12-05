@@ -5,9 +5,10 @@ on:
   pull_request:
 
 # A new push to a pull request cancels the run still going for its previous
-# commit. Runs on main always finish: deploys and releases wait for them.
+# commit. Every other run, such as a push to main, gets a group of its own, so
+# it is never queued behind another or cancelled: deploys and releases wait for it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
