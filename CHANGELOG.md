@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.36.4](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.3...v0.36.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update minor dependencies ([92f2eaf](https://github.com/pedronastasi/manychat-ai-agent/commit/92f2eaf18f092a01cf747428ea65bc49b9d7b54b))
+* **deps:** update minor dependencies ([d5b9681](https://github.com/pedronastasi/manychat-ai-agent/commit/d5b9681f4845ecd6d8f3ee036dcb14245a2d3123))
+
+
+### Specs and Docs
+
+* bring spec 026 up to 0.36.0 and scope the first Python release ([9823093](https://github.com/pedronastasi/manychat-ai-agent/commit/9823093b65991132c6dd8bc4116661b92c9ab346))
+* describe the shared release job and spec-index header ([ca4761d](https://github.com/pedronastasi/manychat-ai-agent/commit/ca4761dc7d81d8bea704cac4042ac127f744164e))
+* leave 051 out of the first Python release, with 016 that grades it ([0059e13](https://github.com/pedronastasi/manychat-ai-agent/commit/0059e13a6ce7cab8ded22077855da55f561f3e4d))
+
+
+### Dependencies
+
+* **deps:** lock file maintenance ([c4637ea](https://github.com/pedronastasi/manychat-ai-agent/commit/c4637ea15885983f5dbd67b1f894c2ee8b492297))
+* **deps:** lock file maintenance ([61e1cf7](https://github.com/pedronastasi/manychat-ai-agent/commit/61e1cf79f7b04ca15d548f28d49cc59df9fd6191))
+
 ## [0.36.3](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.2...v0.36.3) (2026-11-21)
 
 
