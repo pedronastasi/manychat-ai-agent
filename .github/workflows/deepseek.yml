@@ -22,8 +22,11 @@ permissions:
 jobs:
   review:
     # Same guard as release.yml: a copy of this file in a tenant project has no
-    # DEEPSEEK_API_KEY, so it must stay inert there.
+    # DEEPSEEK_API_KEY, so it must stay inert there. Fork, draft and bot skips
+    # live in the pinned shared workflow; a fork pull request gets no secret on
+    # `pull_request` in any case.
     if: github.repository == 'pedronastasi/manychat-ai-agent'
+    timeout-minutes: 30
     uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@a0ab86ddbcd9f6cfa3738b77dca6dc7b8c7c5a16 # main, 2026-12-06, dev-standards#10
     permissions: { contents: read, pull-requests: write }
     secrets:

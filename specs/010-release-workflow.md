@@ -324,9 +324,11 @@ before anyone is on one is complexity with no reader.
   in CI rather than at the next release.
 - `ci.yml` retains `permissions: contents: read`. A test asserts no workflow
   other than `release.yml` requests `contents: write`.
-- A test asserts `deepseek.yml` pins the shared review workflow to a commit
-  rather than `@main`, so the skip of the Release PR — whose author is a bot —
-  rests on a workflow this repository chose at a fixed commit.
+- A test asserts `deepseek.yml` pins the shared review workflow to its exact
+  commit, not `@main`, so the reviewer cannot change under this repository
+  without a deliberate bump here. The skip of the Release PR — its author is a
+  bot — is enforced inside that pinned workflow and trusted at the pinned
+  commit; it is not re-tested here.
 
 **What this does not prove.** Nothing here checks the changelog for tenant data
 (C1). The Release PR puts the text in front of a human with the `006` checklist
