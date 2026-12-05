@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.36.5](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.4...v0.36.5) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update patch dependencies ([cab9443](https://github.com/pedronastasi/manychat-ai-agent/commit/cab94431aeba603c42a2bccdd74bf6cac1241b93))
+* **deps:** update patch dependencies ([c5b0fdb](https://github.com/pedronastasi/manychat-ai-agent/commit/c5b0fdb6f314556a4013496afa6561a4b481372f))
+
+
+### Specs and Docs
+
+* **specs:** narrow 010/011 verification to the tested pin (C8) ([85ad56c](https://github.com/pedronastasi/manychat-ai-agent/commit/85ad56cf9b9f736cd2f0df77f3700eed59eddc17))
+
+
+### Dependencies
+
+* **deps:** lock file maintenance ([f7387ff](https://github.com/pedronastasi/manychat-ai-agent/commit/f7387ff37f0408007d726b9db9b87f2f2f1df30f))
+* **deps:** lock file maintenance ([c3b1e7c](https://github.com/pedronastasi/manychat-ai-agent/commit/c3b1e7c47b57a3628b4b7dfc9512ab5e1df78f2c))
+* **deps:** update pnpm to v12.26.0 ([60a061f](https://github.com/pedronastasi/manychat-ai-agent/commit/60a061f9481e8b8929f7107e8a67a063852a52ae))
+* **deps:** update pnpm to v12.26.0 ([98e7993](https://github.com/pedronastasi/manychat-ai-agent/commit/98e799338a9dd15c3225825ce72c22a5aa712960))
+
 ## [0.36.4](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.3...v0.36.4) (2026-12-05)
 
 
