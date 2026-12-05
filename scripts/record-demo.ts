@@ -54,6 +54,8 @@ async function waitForReady(): Promise<void> {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     try {
+      // The server this script just started, on loopback: nothing leaves the machine.
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
       const response = await fetch(`http://127.0.0.1:${PORT}/ready`);
       if (response.ok) return;
     } catch {

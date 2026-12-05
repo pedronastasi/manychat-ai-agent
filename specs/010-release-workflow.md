@@ -217,15 +217,9 @@ permissions:
   pull-requests: write
 jobs:
   release-please:
-    runs-on: ubuntu-latest
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-    steps:
-      - uses: googleapis/release-please-action@v5
-        id: release
-        with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+    if: github.repository == 'pedronastasi/manychat-ai-agent'
+    uses: pedronastasi/dev-standards/.github/workflows/release-please.yml@main
+    permissions: { contents: write, pull-requests: write }
   publish-npm: # needs release-please; runs only when release_created
     permissions: { contents: read, id-token: write }
   publish-image: # needs release-please; runs only when release_created
@@ -237,13 +231,18 @@ grant sits on the job that uses it, so `release-please` never holds
 `id-token` or `packages`, and npm publish authenticates through OIDC trusted
 publishing with no stored registry token (`033`).
 
-The workflow points at the two configuration files and declares nothing about
-the release itself. The action also accepts a `release-type` input inline, which
+The `release-please` job calls dev-standards' shared `release-please.yml`, at
+`main`, as every repository on the shared standard does. That workflow runs
+`googleapis/release-please-action@v5` with `config-file:
+release-please-config.json` and `manifest-file: .release-please-manifest.json`,
+and passes on the action's `release_created`, `tag_name` and `version`, which
+the publish jobs read. It points at the two configuration files and declares
+nothing about the release itself. The action also accepts a `release-type` input inline, which
 would put the release's shape in two places — the changelog sections and the
 pre-1.0 bump rules have to live in the config file regardless, so the workflow
 is kept to permissions and wiring.
 
-The `release-please` job has no `actions/checkout` step. The action operates
+The shared job has no `actions/checkout` step. The action operates
 through the GitHub API rather than a working tree, so a checkout would be cost
 with no effect. The publish jobs do check out, at the release tag, because they
 build what they ship.

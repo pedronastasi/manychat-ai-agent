@@ -119,6 +119,12 @@ frontmatter. It is committed so it is readable on the repository's front page,
 and a test asserts the committed copy matches what the generator produces, so a
 hand-edit or a forgotten regeneration fails CI rather than drifting.
 
+The generator writes the same banner and introduction as dev-standards'
+spec-index, byte for byte, because CI also runs that shared check on this file
+(the `specs` job of the shared `node-ci.yml`). Its introduction links the shared
+spec metadata rules, which follow this spec. Where the two differ, this spec
+decides for this repository, and the shared check fails until they agree again.
+
 ## Verification
 
 - A test asserts, for every file in `specs/`: frontmatter is present, `status`
