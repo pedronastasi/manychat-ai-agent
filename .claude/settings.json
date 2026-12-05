@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "dev-standards": {
+      "source": {
+        "source": "github",
+        "repo": "pedronastasi/dev-standards"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "sdlc@dev-standards": true
+  }
+}

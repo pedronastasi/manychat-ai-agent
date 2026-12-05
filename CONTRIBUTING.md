@@ -102,21 +102,23 @@ exists, and which describe code that does not. It is generated - run
 
 ## Repository skills
 
-[`.claude/skills/`](.claude/skills/) holds instructions for the workflows this
-repo has conventions about, so they do not depend on remembering them.
+The workflow skills come from the `sdlc` plugin of
+[`pedronastasi/dev-standards`](https://github.com/pedronastasi/dev-standards),
+which [`.claude/settings.json`](.claude/settings.json) offers to everyone who opens
+this repository. They read the Conventions table in `CLAUDE.md` for this
+repository's paths and checks, so one copy serves every repository.
 
-| Skill            | Use it to                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `adr`            | Pressure-test a decision, then record it in `docs/adr/`.                                   |
-| `spec`           | Settle what a spec must say, then write it in `specs/`.                                    |
-| `new-skill`      | Add another one of these.                                                                  |
-| `eval-review`    | Grade `pnpm eval` replies against `review` criteria and the 016 rubric, quoting the reply. |
-| `implement-spec` | Build a `specified` spec in its own worktree, tests citing each Verification item.         |
-| `open-pr`        | Open a PR whose body follows the template and 006, after a leak check.                     |
+| Skill                  | Use it to                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `/sdlc:adr`            | Pressure-test a decision, then record it in `docs/adr/`.                           |
+| `/sdlc:spec`           | Settle what a spec must say, then write it in `specs/`.                            |
+| `/sdlc:implement-spec` | Build a `specified` spec in its own worktree, tests citing each Verification item. |
+| `/sdlc:open-pr`        | Open a PR whose body follows the template and 006, after a leak check.             |
+| `/sdlc:new-skill`      | Add a skill to this repository.                                                    |
 
-They are committed on purpose - a skill encoding this repo's format is repo
-tooling. Anything that would work unchanged in an unrelated project is a
-personal skill and does not belong here.
+[`.claude/skills/`](.claude/skills/) keeps the one skill only this repository
+has: `eval-review`, which grades `pnpm eval` replies against `review` criteria
+and the 016 rubric, quoting the reply.
 
 `adr` and `spec` both open by asking questions, and will stop rather than write
 if the answers are not there - an ADR whose rejected alternative nobody can
