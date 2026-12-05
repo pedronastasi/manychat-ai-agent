@@ -247,10 +247,9 @@ handles urgent ones.
   toolchain manager, matching the exclusions above, **and that both exclusions
   appear after the rule that grants it.** Order is what makes them effective,
   and the validator has no opinion about it.
-- The shared `deepseek-review.yml` workflow skips pull requests authored by a
-  bot, matched on the author rather than the actor of the run. That guard lives
-  in the reusable workflow in dev-standards, outside this repository's test
-  suite.
+- A test asserts `deepseek.yml` pins the shared review workflow to a commit
+  rather than `@main`, so the skip of Renovate's pull requests — whose author
+  is a bot — rests on a workflow this repository chose at a fixed commit.
 - The first grouped patch PR is observed end to end: it opens on schedule, CI
   runs, it merges without intervention, and the following Release PR contains
   the resulting `fix(deps)` entries.
