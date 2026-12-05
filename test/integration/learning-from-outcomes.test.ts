@@ -676,7 +676,8 @@ describe.each(RUNNERS)('under the $name runner (specs/050 V6)', ({ Runner: Each 
     });
 
     it('checks on a timer whether the week’s run is still to claim', async () => {
-      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      // The timer runs at the clock's now, so pin it to the NOW the cohort was seeded against.
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'], now: NOW });
       try {
         const tags = await seedCohort(1, 0);
         const reader = new FakeTagReader(tags);
@@ -692,7 +693,8 @@ describe.each(RUNNERS)('under the $name runner (specs/050 V6)', ({ Runner: Each 
     });
 
     it('a stop ends a run in flight, recorded failed, rather than waiting it out', async () => {
-      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      // The timer runs at the clock's now, so pin it to the NOW the cohort was seeded against.
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'], now: NOW });
       try {
         await seedCohort(2, 1);
         const reads: string[] = [];
