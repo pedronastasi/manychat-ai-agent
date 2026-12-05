@@ -159,10 +159,17 @@ describe('write access is confined to the release workflow', () => {
     expect(body).toMatch(/pull-requests:\s*write/);
   });
 
+  it('deepseek.yml pins the shared review workflow to its exact commit (specs/010, specs/011)', () => {
+    const body = readFileSync(join(WORKFLOW_DIR, 'deepseek.yml'), 'utf8');
+    expect(body).toMatch(
+      /pedronastasi\/dev-standards\/\.github\/workflows\/deepseek-review\.yml@a0ab86ddbcd9f6cfa3738b77dca6dc7b8c7c5a16/,
+    );
+  });
+
   // specs/033 V5: of the workflows this repository ships, only release.yml
   // holds packages: write. A deployment fork adds its own image-pushing
   // workflow beside these, which is the tenant's to grant.
-  const shipped = ['ci.yml', 'claude-code-review.yml', 'claude.yml', 'docs.yml', 'release.yml'];
+  const shipped = ['ci.yml', 'deepseek.yml', 'docs.yml', 'release.yml'];
   // The repository release.yml's own guard names, so the two cannot drift.
   const home = /github\.repository == '([^']+)'/.exec(
     readFileSync(join(WORKFLOW_DIR, 'release.yml'), 'utf8'),
