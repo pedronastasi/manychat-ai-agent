@@ -15,6 +15,9 @@ permissions:
 
 jobs:
   review:
+    # Same guard as release.yml: a copy of this file in a tenant project has no
+    # DEEPSEEK_API_KEY, so it must stay inert there.
+    if: github.repository == 'pedronastasi/manychat-ai-agent'
     uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@main
     permissions: { contents: read, pull-requests: write }
     secrets:

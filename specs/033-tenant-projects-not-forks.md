@@ -290,8 +290,7 @@ made here first and the contract table above records it.
   unlisted. Elsewhere it checks the named ones only: a deployment fork's own
   workflow that pushes its image is the tenant's, until the fork becomes a
   tenant project. `id-token: write` is already held
-  by `docs.yml`, `claude.yml` and `claude-code-review.yml`, so the test asserts
-  only that `release.yml` requests it.
+  by `docs.yml` alone, so the test asserts only that `release.yml` requests it.
 - The release image was checked once, at 0.15.2, and the check accepted
   three things in place of a fixture boot and a listing of the image. It
   served a tenant's real `config/`, mounted read-only, in a test environment
