@@ -46,13 +46,30 @@ export function redactText(input: string): string {
 }
 
 /**
- * Wraps the log destination so every serialized line loses its media URLs.
- * Applied to the line rather than to known fields: the URL arrives as the
- * contact's text, and text reaches log lines by more routes than a path list
- * can name.
+ * A database error's query values, as they appear in a serialized line.
+ * Drizzle ends its message with `\nparams: <values>`, and the values are what
+ * the query wrote: a contact's message, a reply naming them, their phone
+ * (specs/017 § A database error's values never reach a log line). In the
+ * line the newline is escaped, so this matches from it to the end of the JSON
+ * string, escaped newlines inside the values included.
  */
-export function mediaScrubbingStream(destination: { write(line: string): unknown }) {
-  return { write: (line: string) => void destination.write(redactMediaUrls(line)) };
+const QUERY_PARAMS = /\\nparams:(?:[^"\\]|\\.)*/g;
+
+export function redactQueryParams(line: string): string {
+  return line.replace(QUERY_PARAMS, '\\nparams: [redacted]');
+}
+
+/**
+ * Wraps the log destination so every serialized line loses its media URLs and
+ * any database error's query values. Applied to the line rather than to known
+ * fields: the URL arrives as the contact's text, an error reaches log lines
+ * as a string under any key, and text reaches log lines by more routes than a
+ * path list can name.
+ */
+export function scrubbingStream(destination: { write(line: string): unknown }) {
+  return {
+    write: (line: string) => void destination.write(redactQueryParams(redactMediaUrls(line))),
+  };
 }
 
 /**

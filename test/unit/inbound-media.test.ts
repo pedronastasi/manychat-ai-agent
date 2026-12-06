@@ -14,11 +14,7 @@ import {
 } from '../../src/agent/registry.ts';
 import { buildSystemPrompt, mediaNotice } from '../../src/agent/prompt.ts';
 import { CatalogSchema, EnvSchema, RulesSchema } from '../../src/contracts/config.ts';
-import {
-  mediaScrubbingStream,
-  redactMediaUrls,
-  redactText,
-} from '../../src/observability/redact.ts';
+import { scrubbingStream, redactMediaUrls, redactText } from '../../src/observability/redact.ts';
 import { fakeMediaHost, mediaUrl } from '../helpers/manychat.ts';
 
 const HOST = 'https://manybot-files.s3.eu-central-1.amazonaws.com';
@@ -357,7 +353,7 @@ describe('specs/020 § The URL never reaches storage or logs (C5)', () => {
 
   it('scrubs every serialized log line, whichever field carries the URL', () => {
     const lines: string[] = [];
-    const stream = mediaScrubbingStream({ write: line => lines.push(line) });
+    const stream = scrubbingStream({ write: line => lines.push(line) });
     stream.write(`${JSON.stringify({ err: `fetch failed for ${mediaUrl('mp4')}`, msg: 'x' })}\n`);
     expect(lines[0]).not.toContain('manybot-files');
     expect(lines[0]).toContain('[media-url]');
