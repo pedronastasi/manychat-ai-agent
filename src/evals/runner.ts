@@ -113,6 +113,7 @@ export async function runEval(): Promise<void> {
   let groups: Map<string, GroupCalibration> | undefined;
 
   const playbookLabel = playbook ? `   playbook: ${playbook.id}` : '';
+  // codeql[js/clear-text-logging]: a provider:model name, not a secret.
   console.log(
     `\n  model: ${env.AGENT_MODEL}   suite: ${suiteDir}   cases: ${cases.length}${playbookLabel}\n`,
   );
@@ -123,6 +124,7 @@ export async function runEval(): Promise<void> {
     const warning = sameModelWarning(judge.modelSpec, env.AGENT_MODEL);
     if (warning) console.log(`  ${YELLOW}warning: ${warning}${RESET}\n`);
     groups = await calibrate(judge, loadCalibration(suiteDir), runner.systemPrompt());
+    // codeql[js/clear-text-logging]: a provider:model name, not a secret.
     console.log(`  judge: ${judge.modelSpec}   calibration:`);
     for (const group of groups.values()) {
       const state = group.calibrated

@@ -155,6 +155,7 @@ export async function runConversations(args: string[]): Promise<number> {
     groups.includes(groupOf(item.criterion)),
   ).length;
   const judgeCalls = env.EVAL_JUDGE_MODEL ? (criteria * REPETITIONS + calibrationItems) * 3 : 0;
+  // codeql[js/clear-text-logging]: a provider:model name, not a secret.
   console.log(
     `\n  model: ${env.AGENT_MODEL}   suite: ${suiteDir}   scenarios: ${suite.scenarios.length}   agent turns: up to ${steps * REPETITIONS} (${REPETITIONS} repetitions)   judge calls: up to ${judgeCalls}\n`,
   );
@@ -196,6 +197,7 @@ export async function runConversations(args: string[]): Promise<number> {
       groups,
       agentPrompt,
     );
+    // codeql[js/clear-text-logging]: a provider:model name, not a secret.
     console.log(`  judge: ${conversationJudge.modelSpec}   calibration (${CALIBRATION_FILE}):`);
     for (const group of calibrated.values()) {
       console.log(
