@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.6](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.5...v0.36.6) (2026-12-06)
+
+
+### Bug Fixes
+
+* drop a database error's query values from every log line (specs/017) ([baecd4c](https://github.com/pedronastasi/manychat-ai-agent/commit/baecd4cb7307c2c21c689d72c834fdf0a115058f))
+* drop a database error's query values from every log line (specs/017) ([758677a](https://github.com/pedronastasi/manychat-ai-agent/commit/758677a4e47065522c04477aab9b1cc07bc832dd))
+
 ## [0.36.5](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.4...v0.36.5) (2026-12-05)
 
 
