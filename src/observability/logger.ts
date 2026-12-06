@@ -1,5 +1,5 @@
 import { pino } from 'pino';
-import { REDACT_PATHS, mediaScrubbingStream } from './redact.ts';
+import { REDACT_PATHS, scrubbingStream } from './redact.ts';
 
 /** The redaction every process logger carries, server or worker (Constitution C5). */
 export function loggerOptions(level: string) {
@@ -11,5 +11,5 @@ export function createLogger(
   level: string,
   destination: { write(line: string): unknown } = process.stdout,
 ) {
-  return pino(loggerOptions(level), mediaScrubbingStream(destination));
+  return pino(loggerOptions(level), scrubbingStream(destination));
 }

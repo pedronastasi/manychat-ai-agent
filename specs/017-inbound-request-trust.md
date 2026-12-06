@@ -152,6 +152,15 @@ derived from `subscriber_id` is logged, and `pseudonymize` is removed
 A request that fails before `startTurn` has no conversation, so its log lines
 carry no contact identity.
 
+## A database error's values never reach a log line
+
+Drizzle's error message ends with the query's values (`params: …`), and those
+are what the query wrote: the contact's message, a reply that names them, their
+phone. Many call sites log an error as `String(error)`, so a failed write would
+put them in the log. The logger drops everything from `params:` to the end of
+the value, in every field of every line, as it drops media links (C5). It is
+done at the logger, not at each call site, so a new log line cannot forget it.
+
 ## Verification
 
 Each clause has a test through `buildServer` in
@@ -168,6 +177,7 @@ Each clause has a test through `buildServer` in
 | Overload                       | With the event loop held past the limit, the response is 200 with the escalation copy and no `Retry-After`, the model is not called, and the log says `load shed`              |
 | HTTPS                          | `loadEnv` with an `http://` base URL throws `ConfigError`                                                                                                                      |
 | Logs                           | The lines for a turn whose model call fails carry the conversation's ID, and no captured line contains the subscriber ID                                                       |
+| Query values                   | With the outbox table dropped while a late reply naming the contact is queued, the failure is logged without the contact's name, phone or the reply's text                     |
 
 Each was also checked the other way: removing the rate-limit hook fails the
 rate-limit tests, keying on the address alone fails the separate-budget test, and removing the error handler fails the handoff

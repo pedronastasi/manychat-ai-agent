@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { sql } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import { buildServer } from '../../src/server.ts';
 import { createTestDatabase } from '../helpers/db.ts';
@@ -313,6 +314,38 @@ describe('specs/017 § Logs name the conversation, never the contact', () => {
     expect(aboutTheTurn).toHaveLength(2);
     for (const entry of aboutTheTurn) expect(entry.conversation).toBe(conversation!.id);
     for (const raw of logs) expect(raw).not.toContain(SUBSCRIBER);
+    await app.close();
+  });
+});
+
+describe("specs/017 § A database error's values never reach a log line", () => {
+  it('logs a failed write without the values it was writing', async () => {
+    // An invented contact (C1).
+    const name = 'Robinvented';
+    const phone = '+54 9 11 5555-0199';
+    const late: AgentRunner = {
+      run: async () => {
+        // Loses the race, then finds the outbox gone, as when the database
+        // fails mid-turn: Drizzle's error then quotes the reply it was queuing.
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await db.execute(sql`drop table outbox cascade`);
+        return { ...answer, reply: { ...answer.reply, messages: [`Hi ${name}, ${phone}`] } };
+      },
+    };
+    const logs: string[] = [];
+    const app = await makeApp({ env: { LOG_LEVEL: 'info' }, logs, runner: late });
+    await post(app, { subscriber_id: SUBSCRIBER, text: 'hi' }, bearer(SECRET));
+
+    await vi.waitFor(() =>
+      expect(logs.some(line => line.includes('failed to enqueue deferred reply'))).toBe(true),
+    );
+    const failure = logs.find(line => line.includes('failed to enqueue deferred reply'))!;
+    expect(failure).toContain('Failed query');
+    expect(failure).toContain('params: [redacted]');
+    for (const line of logs) {
+      expect(line).not.toContain(name);
+      expect(line).not.toContain('5555-0199');
+    }
     await app.close();
   });
 });

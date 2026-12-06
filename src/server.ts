@@ -32,7 +32,7 @@ import { TurnHandler, type TurnDeps, type TurnLogger } from './turn/handler.ts';
 import { TurnLanes } from './conversation/turns.ts';
 import { bearerToken, createSharedSecretGuard, isAuthenticated } from './routes/auth.ts';
 import { escalationReply } from './agent/guardrails.ts';
-import { mediaScrubbingStream, redactText } from './observability/redact.ts';
+import { scrubbingStream, redactText } from './observability/redact.ts';
 import { loggerOptions } from './observability/logger.ts';
 import { Tracing } from './observability/tracing.ts';
 import type { PlaybookSource } from './learning/playbook.ts';
@@ -109,7 +109,7 @@ export async function buildServer(opts: BuildOptions) {
       // Redaction lives here so no call site can forget it (Constitution C5).
       ...loggerOptions(env.LOG_LEVEL),
       // And media URLs leave every line, whichever field carried them (specs/020).
-      stream: mediaScrubbingStream(opts.logStream ?? process.stdout),
+      stream: scrubbingStream(opts.logStream ?? process.stdout),
     },
     // ManyChat payloads are small; a large body is a red flag, not a use case.
     bodyLimit: 64 * 1024,
