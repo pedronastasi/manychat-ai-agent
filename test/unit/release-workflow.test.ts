@@ -161,9 +161,12 @@ describe('write access is confined to the release workflow', () => {
 
   it('deepseek.yml pins the shared review workflow to its exact commit (specs/010, specs/011)', () => {
     const body = readFileSync(join(WORKFLOW_DIR, 'deepseek.yml'), 'utf8');
+    // Any full commit SHA: the spec asks for a commit rather than a branch, so a
+    // deliberate bump here (or Renovate's) passes without editing this test.
     expect(body).toMatch(
-      /pedronastasi\/dev-standards\/\.github\/workflows\/deepseek-review\.yml@05e770b5c093fb59b71988f72235e6d92aff517a/,
+      /pedronastasi\/dev-standards\/\.github\/workflows\/deepseek-review\.yml@[0-9a-f]{40}(?![0-9a-f])/,
     );
+    expect(body).not.toMatch(/deepseek-review\.yml@main\b/);
   });
 
   // specs/033 V5: of the workflows this repository ships, only release.yml
