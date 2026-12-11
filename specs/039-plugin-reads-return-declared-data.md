@@ -59,7 +59,8 @@ A read tool is offered only on a turn that reads history, as `get_contact` is
 (`024 § Only a turn that reads history may read the contact`): a read is
 given the subscriber ID, and a request that does not carry the contact's
 token may not have the agent look anything up about the contact it claims to
-be.
+be. A read tool that declares `contact: false` is offered on every turn and
+is never given the subscriber: `054` specifies it, and amends this section.
 
 ## Its query is the one free text, bounded and cleaned
 
@@ -178,7 +179,8 @@ able to ground the answer is.
 `perform`: the turn's subscriber ID, the validated and cleaned parameters, the
 agent's redacting logger scoped to the plugin, and an abort signal. Nothing
 else: no model, provider client or registry (C2), no prompt, catalog or
-history (C4), no database.
+history (C4), no database. A read tool that declares `contact: false` is
+given the last three and not the subscriber (`054`).
 
 A read tool is not refused before the contact is a prospect, as `get_contact`
 is not (`034 § Until intent is prospect, the sale's tools refuse`). Looking
@@ -248,7 +250,8 @@ only `perform`, are edited in the pull request that implements this spec.
    `list` of more than 5 items, and a read tool named as a built-in or
    another plugin's tool.
 3. Unit tests assert that a read tool is offered only on a turn that reads
-   history, that a call performs `read` within the step and returns its result
+   history (one that declares `contact: false` is offered on every turn, and
+   is `054`'s to verify), that a call performs `read` within the step and returns its result
    to the model, that the query is cleaned before `read` sees it, and that an
    empty query makes no call and counts as a read.
 4. Unit tests assert that an undeclared key is dropped, an overlong `text` is
@@ -261,7 +264,8 @@ only `perform`, are edited in the pull request that implements this spec.
    `{ available: false }` and aborts its signal, and that a read does not
    count towards `MAX_ACTIONS_PER_TURN`.
 6. Unit tests assert that `read` receives the subscriber, the parameters, the
-   logger and a signal and nothing else; that a failure is logged without the
+   logger and a signal and nothing else (a `contact: false` tool receives no
+   subscriber, as `054` verifies); that a failure is logged without the
    query or the result; and that the turn record holds the tool, availability
    and duration and never the query or the result.
 7. Unit tests assert that a read tool is not refused before the contact is a

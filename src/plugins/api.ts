@@ -151,6 +151,23 @@ export interface PluginCall<P> {
   signal: AbortSignal;
 }
 
+/**
+ * What a read tool that declares `contact: false` is given: a `PluginCall`
+ * without the subscriber, so it cannot learn which contact it serves
+ * (specs/054).
+ */
+export type ContactFreeCall<P> = Omit<PluginCall<P>, 'subscriberId'>;
+
+/**
+ * The argument `read` receives: without the subscriber when the tool declares
+ * `contact: false`, with it otherwise, and either when that is not known.
+ */
+export type ReadCallOf<P, C extends boolean> = [C] extends [false]
+  ? ContactFreeCall<P>
+  : [C] extends [true]
+    ? PluginCall<P>
+    : ContactFreeCall<P> | PluginCall<P>;
+
 export interface PluginTool<S extends PluginParameters = PluginParameters> {
   /** Lowercase snake case, unique, and not a built-in tool's name. */
   name: string;
@@ -189,6 +206,7 @@ export type ResultOf<R extends ResultFields> = {
 export interface PluginReadTool<
   S extends ReadParameters = ReadParameters,
   R extends ResultFields = ResultFields,
+  C extends boolean = true,
 > {
   /** Lowercase snake case, unique, and not a built-in tool's name. */
   name: string;
@@ -197,11 +215,18 @@ export interface PluginReadTool<
   parameters: S;
   result: R;
   /**
+   * `false` declares that the read looks up nothing about the contact: the
+   * tool is then offered on every turn, a first one included, and `read` is
+   * never given the subscriber (specs/054). Absent or `true`, it is offered
+   * only on a turn that reads history (specs/039).
+   */
+  contact?: C;
+  /**
    * Runs when the model calls the tool. Throwing, or taking longer than the
    * read timeout, gives the model `{ available: false }` (specs/039 § A failed
    * read is not an escalation, and an ungrounded answer is).
    */
-  read(call: PluginCall<ParamsOf<S>>): Promise<ResultOf<R>> | ResultOf<R>;
+  read(call: ReadCallOf<ParamsOf<S>, C>): Promise<ResultOf<R>> | ResultOf<R>;
 }
 
 /**
@@ -285,8 +310,9 @@ export interface Plugin {
   /** The plugin API its tools were written against; a read tool needs `2`. */
   apiVersion: number;
   // A tool's parameter types vary by tool, so the list cannot name one.
+  // Either declaration of `contact` (specs/054).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  tools?: readonly (PluginTool<any> | PluginReadTool<any, any>)[];
+  tools?: readonly (PluginTool<any> | PluginReadTool<any, any, boolean>)[];
   /** Channels, each with its own provisional `apiVersion` (specs/038). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   channels?: readonly PluginChannel<any, any>[];
@@ -312,9 +338,20 @@ export function defineChannel<TInbound, TOutbound>(
   return channel;
 }
 
-/** Types a read tool's `read` from its parameters and result. Returns the tool unchanged. */
-export function defineReadTool<const S extends ReadParameters, const R extends ResultFields>(
-  tool: PluginReadTool<S, R>,
-): PluginReadTool<S, R> {
+/**
+ * A loaded read tool, whichever it declared of `contact`: what the agent holds
+ * once a plugin has passed its checks (specs/054).
+ */
+export type AnyReadTool = PluginReadTool<ReadParameters, ResultFields, boolean>;
+
+/**
+ * Types a read tool's `read` from its parameters, its result and whether it
+ * reads the contact (specs/054). Returns the tool unchanged.
+ */
+export function defineReadTool<
+  const S extends ReadParameters,
+  const R extends ResultFields,
+  const C extends boolean = true,
+>(tool: PluginReadTool<S, R, C>): PluginReadTool<S, R, C> {
   return tool;
 }

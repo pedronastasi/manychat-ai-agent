@@ -9,13 +9,19 @@ import {
 } from '../agent/contact.ts';
 import { fenceUserText } from '../agent/fence.ts';
 import { MAX_RESULT_LENGTH } from './api.ts';
-import type { PluginReadTool, ReadParameter, ResultField, ResultFields } from './api.ts';
+import type {
+  AnyReadTool,
+  PluginReadTool,
+  ReadParameter,
+  ResultField,
+  ResultFields,
+} from './api.ts';
 import { pluginLogger, type HostLogger } from './plugins.ts';
 
 /** A read tool and the plugin that declared it. */
 export interface LoadedReadTool {
   plugin: string;
-  tool: PluginReadTool;
+  tool: PluginReadTool | AnyReadTool;
 }
 
 /**
@@ -132,6 +138,7 @@ export function readResult(
  */
 export class PluginReads {
   private readonly subscriberId: string;
+  private readonly readsContact: boolean;
   private readonly logger: HostLogger;
   private readonly budget: ReadBudget;
   private readonly timeoutMs: number;
@@ -140,15 +147,30 @@ export class PluginReads {
 
   constructor(opts: {
     subscriberId: string;
+    /**
+     * Whether the turn may read the contact: false on a turn that does not
+     * read history, where only a `contact: false` tool is offered (specs/054).
+     */
+    readsContact?: boolean;
     logger: HostLogger;
     /** The turn's reads, shared with `get_contact`. */
     budget?: ReadBudget;
     timeoutMs?: number;
   }) {
     this.subscriberId = opts.subscriberId;
+    this.readsContact = opts.readsContact ?? true;
     this.logger = opts.logger;
     this.budget = opts.budget ?? new ReadBudget();
     this.timeoutMs = opts.timeoutMs ?? READ_TIMEOUT_MS;
+  }
+
+  /**
+   * Whether this turn offers `tool`: every read on a turn that may read the
+   * contact, and on any other only one that declares `contact: false`
+   * (specs/039, specs/054).
+   */
+  offers(tool: PluginReadTool | AnyReadTool): boolean {
+    return this.readsContact || tool.contact === false;
   }
 
   /** Every read call this turn, in order: the turn's record of them. */
@@ -176,6 +198,11 @@ export class PluginReads {
     const started = Date.now();
     const record = (available: boolean) =>
       this.made.push({ plugin, tool: tool.name, available, durationMs: Date.now() - started });
+    // Never offered here, so never performed here either.
+    if (!this.offers(tool)) {
+      record(false);
+      return UNAVAILABLE;
+    }
     if (!this.budget.take()) {
       record(false);
       return UNAVAILABLE;
@@ -216,14 +243,20 @@ export class PluginReads {
       // Raced as well as aborted, so a read that ignores its signal is still
       // given up on in time.
       const raw = await Promise.race([
-        Promise.resolve().then(() =>
-          tool.read({
-            subscriberId: this.subscriberId,
+        Promise.resolve().then(() => {
+          // The logger still removes the subscriber from what the plugin
+          // writes; a contact-free read is never given it (specs/054).
+          const call = {
             params,
             logger: pluginLogger(this.logger, plugin, this.subscriberId),
             signal: abandon,
-          }),
-        ),
+          };
+          // Typed for either declaration: which one is known only at runtime.
+          const declared: AnyReadTool = tool;
+          return declared.read(
+            tool.contact === false ? call : { subscriberId: this.subscriberId, ...call },
+          );
+        }),
         new Promise<never>((_resolve, reject) => {
           if (abandon.aborted) return reject(new Error('plugin read abandoned'));
           abandon.addEventListener('abort', () => reject(new Error('plugin read abandoned')), {

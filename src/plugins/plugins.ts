@@ -9,6 +9,7 @@ import type {
   PluginChannel,
   PluginLogger,
   PluginParameter,
+  AnyReadTool,
   PluginReadTool,
   PluginTool,
 } from './api.ts';
@@ -36,7 +37,7 @@ export interface LoadedTool {
   /** The plugin that declared it. */
   plugin: string;
   /** A write tool, which declares `perform`, or a read tool, which declares `read` (specs/039). */
-  tool: PluginTool | PluginReadTool;
+  tool: PluginTool | PluginReadTool | AnyReadTool;
 }
 
 export interface LoadedChannel {
@@ -45,7 +46,8 @@ export interface LoadedChannel {
   channel: PluginChannel;
 }
 
-const isReadTool = (tool: PluginTool | PluginReadTool): tool is PluginReadTool => 'read' in tool;
+const isReadTool = (tool: PluginTool | PluginReadTool | AnyReadTool): tool is AnyReadTool =>
+  'read' in tool;
 
 /** The model-facing schema, built here from the declaration, never taken from the plugin. */
 function schemaOf(parameter: PluginParameter): z.ZodType {
@@ -150,6 +152,11 @@ export class Plugins {
     return this.readsByName.size > 0;
   }
 
+  /** Whether any read tool declares `contact: false`, and so is offered on every turn (specs/054). */
+  get hasContactFreeReadTools(): boolean {
+    return [...this.readsByName.values()].some(entry => entry.tool.contact === false);
+  }
+
   /** Each loaded plugin's tools by kind and its channels, as `agent config check` reports them. */
   summary(): { plugin: string; writes: string[]; reads: string[]; channels: string[] }[] {
     return this.names.map(plugin => ({
@@ -174,6 +181,7 @@ export class Plugins {
    */
   addReadTools(tools: AgentTools, reads: PluginReads): void {
     for (const entry of this.readsByName.values()) {
+      if (!reads.offers(entry.tool)) continue;
       const parameters = Object.entries(entry.tool.parameters);
       const query = parameters.some(([, parameter]) => parameter.type === 'query');
       tools[entry.tool.name] = agentTool(entry.tool.name, {

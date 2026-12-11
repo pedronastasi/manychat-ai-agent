@@ -15,7 +15,7 @@ import {
 import type {
   PluginChannel,
   PluginParameter,
-  PluginReadTool,
+  AnyReadTool,
   PluginTool,
   ReadParameter,
   ResultField,
@@ -41,7 +41,15 @@ export const CHANNEL_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 export const BUILT_IN_CHANNELS: ReadonlySet<string> = new Set(['manychat']);
 const PLUGIN_KEYS = new Set(['name', 'apiVersion', 'tools', 'channels']);
 const CHANNEL_KEYS = new Set(['name', 'apiVersion', 'inbound', 'parse', 'render', 'push']);
-const TOOL_KEYS = new Set(['name', 'description', 'parameters', 'perform', 'read', 'result']);
+const TOOL_KEYS = new Set([
+  'name',
+  'description',
+  'parameters',
+  'perform',
+  'read',
+  'result',
+  'contact',
+]);
 const ENUM_KEYS = new Set(['type', 'values', 'description', 'optional']);
 const NUMBER_KEYS = new Set(['type', 'integer', 'min', 'max', 'description', 'optional']);
 const BOOLEAN_KEYS = new Set(['type', 'description', 'optional']);
@@ -238,7 +246,7 @@ function checkResultField(where: string, key: string, field: unknown): void {
   if (type === 'list') checkBound(at, 'maxItems', field.maxItems, MAX_RESULT_ITEMS, 'specs/039');
 }
 
-type CheckedTool = PluginTool | PluginReadTool;
+type CheckedTool = PluginTool | AnyReadTool;
 
 function checkTool(
   plugin: string,
@@ -275,6 +283,10 @@ function checkTool(
     if ('result' in value) {
       throw new PluginError(`${where}: a result is declared only by a read tool (specs/039)`);
     }
+    // A write is always about the contact (specs/054).
+    if ('contact' in value) {
+      throw new PluginError(`${where}: contact is declared only by a read tool (specs/054)`);
+    }
     for (const [key, parameter] of Object.entries(value.parameters)) {
       checkParameter(where, key, parameter);
     }
@@ -288,6 +300,9 @@ function checkTool(
     throw new PluginError(`${where}: a read tool needs apiVersion 2 (specs/039)`);
   }
   if (typeof value.read !== 'function') throw new PluginError(`${where}: read must be a function`);
+  if ('contact' in value && typeof value.contact !== 'boolean') {
+    throw new PluginError(`${where}: contact must be true or false (specs/054)`);
+  }
   const parameters = Object.entries(value.parameters);
   for (const [key, parameter] of parameters) checkReadParameter(where, key, parameter);
   const queries = parameters.filter(
@@ -301,7 +316,7 @@ function checkTool(
   }
   for (const [key, field] of Object.entries(value.result)) checkResultField(where, key, field);
   taken.set(name, plugin);
-  return value as unknown as PluginReadTool;
+  return value as unknown as AnyReadTool;
 }
 
 /**

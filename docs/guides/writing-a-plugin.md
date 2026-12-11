@@ -192,7 +192,14 @@ export default definePlugin({
   contact to a person.
 - **Only a turn that may read the contact's history reads**: one that carries
   their token, or any turn while `CONTACT_TOKENS_ENFORCED` is `false`. On any
-  other, the tool is not offered.
+  other, the tool is not offered. A contact's first message is such a turn:
+  they have no token yet.
+- **`contact: false`** declares that the read looks up nothing about the
+  contact: public data such as a page of your website or a timetable that is
+  the same for everyone. The tool is then offered on every turn, a first
+  message included, and `read` is not given `subscriberId`
+  ([spec 054](../../specs/054-a-read-about-nothing-of-the-contact-runs-on-every-turn.md)).
+  Everything else above still holds. A write tool cannot declare it.
 - The turn records which tool read, whether data came back and how long it
   took. It never stores the query or what you returned.
 

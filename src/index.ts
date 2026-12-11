@@ -21,6 +21,8 @@ export type {
   ParamsOf,
   Plugin,
   PluginCall,
+  ContactFreeCall,
+  ReadCallOf,
   PluginChannel,
   PluginLogger,
   PluginParameter,

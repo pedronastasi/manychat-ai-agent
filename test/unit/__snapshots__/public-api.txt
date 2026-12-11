@@ -21,6 +21,8 @@ type ChannelReply = {
   messages: readonly string[]
 }
 
+type ContactFreeCall<P> = Omit<PluginCall<P>, 'subscriberId'>;
+
 defineChannel: {
   <TInbound, TOutbound>(channel: PluginChannel<TInbound, TOutbound>) => PluginChannel<TInbound, TOutbound>
 }
@@ -30,7 +32,7 @@ definePlugin: {
 }
 
 defineReadTool: {
-  <const S extends ReadParameters, const R extends ResultFields>(tool: PluginReadTool<S, R>) => PluginReadTool<S, R>
+  <const S extends ReadParameters, const R extends ResultFields, const C extends false | true = true>(tool: PluginReadTool<S, R, C>) => PluginReadTool<S, R, C>
 }
 
 defineTool: {
@@ -45,7 +47,7 @@ type Plugin = {
   apiVersion: number
   channels?: readonly PluginChannel<any, any>[] | undefined
   name: string
-  tools?: readonly (PluginReadTool<any, any> | PluginTool<any>)[] | undefined
+  tools?: readonly (PluginReadTool<any, any, false | true> | PluginTool<any>)[] | undefined
 }
 
 PLUGIN_API_VERSION: 2
@@ -91,9 +93,11 @@ type PluginParameter = {
 
 type PluginParameters = Readonly<Record<string, PluginParameter>>
 
-interface PluginReadTool< S extends ReadParameters = ReadParameters, R extends ResultFields = ResultFields, > { name: string; description: string; parameters: S; result: R; read(call: PluginCall<ParamsOf<S>>): Promise<ResultOf<R>> | ResultOf<R>; }
+interface PluginReadTool< S extends ReadParameters = ReadParameters, R extends ResultFields = ResultFields, C extends boolean = true, > { name: string; description: string; parameters: S; result: R; contact?: C; read(call: ReadCallOf<ParamsOf<S>, C>): Promise<ResultOf<R>> | ResultOf<R>; }
 
 interface PluginTool<S extends PluginParameters = PluginParameters> { name: string; description: string; parameters: S; perform(call: PluginCall<ParamsOf<S>>): Promise<void> | void; }
+
+type ReadCallOf<P, C extends boolean> = [C] extends [false] ? ContactFreeCall<P> : [C] extends [true] ? PluginCall<P> : ContactFreeCall<P> | PluginCall<P>;
 
 type ReadParameter = {
   description?: string | undefined
@@ -1063,10 +1067,13 @@ buildTools: {
         }
         tool: string
       }[]
+      offers: {
+        (tool: PluginReadTool<ReadParameters, ResultFields, false | true> | PluginReadTool<ReadParameters, ResultFields, true>) => false | true
+      }
       read: {
         (__0: {
           plugin: string
-          tool: PluginReadTool<ReadParameters, ResultFields>
+          tool: PluginReadTool<ReadParameters, ResultFields, false | true> | PluginReadTool<ReadParameters, ResultFields, true>
         }, input: Record<string, unknown>, signal?: AbortSignal | undefined) => Promise<{
           available: false
         } | {
@@ -1091,10 +1098,13 @@ buildTools: {
             }
             tool: string
           }[]
+          offers: {
+            (tool: PluginReadTool<ReadParameters, ResultFields, false | true> | PluginReadTool<ReadParameters, ResultFields, true>) => false | true
+          }
           read: {
             (__0: {
               plugin: string
-              tool: PluginReadTool<ReadParameters, ResultFields>
+              tool: PluginReadTool<ReadParameters, ResultFields, false | true> | PluginReadTool<ReadParameters, ResultFields, true>
             }, input: Record<string, unknown>, signal?: AbortSignal | undefined) => Promise<{
               available: false
             } | {
@@ -1117,6 +1127,7 @@ buildTools: {
           (description: string) => string
         }) => void
       }
+      hasContactFreeReadTools: false | true
       hasReadTools: false | true
       hasTools: false | true
       hasWriteTools: false | true
