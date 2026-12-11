@@ -90,7 +90,7 @@
     "zod": "^4.6.5"
   },
   "peerDependencies": {
-    "@electric-sql/pglite": "^0.5.8"
+    "@electric-sql/pglite": "^0.5.8 || ^0.6.0"
   },
   "peerDependenciesMeta": {
     "@electric-sql/pglite": {
