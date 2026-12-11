@@ -99,15 +99,17 @@ export class TurnScope {
     // The contact's record holds their own words in its notes, so a turn that
     // may not read their history may not read it either (specs/024). A plugin
     // read is given the subscriber, so it is held to the same rule, and
-    // spends the same two reads (specs/039).
+    // spends the same two reads (specs/039). One that declares it reads
+    // nothing of the contact is never given the subscriber, and is offered
+    // on every turn (specs/054).
     const budget = new ReadBudget();
     const reads =
       contacts && readsHistory
         ? new ContactReads({ reader: contacts, subscriberId, logger, budget })
         : undefined;
     const pluginReads =
-      plugins?.hasReadTools && readsHistory
-        ? new PluginReads({ subscriberId, logger, budget })
+      plugins?.hasReadTools && (readsHistory || plugins.hasContactFreeReadTools)
+        ? new PluginReads({ subscriberId, readsContact: readsHistory, logger, budget })
         : undefined;
 
     // A flow is sent when the model calls it, so its reply follows it

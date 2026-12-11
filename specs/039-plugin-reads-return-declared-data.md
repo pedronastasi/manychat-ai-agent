@@ -59,7 +59,8 @@ A read tool is offered only on a turn that reads history, as `get_contact` is
 (`024 § Only a turn that reads history may read the contact`): a read is
 given the subscriber ID, and a request that does not carry the contact's
 token may not have the agent look anything up about the contact it claims to
-be.
+be. A read tool that declares `contact: false` is offered on every turn and
+is never given the subscriber: `054` specifies it, and amends this section.
 
 ## Its query is the one free text, bounded and cleaned
 
@@ -178,7 +179,8 @@ able to ground the answer is.
 `perform`: the turn's subscriber ID, the validated and cleaned parameters, the
 agent's redacting logger scoped to the plugin, and an abort signal. Nothing
 else: no model, provider client or registry (C2), no prompt, catalog or
-history (C4), no database.
+history (C4), no database. A read tool that declares `contact: false` is
+given the last three and not the subscriber (`054`).
 
 A read tool is not refused before the contact is a prospect, as `get_contact`
 is not (`034 § Until intent is prospect, the sale's tools refuse`). Looking
