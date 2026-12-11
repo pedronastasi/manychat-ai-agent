@@ -1,6 +1,6 @@
 {
   "name": "manychat-ai-agent",
-  "version": "0.36.6",
+  "version": "0.37.0",
   "description": "A provider-agnostic conversational AI agent gateway that bridges no-code chat platforms to any LLM.",
   "license": "MIT",
   "repository": {

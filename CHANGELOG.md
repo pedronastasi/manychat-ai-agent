@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.37.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.6...v0.37.0) (2026-12-11)
+
+
+### Features
+
+* **plugins:** offer a read tool that declares contact: false on every turn ([946feb0](https://github.com/pedronastasi/manychat-ai-agent/commit/946feb0d71ffd453d9baa18e4e146e3acc90d5cb))
+* **plugins:** offer a read tool that declares contact: false on every turn ([6ed9130](https://github.com/pedronastasi/manychat-ai-agent/commit/6ed9130ab3900e2f14013b688ac787c737418491))
+
+
+### Bug Fixes
+
+* **deps:** update minor dependencies ([97edbd7](https://github.com/pedronastasi/manychat-ai-agent/commit/97edbd7c9d524ca7716ea17570d05cdb3782844b))
+* **deps:** update minor dependencies ([43943ea](https://github.com/pedronastasi/manychat-ai-agent/commit/43943eaf2a24b56f91b2b878ddb42a0f65452d48))
+* **plugins:** let definePlugin take a contact-free read tool ([a22d9fc](https://github.com/pedronastasi/manychat-ai-agent/commit/a22d9fcab001bb3816aecacb8aacc6fea39a19b8))
+
+
+### Specs and Docs
+
+* **specs:** carve contact-free reads out of specs/036's call contents ([bb4cdce](https://github.com/pedronastasi/manychat-ai-agent/commit/bb4cdcef495476dbf46b9e6d35dd598a238b620d))
+* **specs:** record pull request 337 on spec 054 ([4a7af89](https://github.com/pedronastasi/manychat-ai-agent/commit/4a7af89a996322d75137fa57f73894329e6d4aad))
+
 ## [0.36.6](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.5...v0.36.6) (2026-12-06)
 
 
