@@ -47,7 +47,7 @@ type Plugin = {
   apiVersion: number
   channels?: readonly PluginChannel<any, any>[] | undefined
   name: string
-  tools?: readonly (PluginReadTool<any, any, true> | PluginTool<any>)[] | undefined
+  tools?: readonly (PluginReadTool<any, any, false | true> | PluginTool<any>)[] | undefined
 }
 
 PLUGIN_API_VERSION: 2

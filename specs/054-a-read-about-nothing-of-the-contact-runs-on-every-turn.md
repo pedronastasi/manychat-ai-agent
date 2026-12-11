@@ -97,7 +97,8 @@ The plugin's `peerDependencies` say which agent.
 4. A unit test asserts that a `contact: false` read spends the turn's shared
    budget of two reads.
 5. A type test asserts that `defineReadTool` with `contact: false` gives `read`
-   an argument with no `subscriberId`.
+   an argument with no `subscriberId`, and that `definePlugin` takes such a
+   tool beside one that reads the contact.
 
 **What this does not catch.** The declaration is the plugin's word: a plugin
 that declares `contact: false` and then looks the contact up by a parameter

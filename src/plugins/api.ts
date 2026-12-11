@@ -310,8 +310,9 @@ export interface Plugin {
   /** The plugin API its tools were written against; a read tool needs `2`. */
   apiVersion: number;
   // A tool's parameter types vary by tool, so the list cannot name one.
+  // Either declaration of `contact` (specs/054).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  tools?: readonly (PluginTool<any> | PluginReadTool<any, any>)[];
+  tools?: readonly (PluginTool<any> | PluginReadTool<any, any, boolean>)[];
   /** Channels, each with its own provisional `apiVersion` (specs/038). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   channels?: readonly PluginChannel<any, any>[];

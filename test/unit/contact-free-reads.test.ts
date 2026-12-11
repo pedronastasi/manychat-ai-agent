@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import type { AgentTools } from '../../src/agent/tools/define.ts';
-import { defineReadTool } from '../../src/index.ts';
+import { definePlugin, defineReadTool } from '../../src/index.ts';
 import { loadPlugins, PluginError } from '../../src/plugins/loader.ts';
 import { Plugins } from '../../src/plugins/plugins.ts';
 import type { HostLogger } from '../../src/plugins/plugins.ts';
@@ -178,5 +178,29 @@ describe('defineReadTool types read from contact (specs/054 V5)', () => {
         return { found: subscriber.length > 0 };
       },
     });
+  });
+  it('lets definePlugin take a contact-free read tool beside one that reads the contact', () => {
+    const plugin = definePlugin({
+      name: 'example-pages',
+      apiVersion: 2,
+      tools: [
+        defineReadTool({
+          name: 'page_lookup',
+          description: 'An invented public lookup.',
+          parameters: { query: { type: 'query', maxLength: 80 } },
+          result: { found: { type: 'boolean' } },
+          contact: false,
+          read: () => ({ found: true }),
+        }),
+        defineReadTool({
+          name: 'order_lookup',
+          description: 'An invented contact lookup.',
+          parameters: { query: { type: 'query', maxLength: 80 } },
+          result: { found: { type: 'boolean' } },
+          read: () => ({ found: true }),
+        }),
+      ],
+    });
+    expect(plugin.tools).toHaveLength(2);
   });
 });
