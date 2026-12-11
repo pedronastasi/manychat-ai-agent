@@ -106,7 +106,8 @@ catalog (C4); the database connection; a logger other than the redacting one
 a read tool's `read` (`039`), receive exactly four things: the turn's
 subscriber ID, its validated parameters, the agent's redacting logger, which
 names the plugin on every line and removes the subscriber ID from what the
-plugin writes, and an abort signal.
+plugin writes, and an abort signal. A read tool that declares
+`contact: false` is given the last three and not the subscriber (`054`).
 
 ## Built-in tools are not plugins
 
