@@ -1,7 +1,7 @@
 name: DeepSeek Review
 
 # A code review on every pull request, posted by DeepSeek
-# (deepseek-v4-pro by default):
+# (deepseek-flash by default):
 # https://github.com/pedronastasi/dev-standards
 # Needs a DEEPSEEK_API_KEY secret in the repository, from
 # https://platform.deepseek.com.
@@ -25,9 +25,9 @@ jobs:
     # DEEPSEEK_API_KEY, so it must stay inert there. Fork, draft and bot skips
     # live in the pinned shared workflow; a fork pull request gets no secret on
     # `pull_request` in any case. No timeout-minutes here: GitHub refuses it on
-    # a job that calls a reusable workflow; the shared job stops at 20 minutes.
+    # a job that calls a reusable workflow; the shared job stops at 50 minutes.
     if: github.repository == 'pedronastasi/manychat-ai-agent'
-    uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@f5d6dfacf792df8f56e517c7391f81e1e0fe0dac # main, 2026-12-08, dev-standards#29
+    uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@8278ac31f434be825f78431602349986c9483a50 # main, 2026-12-19, dev-standards#38
     permissions: { contents: read, pull-requests: write, checks: write }
     secrets:
       deepseek-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
