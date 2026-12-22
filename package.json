@@ -82,7 +82,7 @@
     "drizzle-orm": "^0.45.2",
     "fastify": "^5.12.4",
     "fastify-type-provider-zod": "^7.0.0",
-    "langsmith": "0.14.5",
+    "langsmith": "0.16.2",
     "manychat-sdk": "^0.2.0",
     "openai": "^7.53.0",
     "pino": "^10.4.0",
