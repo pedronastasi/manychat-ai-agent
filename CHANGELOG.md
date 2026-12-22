@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.38.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.37.0...v0.38.0) (2026-12-22)
+
+
+### Features
+
+* fire a conversion event when the contact's first offering is recorded ([81415f2](https://github.com/pedronastasi/manychat-ai-agent/commit/81415f267b1fdd45263c44328f75809ed550b59f))
+* fire a conversion event when the contact's first offering is recorded ([8437a6b](https://github.com/pedronastasi/manychat-ai-agent/commit/8437a6b233e2318fc9402d57a0ec303b2ffc15ee))
+
+
+### Bug Fixes
+
+* **deps:** update dependency manychat-sdk to ^0.2.0 ([dbe96e9](https://github.com/pedronastasi/manychat-ai-agent/commit/dbe96e9ed3c60ca14cbf02919216ae71a2291ca5))
+* **deps:** update dependency manychat-sdk to ^0.2.0 ([0a6e7cc](https://github.com/pedronastasi/manychat-ai-agent/commit/0a6e7cc026c11ece4769840e724b49ece3340ef6))
+
+
+### Dependencies
+
+* **deps:** update patch dependencies ([f98bb41](https://github.com/pedronastasi/manychat-ai-agent/commit/f98bb414b2eabb4464e4b246d70a7e6a01dc0828))
+* **deps:** update patch dependencies ([33597da](https://github.com/pedronastasi/manychat-ai-agent/commit/33597da1f0fb329914b4c33866a9f9cdedc57a38))
+* **deps:** update pnpm to v12.30.1 ([7b35116](https://github.com/pedronastasi/manychat-ai-agent/commit/7b35116d65beee3c3e1cb9b1903db658b97cad6b))
+* **deps:** update pnpm to v12.30.1 ([e595488](https://github.com/pedronastasi/manychat-ai-agent/commit/e59548887d7bf63fe6fe326260bb2b511a4cae11))
+
 ## [0.37.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.36.6...v0.37.0) (2026-12-11)
 
 
