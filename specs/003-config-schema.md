@@ -91,10 +91,10 @@ the agent is offered no tools and behaves as it did before `012`.
 - `nudge` — optional: `delays[]` (`id`, `minutes`, at most 1380) and
   `humanActiveTag`, a non-empty ManyChat tag name that is no `tags[].tag`
   (`025`). Absent, `schedule_nudge` is not offered.
-- `events[]` — `id`, `stage` (a funnel stage other than `new`), `flowNs` (a
-  string or a map, as a flow's; `049`): the
-  tracking flow the server sends when a funnel write advances to `stage`
-  (`027`). Never shown to the model.
+- `events[]` — `id`, `flowNs` (a string or a map, as a flow's; `049`), and
+  exactly one of `stage` (a funnel stage other than `new`) or
+  `onOffering: true`: the tracking flow the server sends when a funnel write
+  advances to `stage`, or when the contact's first offering is written (`027`). Never shown to the model.
 
 Every list defaults to empty, and an empty list offers no tool. An `id` is
 lowercase letters, digits, `_` and `-`, unique within its list, because it
@@ -111,8 +111,10 @@ At most one flow may have `role: "opening"`, and it carries no `offering` and is
 not `repeatable`. At most one flow may be tied to each `onStage`, never the
 `opening` or `payment_link` flow, and only when a field is marked `funnel`
 (`032`).
-`events` need a `funnel` field, at most one entry per `stage`, and a `flowNs`
-no `flows[]` entry or other event uses (`027`).
+An event with a `stage` needs a `funnel` field, and one with `onOffering` an
+`offering` field. There is at most one entry per `stage` and at most one
+`onOffering`, and an event's `flowNs` is one no `flows[]` entry or other event
+uses (`027`).
 
 At most one field may be marked `intent`, not the `funnel` or `offering` field,
 and its `values` must be exactly `not_prospect`, `prospect`, in that order. A

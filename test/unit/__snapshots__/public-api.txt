@@ -378,7 +378,8 @@ type Tools = {
       whatsapp?: string | undefined
     }
     id: string
-    stage: "link_sent" | "nurturing" | "offered" | "prepared" | "qualifying"
+    onOffering?: true | undefined
+    stage?: "link_sent" | "nurturing" | "offered" | "prepared" | "qualifying" | undefined
   }[]
   fields: {
     description: string
@@ -965,6 +966,7 @@ buildTools: {
     intent?: "not_prospect" | "prospect" | undefined
     offering?: string | undefined
     offeringChangedFrom?: string | undefined
+    offeringWritten?: false | true | undefined
     openingDue?: false | true | undefined
     openingSpent?: false | true | undefined
     sentFlows: ReadonlySet<string>

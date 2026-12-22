@@ -147,7 +147,7 @@ to `link_sent` as a follow-on action. It is recorded in `turns.actions` like
 any other, is not staged by the model, and does not count against the
 per-turn cap. If the flow fails, the stage is not written. If the tenant
 configured a conversion event for `link_sent`, it follows the write in turn
-(`027 § The event follows the stage write it records`).
+(`027 § The event follows the write it records`).
 
 ### A silent payment flow leaves the link to the reply
 
