@@ -99,6 +99,13 @@
       "when": 1792614703440,
       "tag": "0013_meta_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797974679692,
+      "tag": "0014_steps_of_the_sale",
+      "breakpoints": true
     }
   ]
 }

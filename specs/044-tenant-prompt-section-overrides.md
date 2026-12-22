@@ -55,6 +55,10 @@ Omitting a key selects its framework default. Omitting the file or supplying
 retained, but omitted from the prompt until its capability is configured.
 An override never creates a tool, enables a flow or supplies a missing field.
 
+The `sales` default has two forms: the one with an order of its own, and one
+without it, used when the tenant declares steps (`055`). A tenant that
+overrides `sales` and declares steps removes any order from its own text.
+
 Section headings and ordering belong to the framework. Values replace bodies,
 not headings. The ordering of keys in the JSON file has no effect on prompt
 assembly. `config/prompt.md` remains the persona; these overrides do not replace

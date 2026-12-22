@@ -183,6 +183,10 @@ contact who needs something the catalog does not cover is escalated as
 answered, whatever the answer, and only then does its closing question offer
 to send the payment methods.
 
+When the tenant declares its steps, the next step decides what the closing
+question proposes, not the stage. The stages keep these meanings, and the model
+still records them (`055`).
+
 The stages are the system's, not the tenant's (`023`), so every deployment's
 funnel field gains `prepared`, in order. `028`'s offering lock is unchanged: it
 starts at `offered`, which `prepared` follows.
@@ -192,7 +196,10 @@ starts at `offered`, which `prepared` follows.
 `send_flow` refuses the payment-link flow before `prepared`, returning
 `{ sent: false, reason: "not_prepared" }` with no request. The stage it checks
 is the contact's last performed stage, or one staged earlier in the same turn,
-so the model may record `prepared` and send the link in one turn.
+so the model may record `prepared` and send the link in one turn. When the
+tenant declares its steps, the gate also opens once the payment step is
+reached, and that link is not recorded as `contactAsked` (`055 § Reaching the
+payment step opens the payment link`).
 
 The exception is a contact who asks to pay. `send_flow` takes an optional
 `contactAsked: true`, which lets the payment link through before `prepared`.

@@ -114,6 +114,11 @@ export const turns = pgTable(
      * (specs/031). A version id, never insight text.
      */
     playbookVersion: text('playbook_version'),
+    /**
+     * The step of the sale the reply proposed, by its `tools.json` id
+     * (specs/055). Null when it proposed none. An id only, never its text.
+     */
+    step: text('step'),
 
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

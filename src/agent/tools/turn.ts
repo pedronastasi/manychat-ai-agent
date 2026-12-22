@@ -1,15 +1,24 @@
 import { LINK_SENT, PROSPECT } from '../../contracts/config.ts';
-import type { Tools } from '../../contracts/config.ts';
+import type { Step, Tools } from '../../contracts/config.ts';
 import type { StagedAction } from '../../contracts/agent.ts';
 import type { Plugins } from '../../plugins/plugins.ts';
 import type { PluginReads } from '../../plugins/reads.ts';
 import type { FlowSends } from '../flows.ts';
 import type { ContactActions } from './contact-actions.ts';
-import { funnelField, intentField, offeringField, stageIndex } from './lookups.ts';
+import {
+  funnelField,
+  intentField,
+  offeringField,
+  openingFlow,
+  stageIndex,
+  stagesProspect,
+} from './lookups.ts';
 import type { Intent } from './lookups.ts';
 import { toolsOn } from './channel.ts';
 import type { ChannelTools } from './channel.ts';
 import type { ActionStage } from './stage.ts';
+import { nextStep, paymentStepReached } from './steps.ts';
+import type { StepFacts } from './steps.ts';
 
 export interface BuildToolsOptions {
   /**
@@ -36,6 +45,12 @@ export interface BuildToolsOptions {
   channel?: string | undefined;
   /** The deployment's `CHANNEL`, the channel a string `flowNs` names; WhatsApp when absent. */
   defaultChannel?: string | undefined;
+  /**
+   * False on an unbound turn while tokens are enforced: it has no recorded
+   * facts to work the next step out from (specs/055 § Some turns have no next
+   * step).
+   */
+  namesStep?: boolean | undefined;
 }
 
 /** `CHANNEL`'s default (specs/003), which a string `flowNs` names when nothing says otherwise. */
@@ -49,6 +64,10 @@ export const fitsOffering = (
   flow: { offering?: string | undefined },
   current: string | undefined,
 ) => flow.offering === undefined || flow.offering === current;
+
+/** The next step as the model reads it: never what finishes it, nor the steps after it. */
+export const stepForModel = (step: Step | undefined) =>
+  step ? { id: step.id, description: step.description } : null;
 
 /**
  * What every tool of one turn reads as it runs: the gate on intent, the
@@ -132,6 +151,86 @@ export class ToolTurn {
         action.tool === 'set_field' && action.offering === true,
     );
     return staged?.value ?? this.contact.offering;
+  }
+
+  /**
+   * Whether the turn names a step at all: never to a contact who is not a
+   * prospect, over an opening's own question, or once the link went out
+   * (specs/055 § Some turns have no next step).
+   */
+  private namesStep(): boolean {
+    const { config, contact, stage, options } = this;
+    if (config.steps.length === 0 || options.namesStep === false || this.closed()) return false;
+    const openingQueued =
+      contact.openingDue === true &&
+      openingFlow(config) !== undefined &&
+      stagesProspect(stage, config);
+    return !openingQueued && this.stageReached() < stageIndex(LINK_SENT);
+  }
+
+  /**
+   * The stage as the steps count it: `stageFloor`, and `link_sent` once a
+   * nudge turn has staged the link, whose stage write only follows it out.
+   */
+  private stageReached(): number {
+    return Math.max(
+      this.stageFloor(),
+      ...this.stage.staged.map(action =>
+        action.tool === 'send_flow' && action.followOn ? stageIndex(action.followOn.value) : -1,
+      ),
+    );
+  }
+
+  /**
+   * Facts recorded before the turn, and the turn's own as they happen: a write
+   * once staged, and a flow once ManyChat accepted it or, on a nudge turn,
+   * once staged (specs/055 § A step is finished by a recorded fact).
+   */
+  private stepFacts(): StepFacts {
+    const { stage, contact } = this;
+    const flows = new Set(contact.sentFlows);
+    const fields = new Set(contact.writtenFields);
+    for (const action of stage.staged) {
+      if (action.tool === 'send_flow') flows.add(action.id);
+      if (action.tool === 'set_field') fields.add(action.id);
+    }
+    for (const { action, records } of stage.sent) {
+      if (action.tool === 'send_flow' && records[0]?.status === 'performed') flows.add(action.id);
+    }
+    return {
+      stage: this.stageReached(),
+      offering: this.turnOffering(),
+      flows,
+      fields,
+      proposed: contact.stepsProposed ?? new Map(),
+    };
+  }
+
+  /** The step the reply proposes as things stand now, if the turn has one. */
+  nextStep(): Step | undefined {
+    return this.namesStep() ? nextStep(this.config, this.stepFacts()) : undefined;
+  }
+
+  /** Whether the turn could name a step and every one is finished or passed over. */
+  stepsBehind(): boolean {
+    return this.namesStep() && this.nextStep() === undefined;
+  }
+
+  /** Whether the steps before the payment one are behind the contact. */
+  paymentStepReached(): boolean {
+    return this.namesStep() && paymentStepReached(this.config, this.stepFacts());
+  }
+
+  /**
+   * Runs a call and, when it changed the next step, adds the new one to its
+   * result, or null when none is left (specs/055 § The model is told one step,
+   * and told again when the turn finishes it).
+   */
+  async withNextStep(call: () => Promise<object>): Promise<object> {
+    const before = this.nextStep();
+    const result = await call();
+    const after = this.nextStep();
+    return after?.id === before?.id ? result : { ...result, nextStep: stepForModel(after) };
   }
 
   /**

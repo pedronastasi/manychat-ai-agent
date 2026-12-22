@@ -83,6 +83,14 @@ jobs:
           CONFIG_DIR: test/fixtures/config-overrides
           EVAL_DIR: evals/prompt-overrides
 
+      # A tenant that declares the steps of its sale, asserting the step each
+      # turn ends on (specs/055).
+      - name: Eval (mock, declared steps tenant)
+        run: pnpm eval:mock
+        env:
+          CONFIG_DIR: test/fixtures/config-steps
+          EVAL_DIR: evals/steps
+
   # specs/014-docs-site.md. The site is built, not deployed, on every pull
   # request: a renamed spec that breaks a link fails the PR that renamed it,
   # rather than the live site afterwards. docs.yml deploys from main.

@@ -41,5 +41,9 @@ export const silentResult = (role: string | undefined) =>
 export const CONTACT_ASKED =
   'The payment link is refused before the stage is prepared. Pass contactAsked: true only when the contact’s message this turn asks for the link, the payment methods or how to pay; it is recorded.';
 
+/** The same, for a tenant whose steps end on the payment link (specs/055). */
+export const CONTACT_ASKED_STEPS =
+  'The payment link is refused before the stage is prepared, unless the next step is the one that sends it. Before that, pass contactAsked: true only when the contact’s message this turn asks for the link, the payment methods or how to pay; it is recorded.';
+
 export const STAGED_NOTE =
   'The note is staged, not written: it is written after your reply is sent. It replaces what the note held, so read it first with get_contact to add to it.';

@@ -1,20 +1,7 @@
 import { z } from 'zod';
+import { ToolDescription, ToolEntryId, uniqueIds } from './entries.ts';
 import { FUNNEL_STAGES, INTENT_VALUES } from './funnel.ts';
-
-/**
- * What the model names an entry by. Kept to plain identifiers because it
- * becomes an enum value in a tool's parameter schema, which every provider
- * renders into JSON Schema.
- */
-const ToolEntryId = z
-  .string()
-  .regex(/^[a-z0-9][a-z0-9_-]*$/, 'Expected lowercase letters, digits, "_" or "-"');
-
-/** Guidance the model reads: what the entry is and when to use it. Tenant copy. */
-const ToolDescription = z.string().min(1);
-
-const uniqueIds = (entries: { id: string }[]) =>
-  new Set(entries.map(entry => entry.id)).size === entries.length;
+import { stepMistakes, Steps } from './steps.ts';
 
 /** The channels a flow may be authored for (specs/049). */
 export const FLOW_CHANNELS = ['whatsapp', 'instagram', 'messenger'] as const;
@@ -346,6 +333,8 @@ export const ToolsSchema = z
         events => events.filter(event => event.onOffering).length <= 1,
         'at most one event may be "onOffering"',
       ),
+    /** The steps of the sale, in order; empty, the prompt keeps its own order (specs/055). */
+    steps: Steps,
   })
   // `get_contact` returns writable and readable entries side by side, by id.
   .refine(tools => uniqueIds([...tools.tags, ...tools.readable.tags]), {
@@ -411,7 +400,12 @@ export const ToolsSchema = z
       message: "an event's flowNs may not be a flow's or another event's",
       path: ['events'],
     },
-  );
+  )
+  .superRefine((tools, context) => {
+    for (const message of stepMistakes(tools)) {
+      context.addIssue({ code: 'custom', message, path: ['steps'] });
+    }
+  });
 export type Tools = z.infer<typeof ToolsSchema>;
 export type Note = Tools['notes'][number];
 
@@ -423,6 +417,7 @@ export const NO_TOOLS: Tools = {
   readable: { tags: [], fields: [] },
   notes: [],
   events: [],
+  steps: [],
 };
 
 /** Whether `tools.json` gives the agent anything to act with or read, a follow-up included (specs/025). */

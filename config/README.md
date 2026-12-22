@@ -355,6 +355,50 @@ too early, or too hard. Only the conversion rate tells a better agent from a
 pushier one, so read real conversations after rollout as well: the golden set
 only catches the pressure phrasings someone thought to write down.
 
+### The steps of the sale (optional)
+
+`steps` declares the order of your sale, and the server keeps it
+(`specs/055-the-server-decides-the-next-step-of-the-sale.md`). It needs a
+`funnel` field. List the steps in the order you sell:
+
+```jsonc
+"steps": [
+  { "id": "choose_course", "doneWhen": { "field": "course" },
+    "description": "Say how the courses differ and ask which one suits them." },
+  { "id": "brochure", "doneWhen": { "flow": "foundation_brochure" },
+    "offerings": ["foundation"],
+    "description": "Offer to send the Foundation Course brochure." },
+  { "id": "price", "doneWhen": { "stage": "offered" },
+    "description": "Offer the price of the course they chose." },
+  { "id": "enrol", "doneWhen": { "stage": "link_sent" },
+    "description": "Offer to send the ways to pay." }
+]
+```
+
+- **`doneWhen`** names the one fact that finishes the step: a `flow` sent within
+  the history window, a `field` written with any value, or a funnel `stage`
+  reached. The server reads what it recorded, never the text of a reply.
+- **`offerings`** limits a step to some of your offerings. A step finished by a
+  flow with an `offering` must list exactly that one.
+- **`description`** says what the step is and how to propose it, in your
+  language. The agent reads it only when the step is next.
+
+Every turn the agent is told the first unfinished step, and closes by proposing
+it. A step proposed twice within the history window is passed over. The payment
+link also opens once every step before the payment one is behind the contact.
+
+**Remove the order from your prompt when you add steps.** The built-in SALES
+section drops its own, but an order written in `prompt.md`, or in a `sales`
+override, stays, and the agent would read both.
+
+Contacts already in a sale keep what was recorded before. A step finished by a
+field you have just added looks unfinished to them, so they may be asked it
+again, at most twice.
+
+To check the order in your eval suite, give a case `expect.next_step`, the `id`
+of the step the turn ends on or `null`, and set up `contact` with `fields`,
+`sent_flows` and `steps_proposed` (`specs/009-tenant-eval-suites.md`).
+
 ### Several offerings in one funnel (optional)
 
 To sell more than one catalog offering through the same funnel, record the

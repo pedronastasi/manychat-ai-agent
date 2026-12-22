@@ -95,6 +95,10 @@ the agent is offered no tools and behaves as it did before `012`.
   exactly one of `stage` (a funnel stage other than `new`) or
   `onOffering: true`: the tracking flow the server sends when a funnel write
   advances to `stage`, or when the contact's first offering is written (`027`). Never shown to the model.
+- `steps[]` — `id`, `doneWhen` (exactly one of `flow`, `field` or `stage`),
+  `description`, optional `offerings`, a non-empty list of catalog offering
+  ids: the steps of the sale, in order. The model is shown only the next one
+  (`055`)
 
 Every list defaults to empty, and an empty list offers no tool. An `id` is
 lowercase letters, digits, `_` and `-`, unique within its list, because it
@@ -115,6 +119,14 @@ An event with a `stage` needs a `funnel` field, and one with `onOffering` an
 `offering` field. There is at most one entry per `stage` and at most one
 `onOffering`, and an event's `flowNs` is one no `flows[]` entry or other event
 uses (`027`).
+
+`steps` needs a `funnel` field. A `doneWhen` names a configured flow other than
+the `opening` and `payment_link` ones, a configured field not marked `funnel` or
+`intent`, or a stage other than `new`. A step finished by a flow with an
+`offering` lists exactly that offering. Stages never go back down the list, and
+nothing follows a step finished by `link_sent`. `offerings` needs an `offering`
+field, and a step takes no other key (`055 § A tenant declares its steps in
+order`).
 
 At most one field may be marked `intent`, not the `funnel` or `offering` field,
 and its `values` must be exactly `not_prospect`, `prospect`, in that order. A

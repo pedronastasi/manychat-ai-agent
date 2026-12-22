@@ -136,6 +136,8 @@ export class ConversationStore {
       actions?: ActionRecord[] | null | undefined;
       /** The turn's plugin reads, null when no read tool was offered (specs/039). */
       reads?: ReadRecord[] | null | undefined;
+      /** The step of the sale the reply proposed, if any (specs/055). */
+      step?: string | null | undefined;
     },
   ): Promise<string> {
     const usage = turn.usage ?? {};
@@ -156,6 +158,7 @@ export class ConversationStore {
         playbookVersion: usage.playbookVersion ?? null,
         actions: turn.actions ?? null,
         reads: turn.reads ?? null,
+        step: turn.step ?? null,
       })
       .returning({ id: turns.id });
     if (!row) throw new Error('recordAgentReply: insert returned no row');
@@ -184,7 +187,8 @@ export class ConversationStore {
   }
 
   /**
-   * Every agent turn's action record for the conversation, oldest first,
+   * Every agent turn's action record for the conversation, and the step it
+   * proposed (specs/055), oldest first,
    * bound or not: an action performed on an unbound turn still reached the
    * contact's ManyChat record. Read so the next turn's tools know what was
    * already sent and which stage the sale is at (specs/023).
@@ -197,7 +201,7 @@ export class ConversationStore {
         isNotNull(turns.actions),
       ),
       orderBy: (table, { asc }) => [asc(table.seq)],
-      columns: { createdAt: true, actions: true },
+      columns: { createdAt: true, actions: true, step: true },
     });
   }
 

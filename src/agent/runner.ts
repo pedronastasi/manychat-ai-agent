@@ -12,6 +12,7 @@ import {
   funnelNotice,
   mediaNotice,
   intentNotice,
+  nextStepNotice,
   nudgeNotice,
   stagedNotice,
 } from './prompt.ts';
@@ -29,9 +30,12 @@ import {
   intentField,
   openingFlow,
   silentPaymentLink,
+  stepForModel,
   stagesProspect,
+  NO_CONTACT_ACTIONS,
+  ToolTurn,
 } from './tools.ts';
-import type { ContactActions } from './tools.ts';
+import type { BuildToolsOptions, ContactActions } from './tools.ts';
 import type { Plugins } from '../plugins/plugins.ts';
 import { renderPlaybook } from '../learning/playbook.ts';
 import type { ActivePlaybook } from '../learning/playbook.ts';
@@ -97,6 +101,11 @@ export interface AgentResult {
    * active (specs/031). Recorded on the turn.
    */
   playbookVersion?: string | null;
+  /**
+   * The step of the sale the turn ended on, null when it had none (specs/055).
+   * Absent when the tenant declares no steps, and when the call failed.
+   */
+  step?: string | null;
 }
 
 /** What the contact sent when it was not typed, as the model receives it (specs/020). */
@@ -164,6 +173,8 @@ export interface AgentTurnInput {
    * channel's flows (specs/049). Absent, the runner's `defaultChannel`.
    */
   channel?: string | undefined;
+  /** False on an unbound turn while tokens are enforced: no step is named (specs/055). */
+  namesStep?: boolean | undefined;
   /** The turn's trace, when tracing is on: its root run holds every model call (specs/052). */
   trace?: TurnTrace | undefined;
 }
@@ -404,6 +415,7 @@ export abstract class PromptedRunner<
     nudge,
     builtInTools = true,
     channel,
+    namesStep,
     trace,
   }: AgentTurnInput): Promise<AgentResult> {
     const started = Date.now();
@@ -418,17 +430,23 @@ export abstract class PromptedRunner<
       tools: tenantTools,
     } = this.current(builtInTools);
     const playbookVersion = playbook?.id ?? null;
+    const toolOptions: BuildToolsOptions = {
+      nudgeTurn: nudge !== undefined,
+      flows,
+      beforeFlow,
+      plugins: this.opts.plugins,
+      pluginReads,
+      channel,
+      defaultChannel: this.opts.defaultChannel,
+      namesStep,
+    };
     const tools = withTools
-      ? buildTools(tenantTools, stage, contact, reads, {
-          nudgeTurn: nudge !== undefined,
-          flows,
-          beforeFlow,
-          plugins: this.opts.plugins,
-          pluginReads,
-          channel,
-          defaultChannel: this.opts.defaultChannel,
-        })
+      ? buildTools(tenantTools, stage, contact, reads, toolOptions)
       : undefined;
+    // Read from the same stage the tools write to, so it answers for the turn
+    // as it stands whenever it is asked (specs/055).
+    const sale = new ToolTurn(tenantTools, stage, contact ?? NO_CONTACT_ACTIONS, toolOptions);
+    const startStep = sale.nextStep();
     // The opening is no longer known before the loop runs: the prospect write
     // that queues it says so, and the reply step is told below (specs/034).
     const opening = contact?.openingDue ? openingFlow(tenantTools) : undefined;
@@ -438,6 +456,7 @@ export abstract class PromptedRunner<
       ...(offeringField(tenantTools)
         ? [offeringNotice(contact?.offering, contact?.offeringChangedFrom)]
         : []),
+      ...(startStep || sale.stepsBehind() ? [nextStepNotice(stepForModel(startStep))] : []),
     ];
 
     const messages: BaseMessage[] = [
@@ -452,16 +471,19 @@ export abstract class PromptedRunner<
       system: `${staticPrefix}\n\n${catalogBlock}`,
       messages,
       tools,
-      replyNotice: () =>
-        new HumanMessage(
+      replyNotice: () => {
+        const step = sale.nextStep();
+        return new HumanMessage(
           stagedNotice(
             stage,
             reads?.latest,
             opening && stagesProspect(stage, tenantTools) ? opening : undefined,
             pluginReads?.latest,
             tenantTools.flows,
+            step?.id === startStep?.id ? undefined : stepForModel(step),
           ),
-        ),
+        );
+      },
       signal,
       // One root run for the whole turn, rewrite included (specs/052 § One
       // traced turn is one root run). Opened before the first model call.
@@ -470,7 +492,7 @@ export abstract class PromptedRunner<
 
     let failure: unknown;
     try {
-      return await this.answer(turn, {
+      const result = await this.answer(turn, {
         started,
         config,
         playbookVersion,
@@ -480,6 +502,9 @@ export abstract class PromptedRunner<
         stage,
         contact,
       });
+      return tenantTools.steps.length > 0 && result.modelError === undefined
+        ? { ...result, step: sale.nextStep()?.id ?? null }
+        : result;
     } catch (error) {
       failure = error;
       throw error;
