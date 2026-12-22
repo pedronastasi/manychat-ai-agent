@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.38.3](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.2...v0.38.3) (2026-12-22)
+
+
+### Specs and Docs
+
+* record the measured baseline and targets in spec 055 ([1817900](https://github.com/pedronastasi/manychat-ai-agent/commit/18179007544f046d3dd637898857f1f8456783a4))
+* record the measured baseline and targets in spec 055 ([d677461](https://github.com/pedronastasi/manychat-ai-agent/commit/d67746120774ceca7d52f69738b7740e53814640))
+* specify recording a payment link from the reply (spec 056) ([a234b57](https://github.com/pedronastasi/manychat-ai-agent/commit/a234b57fe139be335e9eda1ee9eaf2da3c1a6adf))
+* specify recording a payment link from the reply (spec 056) ([a5070cf](https://github.com/pedronastasi/manychat-ai-agent/commit/a5070cf2d2d22452bde8ff054deaf4567e40c9fd))
+
+
+### Dependencies
+
+* **deps:** build the docs site with vite 6.4.6 ([33aec2b](https://github.com/pedronastasi/manychat-ai-agent/commit/33aec2bc9fe7db1fb4eb2c03b0209b602d901194))
+* **deps:** build the docs site with vite 6.4.6 ([7701a4e](https://github.com/pedronastasi/manychat-ai-agent/commit/7701a4eb7c105c40ab4dc69acbf5a6bb0308fd0d))
+
 ## [0.38.2](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.1...v0.38.2) (2026-12-22)
 
 
