@@ -108,19 +108,27 @@ export const MAX_NOTE_LENGTH = 500;
 export const MAX_SETTLE_SECONDS = 30;
 
 /**
- * A tracking flow the server sends when the funnel advances to `stage`
+ * A tracking flow the server sends when the funnel advances to `stage`, or,
+ * with `onOffering`, when the contact's first offering is recorded
  * (specs/027). The tenant's flow logs a conversion event and sends no
  * message. The model never sees an entry: not its id, not its flow.
  */
-const EventEntry = z.object({
-  id: ToolEntryId,
-  // `new` is every contact's first stage, so an event on it reports nothing
-  // the entry flow does not.
-  stage: z
-    .enum(FUNNEL_STAGES)
-    .refine(stage => stage !== 'new', 'an event may not be keyed on stage "new"'),
-  flowNs: FlowNamespace,
-});
+const EventEntry = z
+  .object({
+    id: ToolEntryId,
+    // `new` is every contact's first stage, so an event on it reports nothing
+    // the entry flow does not.
+    stage: z
+      .enum(FUNNEL_STAGES)
+      .refine(stage => stage !== 'new', 'an event may not be keyed on stage "new"')
+      .optional(),
+    onOffering: z.literal(true).optional(),
+    flowNs: FlowNamespace,
+  })
+  .refine(
+    event => (event.stage === undefined) !== (event.onOffering === undefined),
+    'an event needs either "stage" or "onOffering": true, not both',
+  );
 
 /**
  * A free-text field the agent may write, which the tenant declares no flow
@@ -325,14 +333,18 @@ export const ToolsSchema = z
       })
       .default({ tags: [], fields: [] }),
     notes: z.array(NoteEntry).default([]).refine(uniqueIds, 'note ids must be unique'),
-    /** Conversion events fired on a stage advance, never offered to the model (specs/027). */
+    /** Conversion events the server fires after a write, never offered to the model (specs/027). */
     events: z
       .array(EventEntry)
       .default([])
       .refine(uniqueIds, 'event ids must be unique')
+      .refine(events => {
+        const stages = events.flatMap(event => event.stage ?? []);
+        return new Set(stages).size === stages.length;
+      }, 'at most one event per stage')
       .refine(
-        events => new Set(events.map(event => event.stage)).size === events.length,
-        'at most one event per stage',
+        events => events.filter(event => event.onOffering).length <= 1,
+        'at most one event may be "onOffering"',
       ),
   })
   // `get_contact` returns writable and readable entries side by side, by id.
@@ -369,11 +381,22 @@ export const ToolsSchema = z
       path: ['flows'],
     },
   )
-  // An event is keyed on a stage, so there must be a stage to key on (specs/027).
-  .refine(tools => tools.events.length === 0 || tools.fields.some(field => field.funnel), {
-    message: 'events need a field marked "funnel"',
-    path: ['events'],
-  })
+  // An event is keyed on a write, so there must be a field to write (specs/027).
+  .refine(
+    tools => !tools.events.some(event => event.stage) || tools.fields.some(field => field.funnel),
+    {
+      message: 'events need a field marked "funnel"',
+      path: ['events'],
+    },
+  )
+  .refine(
+    tools =>
+      !tools.events.some(event => event.onOffering) || tools.fields.some(field => field.offering),
+    {
+      message: 'an "onOffering" event needs a field marked "offering"',
+      path: ['events'],
+    },
+  )
   // A tracking flow that is also a content flow would be sent once by the
   // model and once by the server, and the event would count twice (specs/027).
   // Over every value of a map, whichever channel it sits under (specs/049).

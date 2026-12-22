@@ -15,8 +15,8 @@ import { asProspect } from '../helpers/intent.ts';
 import { execute } from '../helpers/tools.ts';
 
 /**
- * specs/027-funnel-conversion-events.md § Verification items 3, 4, 5 and 6:
- * the tracking flow follows the funnel write it reports, over the ManyChat
+ * specs/027-funnel-conversion-events.md § Verification items 3, 4, 5, 6 and 8:
+ * the tracking flow follows the write it reports, over the ManyChat
  * HTTP boundary, on both delivery paths, and is recorded beside it. The demo
  * tenant in test/fixtures/config, with an invented `events` list.
  */
@@ -46,6 +46,7 @@ afterEach(async () => {
 const QUALIFIED_NS = 'content00000000000000_000101';
 const OFFERED_NS = 'content00000000000000_000102';
 const CHECKOUT_NS = 'content00000000000000_000103';
+const PICKED_NS = 'content00000000000000_000104';
 const PAYMENT_LINK_NS = 'content00000000000000_000004';
 
 const tools: Tools = {
@@ -54,6 +55,7 @@ const tools: Tools = {
     { id: 'lead_qualified', stage: 'nurturing', flowNs: QUALIFIED_NS },
     { id: 'offer_made', stage: 'offered', flowNs: OFFERED_NS },
     { id: 'checkout_started', stage: 'link_sent', flowNs: CHECKOUT_NS },
+    { id: 'offering_picked', onOffering: true, flowNs: PICKED_NS },
   ],
 };
 
@@ -351,5 +353,78 @@ describe('the send_event entry is recorded beside its write (specs/027 V6)', () 
     expect(turn!.actions).toEqual([
       { tool: 'set_field', id: 'funnel_stage', value: 'nurturing', status: 'dead_lettered' },
     ]);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* V8 — the first performed offering write sends its event                     */
+/* -------------------------------------------------------------------------- */
+
+describe('the first recorded offering fires once per contact (specs/027 V8)', () => {
+  const pick = (value: string): Call => ['set_field', { field: 'course', value }];
+  const WRITE = 'setField course=';
+
+  it('sends the tracking flow after the write, and records it beside it', async () => {
+    await inlineTurn([pick('foundation')]);
+
+    expect(requests()).toEqual([`${WRITE}foundation`, `sendFlow ${PICKED_NS}`]);
+    const [turn] = await agentTurns();
+    expect(turn!.actions).toEqual([
+      { tool: 'set_field', id: 'course', value: 'foundation', status: 'performed' },
+      { tool: 'send_event', id: 'offering_picked', status: 'performed' },
+    ]);
+  });
+
+  it.each([
+    ['a repeat', 'foundation'],
+    ['a switch', 'advanced'],
+  ])('sends none for %s on a later turn', async (_name, value) => {
+    await inlineTurn([pick('foundation')]);
+    api.calls.length = 0;
+    await inlineTurn([pick(value)]);
+
+    expect(requests()).toEqual([`${WRITE}${value}`]);
+  });
+
+  it('sends one when a turn repeats the pick', async () => {
+    await inlineTurn([pick('foundation'), pick('foundation')]);
+
+    expect(requests()).toEqual([`${WRITE}foundation`, `sendFlow ${PICKED_NS}`]);
+  });
+
+  it('sends one when a turn picks two', async () => {
+    await inlineTurn([pick('foundation'), pick('advanced')]);
+
+    expect(requests()).toEqual([`${WRITE}foundation`, `sendFlow ${PICKED_NS}`, `${WRITE}advanced`]);
+  });
+
+  it('a failed write sends none, and the next one sends it', async () => {
+    refuse(body => body.field_name === 'course');
+    await inlineTurn([pick('foundation')]);
+    expect(requests()).toEqual([`${WRITE}foundation`]);
+
+    api.calls.length = 0;
+    refuse(() => false);
+    await inlineTurn([pick('foundation')]);
+    expect(requests()).toEqual([`${WRITE}foundation`, `sendFlow ${PICKED_NS}`]);
+  });
+
+  it('a discarded write sends none, and the next one sends it', async () => {
+    await inlineTurn([pick('foundation')], { escalate: true });
+    expect(requests()).toEqual([]);
+
+    await inlineTurn([pick('foundation')]);
+    expect(requests()).toEqual([`${WRITE}foundation`, `sendFlow ${PICKED_NS}`]);
+  });
+
+  it('an offering known from the request sends none until the agent writes one', async () => {
+    const known = { ...inbound('hello'), offering: 'foundation' };
+    const first = await handler(scriptedRunner([])).handle(known);
+    await first.afterResponse?.();
+    expect(requests()).toEqual([]);
+
+    const second = await handler(scriptedRunner([pick('foundation')])).handle(known);
+    await second.afterResponse?.();
+    expect(requests()).toEqual([`${WRITE}foundation`, `sendFlow ${PICKED_NS}`]);
   });
 });

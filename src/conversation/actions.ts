@@ -44,7 +44,7 @@ function reasonFor(error: unknown, subscriberId: string, action: PerformableActi
  * the follow-ons it carried, in order. A follow-on runs only once the action
  * before it was performed, so a payment-link flow that failed writes no stage
  * (specs/023 § The sale ends at the payment-link flow), and a stage write that
- * failed fires no event (specs/027 § The event follows the stage write it
+ * failed fires no event (specs/027 § The event follows the write it
  * records).
  */
 export async function performActions(

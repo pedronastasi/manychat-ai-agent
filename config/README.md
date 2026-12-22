@@ -206,7 +206,7 @@ takes a contact as a parameter.
 
 ### The sales funnel (optional)
 
-Four keys turn on the sales funnel of `specs/023-sales-funnel.md`:
+These keys turn on the sales funnel of `specs/023-sales-funnel.md`:
 
 - **`intent: true`** on one field marks where the agent records whether the
   contact means to buy (`specs/034-intent-before-the-sale.md`). Its `values`
@@ -229,6 +229,13 @@ Four keys turn on the sales funnel of `specs/023-sales-funnel.md`:
   `url` of the contact's offering in its reply, and the server adds it when the
   reply leaves it out. Every offering then needs a `url`. A silent flow takes
   no `settleSeconds`.
+- **`events`** lists tracking flows the server sends by itself, so the agent
+  cannot forget one and never sees it (`specs/027-funnel-conversion-events.md`).
+  Each has an `id`, a `flowNs`, and either `stage`, to send it when the sale
+  reaches that stage, or `"onOffering": true`, to send it the first time the
+  agent records the contact's offering. Each goes out once per contact. The flow
+  holds only a "Send event to Meta Conversions API" action and no message. Do
+  not list it in `flows` too.
 - **`repeatable: true`** on a flow lets the agent send it more than once to the
   same contact. Every other flow is sent at most once per contact. The payment
   link is the usual case.

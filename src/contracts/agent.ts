@@ -205,7 +205,7 @@ export type ToolName = z.infer<typeof ToolName>;
 /**
  * What a turn's `actions` entry may record: a tool the model called, or a
  * `send_event`, which no model is ever offered. The server performs it as a
- * follow-on of a funnel write (specs/027 § Every event is recorded beside the
+ * follow-on of a funnel or offering write (specs/027 § Every event is recorded beside the
  * write that caused it). A plugin tool is recorded as `plugin`, its name as
  * the id (specs/036).
  */
@@ -219,8 +219,8 @@ export type ActionKind = z.infer<typeof ActionKind>;
  * it, the `turns` record does not (see `ActionRecord`).
  */
 /**
- * A tracking flow the server sends when a funnel write advances the stage
- * (specs/027). Never staged by the model, so never a `StagedAction` itself:
+ * A tracking flow the server sends when a funnel write advances the stage, or
+ * when the contact's first offering is written (specs/027). Never staged by the model, so never a `StagedAction` itself:
  * it only rides as the follow-on of the write it reports.
  */
 export const SendEventAction = z.object({
@@ -249,8 +249,8 @@ const SetFieldAction = z.object({
   offering: z.literal(true).optional(),
   /**
    * Performed by the server once this write is, and only if it is: the event
-   * configured for the stage it advances to. Not counted against the
-   * per-turn cap (specs/027 § The event follows the stage write it records).
+   * configured for the stage it advances to, or for the first offering. Not counted against the
+   * per-turn cap (specs/027 § The event follows the write it records).
    */
   followOn: SendEventAction.optional(),
 });
