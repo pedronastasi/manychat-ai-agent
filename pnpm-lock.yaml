@@ -225,8 +225,8 @@ importers:
         specifier: 0.14.5
         version: 0.14.5(@opentelemetry/api@1.10.0)(openai@7.72.0(zod@4.6.7))
       manychat-sdk:
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
       openai:
         specifier: ^7.53.0
         version: 7.72.0(zod@4.6.7)
@@ -2676,8 +2676,8 @@ packages:
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
-  manychat-sdk@0.1.0:
-    resolution: {integrity: sha512-lFsc2dVS0MYCJxuJ98kArQGLyaKFaFk7sSRaaExAeHJlAUWXXXHNTbYtfzO27txSp1yIGiH37ax7ZnJn8kE8ZQ==}
+  manychat-sdk@0.2.0:
+    resolution: {integrity: sha512-D4klibK4fkRGLfIRQoaEUbQWZREwH68EyvkRcGRvuf7yFKFacf/aK/w7qqUfFLkIs3chcP8tr3if+ULR9dHeUA==}
     engines: {node: '>=22.12'}
 
   mark.js@8.11.1:
@@ -5407,7 +5407,7 @@ snapshots:
       '@babel/types': 7.29.17
       source-map-js: 1.3.0
 
-  manychat-sdk@0.1.0:
+  manychat-sdk@0.2.0:
     dependencies:
       zod: 4.6.7
 
