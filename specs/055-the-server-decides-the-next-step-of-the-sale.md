@@ -212,14 +212,20 @@ to the first step.
 
 `032` refuses the payment-link flow before `prepared`, unless the contact asked
 to pay. That gate stands in for "the contact has been through what comes
-before paying". A tenant with steps has said exactly what that is, and may not
-use `prepared` for it: one that asks about materials before giving the price
-records that answer in a field of its own.
+before paying". A tenant with steps has said exactly what that is, and its order
+may have no place for `prepared`: one that asks about materials before giving
+the price records that answer in a field of its own.
 
 So the payment link is also accepted when the next step is the one finished by
 `link_sent`. Every step before it is then finished or was proposed twice. The
 server knows this, so the link is not recorded as `contactAsked` and does not
-raise the bypass rate. `contactAsked` keeps working before that point.
+raise the bypass rate.
+
+This adds a way through the gate and removes none. `contactAsked` keeps working
+before that point, and so does `prepared`: a contact recorded at `prepared` can
+be sent the link even if an earlier step is next, as when the tenant adds a
+step after they got there. The step order decides what is proposed; it never
+takes back a link the contact could already have.
 
 ## Without steps, nothing changes
 
@@ -290,8 +296,9 @@ These are edited in the pull request that implements this spec.
    a turn whose opening is queued, at `link_sent`, or on an unbound turn while
    tokens are enforced.
 7. A unit test asserts the payment-link flow is accepted before `prepared` when
-   the payment step is next, without `contactAsked` on its record, and refused
-   when an earlier step is next.
+   the payment step is next, without `contactAsked` on its record; refused
+   before `prepared` when an earlier step is next and the contact did not ask;
+   and accepted at `prepared` whatever step is next.
 8. A unit test asserts that, without `steps`, the system prompt, the notices
    and the tool results equal those from before this spec, and that with
    `steps` the SALES default carries no order of its own.
