@@ -10,7 +10,8 @@ adr: [0010, 0015]
 
 Defines how the agent's progress through a sale reaches the ad platform once
 the drip is retired: the server fires a silent tracking flow when the funnel
-stage advances. It leaves out the enrolment event (a human sets `enrolled`,
+stage advances, and when the contact's first offering is recorded. It leaves out
+the enrolment event (a human sets `enrolled`,
 `023`), what each event carries (built inside the tenant's ManyChat flow), and
 ad attribution, which is the ad platform's.
 
@@ -37,12 +38,19 @@ for it, which varies by phrasing, by turn and by model version. An event fired
 on some offers and not others is noise the ad platform optimises on, and no
 reader of the conversation can tell which contacts were counted.
 
-So **an event is a consequence of a stage write, performed by the server, and
+So **an event is a consequence of a field write, performed by the server, and
 is never offered to the model.** The stage already records, forward-only and
 once, the facts an event reports (`023 § The funnel is a field the agent
 moves`). The event is that record, sent somewhere else.
 
-## A tracking flow sends no message and is configured per stage
+Picking an offering is such a fact too, and the ad platform has an event for it
+(an add to cart). It is not a stage: a contact may name an offering on the first
+message or after the price. A tenant with stage events alone is left to describe
+a silent flow to the model, "send it when you record the offering", which is the
+fix rejected above: the model records the offering and forgets the flow. The
+offering field (`028`) already holds the fact, so its write carries the event.
+
+## A tracking flow sends no message and is configured per stage or on the offering
 
 `tools.json` gains an optional `events` list:
 
@@ -59,20 +67,30 @@ moves`). The event is that record, sent somewhere else.
       "stage": "link_sent",
       "flowNs": "content00000000000000_000102",
     },
+    {
+      "id": "offering_picked",
+      "onOffering": true,
+      "flowNs": "content00000000000000_000103",
+    },
   ],
 }
 ```
 
+- An entry has either `stage` or `"onOffering": true`. Both, or neither, is a
+  load failure.
 - `stage` is a value of the `funnel` field (`023`). A stage with no entry fires
   nothing. `new` may not carry one: it is the stage every contact starts at,
   and an event on it reports nothing the entry flow does not.
 - At most one entry per `stage`; a second is a load failure.
+- At most one entry with `onOffering`; a second is a load failure. It fires for
+  any offering, so a tenant that needs to know which one reads it from the
+  contact's offering field inside the tracking flow.
 - `flowNs` may not equal any `flows[].flowNs`, `MANYCHAT_REPLY_FLOW_NS`, or
   another event's `flowNs`. A tracking flow that is also a content flow would
   be sent once by the model and once by the server, and the event would count
   twice. Any collision is a startup failure.
-- `events` without a `funnel` field is a load failure: there is no stage to
-  key on.
+- An entry with `stage` and no `funnel` field is a load failure: there is no
+  stage to key on. So is one with `onOffering` and no `offering` field.
 - `flowNs` may be a map per channel, as a flow's may. An event is fired only
   on a turn whose channel has a tracking flow for it, and every value of the
   map is held to the rules above (`049 § Events take the same shape`).
@@ -113,12 +131,38 @@ A contact whose stage jumps (`qualifying` straight to `offered`) fires only
 the event for the stage written, not those for stages skipped. The event
 reports what the agent recorded, not a path the contact did not take.
 
-## The event follows the stage write it records
+## The first recorded offering fires once per contact
 
-The tracking flow is a **follow-on** of the funnel write, the same mechanism
+An `onOffering` event fires with the first write to the offering field that is
+**performed** for the contact. Every later write fires nothing: not a repeat of
+the same offering, and not a switch to another, whether the offering is locked
+(`028`) or `switchable` (`045`). A contact who changes their mind is still one
+contact who picked something, and counting each switch would report more buyers
+than there are.
+
+Unlike a stage, an offering has no order to compare, so the rule reads the
+contact's recorded turns: once any of them holds a performed write to the
+offering field, however old, the event is spent. A write that failed or was
+discarded spends nothing, and the next one carries the event. The same race
+between two deferred turns applies as for a stage.
+
+When one turn writes two offerings, the first carries the event and the second
+does not. If ManyChat refuses the first and accepts the second, the event is
+lost for that contact. That is accepted: attaching it to both would count every
+such turn twice to rescue a failure.
+
+An offering that reached the service on the inbound request (`028 § The server
+learns the offering from the inbound request`) fires nothing by itself: an
+advert or the tenant's own flow set it, not a pick the agent heard. If the agent
+then writes the offering, that is its first write, and it fires.
+
+## The event follows the write it records
+
+The tracking flow is a **follow-on** of the funnel or offering write, the same
+mechanism
 `023 § The sale ends at the payment-link flow` uses for `link_sent`:
 
-- it is performed after the funnel write, and only if that write was
+- it is performed after that write, and only if that write was
   `performed`. A failed or discarded write fires nothing;
 - the `link_sent` write is itself a follow-on of the payment-link flow, so its
   event is a follow-on of a follow-on, performed in that order: payment flow,
@@ -132,9 +176,10 @@ The tracking flow is a **follow-on** of the funnel write, the same mechanism
 - it gets one attempt and is never retried (`012 § A failed action is logged,
 never retried`). A retried event minutes later is still a correct event, but
   an outbox retry already re-delivers text only, and making events the one
-  retried action is a second retry policy for one stage write.
+  retried action is a second retry policy for one write.
 
-A nudge turn (`025`) that writes a stage fires its event like any other turn.
+A nudge turn (`025`) that writes a stage or an offering fires its event like any
+other turn.
 
 ## Every event is recorded beside the write that caused it
 
@@ -165,7 +210,9 @@ content: qualified, offered, checkout started.
 
 1. Config tests assert each load failure: two entries for one `stage`, an
    entry on `new`, a `flowNs` equal to a `flows[]` entry, the reply flow or
-   another event, and `events` without a `funnel` field.
+   another event, a `stage` entry without a `funnel` field, two `onOffering`
+   entries, an entry with both keys or neither, and an `onOffering` entry
+   without an `offering` field.
 2. A unit test asserts no tool's schema, enum or description, and no part of
    the system instructions, contains an event `id` or `flowNs`.
 3. A test over `fetchImpl` asserts a performed funnel write to a stage with an
@@ -180,6 +227,11 @@ content: qualified, offered, checkout started.
    written with the configured `id` and its status, on both delivery paths, and
    absent when the outbox row is dead-lettered.
 7. A unit test asserts the `012` history note omits `send_event` entries.
+8. A test over `fetchImpl` asserts the first performed offering write sends the
+   `onOffering` event after it, that a repeat and a switch send none, on the
+   same turn or a later one, that a failed or discarded write sends none and
+   leaves the event for the next, and that an offering known only from the
+   request sends none until the agent writes one.
 
 What this misses: `performed` means ManyChat accepted the `sendFlow`, not that
 the flow logged an event or that Meta received it. A tracking flow that is
@@ -187,4 +239,5 @@ unpublished, sends a message, or logs the wrong event name passes every check
 here; the tenant opens each flow once and checks Meta's Events Manager. And
 the events are only as good as the stage writes behind them: an agent that
 moves leads to `offered` too early fires `offered` events too early, and the
-ad platform learns from that.
+ad platform learns from that. An offering the agent never records fires nothing
+either, and nothing here notices.

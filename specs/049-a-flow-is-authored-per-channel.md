@@ -126,7 +126,8 @@ contact's channel like any flow. An event whose `flowNs` has no flow for the
 channel of the turn that advanced its stage is not fired, and is not recorded
 as fired. The stage only moves forward (`027 § One event per stage per
 contact, because the stage only moves forward`), so that event is lost for
-that contact. The ad signal it would have reported is the tenant's to restore
+that contact. So is an `onOffering` event when the first offering was written on
+such a turn (`027 § The first recorded offering fires once per contact`). The ad signal it would have reported is the tenant's to restore
 by adding the channel's tracking flow.
 
 ## Every namespace in a map is checked at load

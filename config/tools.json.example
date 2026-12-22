@@ -173,6 +173,15 @@
       }
     },
     {
+      "id": "offering_picked",
+      "onOffering": true,
+      "flowNs": {
+        "whatsapp": "content00000000000000_000103",
+        "instagram": "content00000000000000_000503",
+        "messenger": "content00000000000000_000603"
+      }
+    },
+    {
       "id": "checkout_started",
       "stage": "link_sent",
       "flowNs": {

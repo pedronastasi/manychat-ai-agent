@@ -1,9 +1,10 @@
 import { PROSPECT } from '../../contracts/config.ts';
 import type { Tools } from '../../contracts/config.ts';
 import type { ActionRecord, SendEventAction } from '../../contracts/agent.ts';
-import { funnelField, intentField, stageIndex } from './lookups.ts';
+import { funnelField, intentField, offeringField, stageIndex } from './lookups.ts';
 import type { Intent } from './lookups.ts';
 import type { ChannelTools } from './channel.ts';
+import type { ActionStage } from './stage.ts';
 
 /**
  * What this service has already done for the contact, as far as the next
@@ -20,6 +21,8 @@ export interface ContactActions {
    * one the conversation keeps (specs/028). Not read from the actions.
    */
   offering?: string | undefined;
+  /** An offering write was performed for the contact, however long ago (specs/027). */
+  offeringWritten?: boolean | undefined;
   /** The offering the conversation held before the request changed it, if it did. */
   offeringChangedFrom?: string | undefined;
   /**
@@ -53,7 +56,8 @@ export const NO_CONTACT_ACTIONS: ContactActions = { sentFlows: new Set() };
  *
  * Flows count only inside the history window (specs/018): a contact back
  * after it starts clean, as their history does. The stage counts however old,
- * because it only ever moves forward, and so do intent and the opening.
+ * because it only ever moves forward, and so do intent, the opening and the
+ * first offering write.
  */
 export function contactActionsFrom(
   turns: readonly { createdAt: Date; actions: readonly ActionRecord[] | null }[],
@@ -62,10 +66,12 @@ export function contactActionsFrom(
 ): ContactActions {
   const funnel = funnelField(config);
   const intentId = intentField(config)?.id;
+  const offeringId = offeringField(config)?.id;
   const sentFlows = new Set<string>();
   let funnelStage: string | undefined;
   let intent: Intent | undefined;
   let openingSpent = false;
+  let offeringWritten = false;
   for (const turn of turns) {
     for (const action of turn.actions ?? []) {
       // A turn that staged `prospect` spent the opening whatever became of
@@ -84,6 +90,7 @@ export function contactActionsFrom(
       if (action.tool === 'send_flow' && turn.createdAt >= since) sentFlows.add(action.id);
       if (action.tool === 'set_field' && action.id === funnel?.id) funnelStage = action.value;
       if (action.tool === 'set_field' && action.id === intentId) intent = action.value as Intent;
+      if (action.tool === 'set_field' && action.id === offeringId) offeringWritten = true;
     }
   }
   // A contact already being sold to before the gate counts as a prospect
@@ -96,6 +103,7 @@ export function contactActionsFrom(
     funnelStage,
     ...(intent === undefined ? {} : { intent }),
     ...(openingSpent ? { openingSpent } : {}),
+    ...(offeringWritten ? { offeringWritten } : {}),
   };
 }
 
@@ -113,5 +121,27 @@ export function eventFor(
 ): SendEventAction | undefined {
   if (stageIndex(value) <= stageIndex(contact.funnelStage)) return undefined;
   const event = config.events.find(entry => entry.stage === value);
+  return event ? { tool: 'send_event', id: event.id, flowNs: event.flowNs } : undefined;
+}
+
+/**
+ * The tracking flow the contact's first offering write fires, if the tenant
+ * configured one (specs/027 § The first recorded offering fires once per
+ * contact). None once a write was performed on an earlier turn, or when this
+ * turn already made one to another value. A repeat of the same value gets the
+ * same event, so the stage still sees one identical action, not two.
+ */
+export function offeringEventFor(
+  config: ChannelTools,
+  contact: ContactActions,
+  stage: ActionStage,
+  value: string,
+): SendEventAction | undefined {
+  if (contact.offeringWritten) return undefined;
+  const first = [...stage.staged, ...stage.sent.map(entry => entry.action)].find(
+    action => action.tool === 'set_field' && action.offering === true,
+  );
+  if (first?.tool === 'set_field' && first.value !== value) return undefined;
+  const event = config.events.find(entry => entry.onOffering);
   return event ? { tool: 'send_event', id: event.id, flowNs: event.flowNs } : undefined;
 }

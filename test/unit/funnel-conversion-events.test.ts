@@ -23,6 +23,7 @@ const EVENTS: Tools['events'] = [
   { id: 'lead_qualified', stage: 'nurturing', flowNs: 'content00000000000000_000101' },
   { id: 'offer_made', stage: 'offered', flowNs: 'content00000000000000_000102' },
   { id: 'checkout_started', stage: 'link_sent', flowNs: 'content00000000000000_000103' },
+  { id: 'offering_picked', onOffering: true, flowNs: 'content00000000000000_000104' },
 ];
 const tools: Tools = { ...tenant.tools!, events: EVENTS };
 
@@ -58,7 +59,7 @@ describe('events are checked at load (specs/027 V1)', () => {
 
   const events = (raw: typeof fixtureTools) => raw.events as Record<string, unknown>[];
 
-  it('loads a tenant with one event per stage', () => {
+  it('loads a tenant with one event per stage and one on the offering', () => {
     expect(loadWith(() => {})().tools!.events).toEqual(EVENTS);
   });
 
@@ -116,6 +117,36 @@ describe('events are checked at load (specs/027 V1)', () => {
       raw.fields = raw.fields.filter(field => !field.funnel);
     });
     expect(load).toThrow(/events need a field marked "funnel"/);
+  });
+
+  it('refuses two entries on the offering', () => {
+    const load = loadWith(raw => {
+      events(raw).push({
+        id: 'second',
+        onOffering: true,
+        flowNs: 'content00000000000000_000199',
+      });
+    });
+    expect(load).toThrow(/at most one event may be "onOffering"/);
+  });
+
+  it.each([
+    ['both stage and onOffering', { stage: 'prepared', onOffering: true }],
+    ['neither', {}],
+    ['onOffering false', { onOffering: false }],
+  ])('refuses an entry with %s', (_name, keys) => {
+    const load = loadWith(raw => {
+      raw.events = [{ id: 'odd', flowNs: 'content00000000000000_000199', ...keys }];
+    });
+    expect(load).toThrow(ConfigError);
+  });
+
+  it('refuses an onOffering entry without an offering field', () => {
+    const load = loadWith(raw => {
+      raw.fields = raw.fields.filter(field => !field.offering);
+      raw.flows = raw.flows.filter(flow => !('offering' in flow));
+    });
+    expect(load).toThrow(/"onOffering" event needs a field marked "offering"/);
   });
 });
 

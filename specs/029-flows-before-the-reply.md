@@ -131,7 +131,7 @@ reply waits for it, so a flow may keep its delays.
 - `012 § Actions follow the text`: on an inbound turn, flows precede it.
 - `012 § The loop is bounded` and `§ Every staged action is recorded`: a sent
   flow counts against the cap and is recorded with its outcome in its place.
-- `027 § The event follows the stage write it records`: the payment link's
+- `027 § The event follows the write it records`: the payment link's
   chain goes out with the flow, during the turn.
 - `028 § A flow belongs to one offering or to all` and `§ The offering may
 change until the offer`: a refused flow returns `{ sent: false }`, and the lock

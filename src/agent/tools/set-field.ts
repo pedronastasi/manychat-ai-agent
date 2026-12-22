@@ -2,7 +2,7 @@ import { agentTool, type AgentTools } from './define.ts';
 import { z } from 'zod';
 import { LINK_SENT, PROSPECT } from '../../contracts/config.ts';
 import type { SendFlowAction } from '../flows.ts';
-import { eventFor } from './contact-actions.ts';
+import { eventFor, offeringEventFor } from './contact-actions.ts';
 import { idsOf, STAGED } from './copy.ts';
 import { OFFERING_LOCKED_FROM, openingFlow, stageIndex } from './lookups.ts';
 import { fitsOffering, NOT_PROSPECT } from './turn.ts';
@@ -120,12 +120,14 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
           return { staged: false };
         }
         const before = turn.turnOffering();
+        const event = offeringEventFor(config, contact, stage, value);
         const staged = stage.stage({
           tool: 'set_field',
           id: field,
           field: fields.get(field)!.field,
           value,
           offering: true,
+          ...(event ? { followOn: event } : {}),
         });
         if (!staged) return { staged };
         // Available in the same turn, and said so, since the send_flow
