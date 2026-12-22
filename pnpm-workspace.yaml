@@ -4,3 +4,7 @@ packages:
 allowBuilds:
   esbuild: true
 minimumReleaseAge: 0
+# VitePress 1.x asks for Vite 5, which has no fix for the dev server's remote
+# code execution (fixed in 6.4.6). Drop this once VitePress 2 is stable.
+overrides:
+  'vitepress@1>vite': ^6.4.6
