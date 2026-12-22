@@ -209,6 +209,9 @@ describe('reply fields (specs/001 § Reply fields never reach the contact)', () 
     expect(check(base, replyOf(['Sure, here they are.\n\nconfidence: 0.9']))).toEqual([
       'reply field written into the text',
     ]);
+    expect(check(base, replyOf(['Sure, here they are.\n\nescalate\nfalse']))).toEqual([
+      'reply field written into the text',
+    ]);
     expect(check(base, replyOf(['Confidence comes with practice.']))).toEqual([]);
   });
 });
