@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.38.2](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.1...v0.38.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* remove reply field names written alone on a line ([964054a](https://github.com/pedronastasi/manychat-ai-agent/commit/964054add8aa85a577b02a84fc4debc7be5eab74))
+* remove reply field names written alone on a line ([f5c0e2c](https://github.com/pedronastasi/manychat-ai-agent/commit/f5c0e2c49110b055c8d0d268b0fa1ea2be075643))
+* repeat the field-echo strip until none is left ([913e94f](https://github.com/pedronastasi/manychat-ai-agent/commit/913e94ffcf4409a2d83d6117ca26c7466f69e422))
+
+
+### Specs and Docs
+
+* bound proposals by the history window in spec 055 ([062649c](https://github.com/pedronastasi/manychat-ai-agent/commit/062649c97df11ceca1003edbb5f6b116044a3fa1))
+* say that prepared still opens the payment link in spec 055 ([0d211a7](https://github.com/pedronastasi/manychat-ai-agent/commit/0d211a7362415b8107cdfb92bb12bb1477e452e8))
+* specify the server deciding the next step of the sale (spec 055) ([894966d](https://github.com/pedronastasi/manychat-ai-agent/commit/894966d0ebadcc1975af898c8720a6cba40beb8c))
+* specify the server deciding the next step of the sale (spec 055) ([3c3a0fc](https://github.com/pedronastasi/manychat-ai-agent/commit/3c3a0fcd289ad46213596233a5f2eadd9488c7dc))
+
 ## [0.38.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.0...v0.38.1) (2026-12-22)
 
 
