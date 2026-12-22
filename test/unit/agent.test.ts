@@ -269,6 +269,55 @@ describe.each(RUNNERS)('under the $name runner (specs/050 V6)', ({ Runner: Each 
       expect(reply.messages).toEqual(['Confidence comes with practice.']);
       expect(interventions).not.toContain('field_echo_stripped');
     });
+
+    it('strips a field name alone on its line and keeps the text under it', () => {
+      const { reply, interventions } = answer([
+        'Classes run on Tuesdays.\n\nclosing_question\nWhich day suits you?',
+      ]);
+      expect(reply.messages).toEqual(['Classes run on Tuesdays.\n\nWhich day suits you?']);
+      expect(interventions).toContain('field_echo_stripped');
+    });
+
+    it.each([
+      ['a boolean', 'escalate\nfalse'],
+      ['null', 'escalation_reason\nnull'],
+      ['an escalation reason', 'escalation_reason\n"price_negotiation"'],
+      ['markdown and a blank line', '**escalate**\n\n`true`'],
+      ['a colon before the line break', '"escalate":\nfalse,'],
+      ['an ordinary word with a value', 'confidence\n0.9'],
+      ['several fields in a row', 'escalate\nfalse\nconfidence\n0.9\nnotes\nnull'],
+    ])('strips a bare name and the value line after it: %s', (_form, echo) => {
+      expect(answer([`Classes run on Tuesdays.\n${echo}`]).reply.messages).toEqual([
+        'Classes run on Tuesdays.',
+      ]);
+    });
+
+    it('strips an echo that only shows once the line between is removed', () => {
+      const { reply } = answer(['Classes run on Tuesdays.\nmessages\nescalate: false\nfalse']);
+      expect(reply.messages).toEqual(['Classes run on Tuesdays.']);
+    });
+
+    it('strips only the one value line after a bare name', () => {
+      expect(answer(['escalate\nfalse\n12']).reply.messages).toEqual(['12']);
+    });
+
+    it.each([
+      ['an ordinary word as a heading', 'Notes\nBring a pencil.'],
+      ['ordinary words in a list', 'You will gain:\n- confidence\n- notes\n- messages'],
+      ['a lone false', 'Is it online only?\nfalse'],
+      ['a lone number', 'Places left:\n4'],
+      ['prose that starts with a field name', 'Escalate it to the office if it is urgent.'],
+    ])('leaves %s', (_form, text) => {
+      const { reply, interventions } = answer([text]);
+      expect(reply.messages).toEqual([text]);
+      expect(interventions).not.toContain('field_echo_stripped');
+    });
+
+    it('keeps a number under a field already written with its value', () => {
+      expect(answer(['Places left:\nconfidence: 0.9\n4']).reply.messages).toEqual([
+        'Places left:\n4',
+      ]);
+    });
   });
 
   describe('closing question (specs/001 § the reply advances the conversation)', () => {

@@ -130,6 +130,18 @@ followed most of the time rather than every time. So the guardrails remove it:
   then `:` or `=` is removed, in the plain, JSON and markdown forms a model
   writes it in (`confidence: 0.9`, `"escalate": false`, `**confidence:** 0.8`).
   The names come from the reply schema, so a new field is covered with it.
+- A line holding only a field name is removed too, and so is a bare value on
+  the next line that is not blank: `true`, `false`, `null`, a number or an
+  escalation reason. Two eval replies on 2026-12-22 carried these, a
+  `closing_question` above the question and an `escalate` above a `false`.
+- `messages`, `notes` and `confidence` are also ordinary words, so alone on a
+  line they may be a heading or a list item. They are removed only when a bare
+  value follows. A new field is not treated as an ordinary word until it is
+  listed as one.
+- A bare value with no field name before it stays: a lone `false` or a number
+  can be the answer.
+- Removal repeats until no such line is left, since taking one out can put a
+  name directly above a value.
 - The rest of the reply is kept. It is usually a good answer, and handing off
   over one stray line would cost the contact that answer.
 - A message left empty is dropped, and a `closing_question` left empty becomes
@@ -138,7 +150,9 @@ followed most of the time rather than every time. So the guardrails remove it:
 
 A line of ordinary prose that starts with a field name and a colon would be
 removed too. That would be a line like `Confidence: you build it in class`,
-which is unlikely in a reply and costs one line if it happens.
+which is unlikely in a reply and costs one line if it happens. The other way
+round, a stray `messages` or `notes` heading with no value under it still
+reaches the contact, because removing it would also remove real headings.
 
 ## Working notes never reach the contact
 

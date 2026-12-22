@@ -1,10 +1,10 @@
 import {
   AgentReply,
   AgentReplyForModel,
+  EscalationReason,
   MAX_MESSAGE_CHARS,
   MAX_MESSAGES_PER_REPLY,
 } from '../contracts/agent.ts';
-import type { EscalationReason } from '../contracts/agent.ts';
 import type { Catalog, Rules } from '../contracts/config.ts';
 import { ACTION_NOTE_LINE, FENCE, FENCE_END, PROMPT_MARKERS } from './prompt.ts';
 
@@ -48,23 +48,61 @@ export function endsWithQuestion(message: string): boolean {
 }
 
 /**
+ * The reply's own field names, built from the schema's keys, so a field added
+ * later is covered without anyone remembering to extend a list here.
+ */
+const FIELD_NAMES = Object.keys(AgentReplyForModel.shape);
+
+/**
+ * Field names that are also ordinary words, so one alone on a line can be a
+ * heading or a list item. Alone, they count as an echo only with a bare value
+ * after them. A field missing from here gets the stricter treatment.
+ */
+const ORDINARY_WORDS: ReadonlySet<string> = new Set(['messages', 'notes', 'confidence']);
+
+/** A field name at the start of a line, behind any quote, bullet or markdown. */
+const FIELD_START = `^[\\s"'*_\`>#-]*(${FIELD_NAMES.join('|')})`;
+
+/**
  * A line that writes one of the reply's own fields into the text:
  * `confidence: 0.9`, `"escalate": false`, `**closing_question:** ...`.
- *
- * Built from the schema's keys, so a field added later is covered without
- * anyone remembering to extend a list here.
  */
-const FIELD_ECHO = new RegExp(
-  `^[\\s"'*_\`>-]*(?:${Object.keys(AgentReplyForModel.shape).join('|')})["'*_\`]*\\s*[:=]`,
+const FIELD_ECHO = new RegExp(`${FIELD_START}["'*_\`]*\\s*[:=]`, 'i');
+
+/** A line holding a field name and no value: `closing_question`, `**escalate:**`. */
+const FIELD_NAME_ALONE = new RegExp(`${FIELD_START}[\\s"'*_\`:=]*$`, 'i');
+
+/** A line holding only a value a reply field takes: `false`, `0.9`, `"complaint"`. */
+const BARE_VALUE = new RegExp(
+  `^[\\s"'*_\`>-]*(?:true|false|null|\\d+(?:\\.\\d+)?|${EscalationReason.options.join('|')})[\\s"'*_\`,]*$`,
   'i',
 );
 
 /**
- * A reply field written into the text, or a copy of the note the server adds
- * to earlier turns to say what it performed (specs/012). History shows the
- * model that note under its own replies, which invites it to write one.
+ * The text's lines, each with whether it echoes a reply field, or copies the
+ * note the server adds to earlier turns to say what it performed (specs/012).
+ * History shows the model that note under its own replies, which invites it to
+ * write one.
+ *
+ * Read over the whole text because a value on its own line is an echo only
+ * after its field's name: a lone `false` or a number may be the answer.
  */
-const echoes = (line: string) => FIELD_ECHO.test(line) || ACTION_NOTE_LINE.test(line);
+function markEchoes(text: string): { line: string; echo: boolean }[] {
+  const lines = text.split('\n').map(line => ({
+    line,
+    echo: FIELD_ECHO.test(line) || ACTION_NOTE_LINE.test(line),
+  }));
+  lines.forEach((current, index) => {
+    const name = FIELD_NAME_ALONE.exec(current.line)?.[1]?.toLowerCase();
+    if (name === undefined) return;
+    // Blank lines between the two are skipped: the value is no less stray.
+    const next = lines.slice(index + 1).find(({ line }) => line.trim() !== '');
+    const value = next !== undefined && BARE_VALUE.test(next.line) ? next : undefined;
+    if (value !== undefined) value.echo = true;
+    if (value !== undefined || !ORDINARY_WORDS.has(name)) current.echo = true;
+  });
+  return lines;
+}
 
 /**
  * Whether a message carries a line that echoes a reply field.
@@ -73,17 +111,25 @@ const echoes = (line: string) => FIELD_ECHO.test(line) || ACTION_NOTE_LINE.test(
  * suite with its own copy would pass while the request path let one through.
  */
 export function hasFieldEcho(text: string): boolean {
-  return text.split('\n').some(echoes);
+  return markEchoes(text).some(({ echo }) => echo);
 }
 
-/** The text without its field-echo lines, and without the gap they leave. */
+/**
+ * The text without its field-echo lines, and without the gap they leave.
+ *
+ * Repeated until none is left, because removing a line can put a name directly
+ * above a value: `messages`, `escalate: false`, `false`. Every pass removes at
+ * least one line, so it ends.
+ */
 function stripFieldEchoes(text: string): string {
-  return text
-    .split('\n')
-    .filter(line => !echoes(line))
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  let stripped = text;
+  while (hasFieldEcho(stripped)) {
+    stripped = markEchoes(stripped)
+      .filter(({ echo }) => !echo)
+      .map(({ line }) => line)
+      .join('\n');
+  }
+  return stripped.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /**
