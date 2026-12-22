@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.40.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.39.0...v0.40.0) (2026-12-22)
+
+
+### Features
+
+* record a payment link the reply carries when the model did not (spec 056) ([ff683dc](https://github.com/pedronastasi/manychat-ai-agent/commit/ff683dcce22582399fe5f0d72d86668a9a2d85d2))
+* record a payment link the reply carries when the model did not (spec 056) ([dbe97e9](https://github.com/pedronastasi/manychat-ai-agent/commit/dbe97e907fa88e8d692ef8a12a5aacd7a567dcae))
+
+
+### Specs and Docs
+
+* record PR 359 in spec 056 ([97e83de](https://github.com/pedronastasi/manychat-ai-agent/commit/97e83deff044c9df2a15d41a686d2bce424bd3b7))
+
 ## [0.39.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.4...v0.39.0) (2026-12-22)
 
 
