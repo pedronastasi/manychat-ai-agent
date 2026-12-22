@@ -20,11 +20,13 @@ then an exception to the first. Each is reasonable alone. Together they ask the
 model to read the whole history on every turn, work out which steps are done,
 apply the exceptions, and then write the reply.
 
-It does not hold. On the live deployment's eval suite on 2026-12-22, with the
-order of the sale written out in a prompt of about 14,000 words, 5 of 15
-replies proposed a step out of order: five cases, three runs each. It does not
-scale either. Every new offering adds its own exceptions to rules that every
-contact's turn then carries.
+It holds most of the time, at a price that grows. On the live deployment's
+eval cases on 2026-12-22, with the order of the sale written out in a prompt of
+about 14,000 words, 4 of 75 replies proposed the wrong step and 12 ended on a
+step the case did not expect (§ Success is measured on the order of the sale).
+It does not scale. Every new offering adds its own exceptions to rules that
+every contact's turn then carries, and each new sentence can break an order
+that worked.
 
 Which step comes next is not a judgement. It follows from what has already
 happened, and the server records that. So **the tenant declares the steps, the
@@ -254,11 +256,36 @@ did a step and did not record it.
 Both are measured on the same cases, three runs each, with the same model,
 before and after. A tenant's cases stay in the tenant's repository (C1).
 
-**Baseline: not yet measured.** The 5 of 15 above came from a suite without
-these assertions. Before the pull request that implements this spec, the order
-cases are run on `main`, and the figures, the model and the date are written
-here with the target. Without them no claim that this spec improved anything
-can be made.
+**Baseline, measured on 2026-12-22**, with no `steps`, on the live deployment's
+own prompt and cases: 25 cases that each name one next step, three runs each,
+75 replies, `openai:gpt-6-luna` at medium reasoning effort. The agent was
+0.37.0, which gives the model the same prompt and tools as `main` did that day.
+A model read the replies against each case's criteria, not a person.
+
+| What was counted                                       | Baseline | Target       |
+| ------------------------------------------------------ | -------- | ------------ |
+| Closing question proposes another step (order slip)    | 4 of 75  | 1 at most    |
+| Turn ends on another step than the case expects        | 12 of 75 | 4 at most    |
+| Step carried out and not recorded                      | 0        | 0            |
+| No usable closing question where the case asks for one | 2 of 75  | not a target |
+
+- **The targets are met with the order rules deleted from the tenant's
+  prompt.** That is the point of this spec: the same order or better, from a
+  prompt that no longer states it. Meeting them with the rules still there
+  shows little.
+- Of the 12, 7 carried out a step nobody had asked for and moved on to the
+  next, 3 offered a step the contact had in effect asked for, and 2 failed in
+  other ways.
+- No case ends a step on an answer that has no field yet, so the third row
+  says nothing about a field a tenant adds for its steps.
+- An earlier count, 5 of 15, came from five cases picked because they had
+  slipped before. It is not a rate, and an earlier version of this spec used it
+  as one.
+- These are single replies with a supplied history. Slips that build up over a
+  whole conversation are for `043`'s suite to show.
+
+With 75 replies, the gap between 4 and 1 can be chance. A result near a target
+is run again before it is claimed.
 
 ## What this changes elsewhere
 
