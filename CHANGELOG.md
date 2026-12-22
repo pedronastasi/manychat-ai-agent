@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.38.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.0...v0.38.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** update minor dependencies ([5aa425f](https://github.com/pedronastasi/manychat-ai-agent/commit/5aa425f1da426fa4ac67342544399f7dc666f927))
+
+
+### Dependencies
+
+* **deps:** lock file maintenance ([d664ff6](https://github.com/pedronastasi/manychat-ai-agent/commit/d664ff6241b0f2870440e289680932dceb9d09c7))
+* **deps:** lock file maintenance ([7c68752](https://github.com/pedronastasi/manychat-ai-agent/commit/7c68752c87c6313d202258d53b925bc0821bac36))
+
 ## [0.38.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.37.0...v0.38.0) (2026-12-22)
 
 
