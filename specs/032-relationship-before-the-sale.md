@@ -214,8 +214,10 @@ opened the gate, the payment link sent before `prepared`, it is recorded on
 the link's `turns.actions` entry; a link at or after `prepared` records none,
 whatever the model passed, and the bypass rate,
 payment links sent with `contactAsked` over all payment links sent in a
-week, is reported beside `023`'s two measures. A model that claims the
-contact asked whenever it wants to close shows up as a bypass rate near one.
+week, both without the entries that carry `origin: "reply"`, which this gate
+never judged (`056`), is reported beside `023`'s two measures. A model that
+claims the contact asked whenever it wants to close shows up as a bypass rate
+near one.
 
 ## What this changes elsewhere
 

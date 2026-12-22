@@ -227,8 +227,12 @@ These keys turn on the sales funnel of `specs/023-sales-funnel.md`:
   records something in ManyChat, such as a tracking event. On the payment-link
   flow it means your links live in the catalog alone: the agent writes the
   `url` of the contact's offering in its reply, and the server adds it when the
-  reply leaves it out. Every offering then needs a `url`. A silent flow takes
-  no `settleSeconds`.
+  reply leaves it out. The server also does the reverse: when a reply carries
+  an offering's `url` and the agent did not send the flow, the server sends it
+  after the reply, once per contact
+  (`specs/056-a-link-in-the-reply-is-recorded-by-the-server.md`). So the record
+  means the contact was given a way to pay, not that they chose it. Every
+  offering then needs a `url`. A silent flow takes no `settleSeconds`.
 - **`events`** lists tracking flows the server sends by itself, so the agent
   cannot forget one and never sees it (`specs/027-funnel-conversion-events.md`).
   Each has an `id`, a `flowNs`, and either `stage`, to send it when the sale

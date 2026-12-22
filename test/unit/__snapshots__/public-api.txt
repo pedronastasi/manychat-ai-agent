@@ -470,7 +470,7 @@ type ActionStage = {
       value: string
     }
     id: string
-    origin?: "opening" | "stage" | undefined
+    origin?: "opening" | "reply" | "stage" | undefined
     tool: "send_flow"
   } | {
     field: string
@@ -525,7 +525,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -567,7 +567,7 @@ type ActionStage = {
       error?: string | undefined
       id: string
       length?: number | undefined
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
       tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
       value?: string | undefined
@@ -590,7 +590,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     }, sends: {
       playsUntil: number
@@ -611,7 +611,7 @@ type ActionStage = {
             value: string
           }
           id: string
-          origin?: "opening" | "stage" | undefined
+          origin?: "opening" | "reply" | "stage" | undefined
           tool: "send_flow"
         } | {
           field: string
@@ -653,7 +653,7 @@ type ActionStage = {
           error?: string | undefined
           id: string
           length?: number | undefined
-          origin?: "opening" | "stage" | undefined
+          origin?: "opening" | "reply" | "stage" | undefined
           status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
           tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
           value?: string | undefined
@@ -675,7 +675,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -733,7 +733,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -777,7 +777,7 @@ type ActionStage = {
       error?: string | undefined
       id: string
       length?: number | undefined
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
       tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
       value?: string | undefined
@@ -803,7 +803,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -840,6 +840,8 @@ type ActionStage = {
       id: string
       tag: string
       tool: "remove_tag"
+    }, options?: {
+      uncapped?: false | true | undefined
     }) => false | true
   }
   staged: readonly {
@@ -858,7 +860,7 @@ type ActionStage = {
       value: string
     }
     id: string
-    origin?: "opening" | "stage" | undefined
+    origin?: "opening" | "reply" | "stage" | undefined
     tool: "send_flow"
   } | {
     field: string
@@ -913,7 +915,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "stage" | undefined
+      origin?: "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -1023,7 +1025,7 @@ buildTools: {
             value: string
           }
           id: string
-          origin?: "opening" | "stage" | undefined
+          origin?: "opening" | "reply" | "stage" | undefined
           tool: "send_flow"
         } | {
           field: string
@@ -1065,7 +1067,7 @@ buildTools: {
           error?: string | undefined
           id: string
           length?: number | undefined
-          origin?: "opening" | "stage" | undefined
+          origin?: "opening" | "reply" | "stage" | undefined
           status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
           tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
           value?: string | undefined
@@ -1165,7 +1167,7 @@ buildTools: {
                 value: string
               }
               id: string
-              origin?: "opening" | "stage" | undefined
+              origin?: "opening" | "reply" | "stage" | undefined
               tool: "send_flow"
             } | {
               field: string
@@ -1236,7 +1238,7 @@ buildTools: {
                 value: string
               }
               id: string
-              origin?: "opening" | "stage" | undefined
+              origin?: "opening" | "reply" | "stage" | undefined
               tool: "send_flow"
             } | {
               field: string

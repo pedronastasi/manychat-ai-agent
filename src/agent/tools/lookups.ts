@@ -9,7 +9,9 @@ export function funnelField(config: Tools) {
 }
 
 /** The flow that ends the sale, if the tenant marked one (specs/023). */
-export function paymentLinkFlow(config: Tools) {
+export function paymentLinkFlow<T extends Pick<Tools, 'flows'>>(
+  config: T,
+): T['flows'][number] | undefined {
   return config.flows.find(flow => flow.role === 'payment_link');
 }
 

@@ -409,7 +409,7 @@ function withLink(messages: readonly string[], link: string, questionAppended: b
  * link that starts with this one (`…/foundation-plus` for `…/foundation`) is
  * not this link, and counting it would leave the contact with the wrong one.
  */
-function carriesLink(messages: readonly string[], link: string): boolean {
+export function carriesLink(messages: readonly string[], link: string): boolean {
   const bare = (url: string) => url.replace(/\/+$/, '');
   let decoded = link;
   try {

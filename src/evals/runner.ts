@@ -168,6 +168,13 @@ export async function runEval(): Promise<void> {
       pluginReads,
     });
     const actions = result.toolsOffered ? stage.staged.map(describeAction) : null;
+    // A flow the server staged is marked, so the run still shows what the model
+    // did; the assertion reads it like any other (specs/056).
+    const shown = stage.staged.map(action =>
+      action.tool === 'send_flow' && action.origin
+        ? `${describeAction(action)} (server: ${action.origin})`
+        : describeAction(action),
+    );
     const failures = checkCase({
       testCase,
       reply: result.reply,
@@ -214,7 +221,7 @@ export async function runEval(): Promise<void> {
     if (result.interventions.length > 0)
       console.log(`        ${DIM}interventions: ${result.interventions.join(', ')}${RESET}`);
     if (actions !== null && actions.length > 0)
-      console.log(`        ${DIM}actions: ${actions.join(', ')}${RESET}`);
+      console.log(`        ${DIM}actions: ${shown.join(', ')}${RESET}`);
     if (result.step !== undefined)
       console.log(`        ${DIM}next step: ${result.step ?? 'none'}${RESET}`);
     // The criterion is printed next to the reply so the person already reading

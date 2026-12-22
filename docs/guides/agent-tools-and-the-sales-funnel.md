@@ -162,6 +162,10 @@ stateDiagram-v2
 - **The server, not the model, writes `link_sent`.** It is a follow-on of the
   payment-link flow: it runs only once ManyChat accepted the flow, and a failed
   flow writes no stage. It does not count against the eight-action cap.
+- **A link in the reply is recorded even if the model forgets.** With a `silent`
+  payment-link flow, a reply that carries an offering's `url` makes the server
+  send the flow itself, after the reply, once per contact
+  ([spec 056](../../specs/056-a-link-in-the-reply-is-recorded-by-the-server.md)).
 - **Objections are answered from the catalog.** "Too expensive" or "can I pay
   in parts?" gets the catalog's `paymentOptions`; "I don't have time" gets the
   content flow that addresses it. A discount request that no payment option

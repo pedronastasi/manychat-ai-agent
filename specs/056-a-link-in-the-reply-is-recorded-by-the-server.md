@@ -1,5 +1,6 @@
 ---
-status: specified
+status: implemented
+implemented: 2026-12-22
 constitution: [C1, C6, C8]
 adr: [0015]
 ---

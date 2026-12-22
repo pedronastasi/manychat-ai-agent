@@ -189,10 +189,14 @@ So the flow says it, with `"silent": true`, and the server holds the rest:
   flow may not have `settleSeconds`, since nothing plays, and the opening may
   not be silent.
 
-The server adds the link and nothing else. Terms, prices and the wording
-around the link stay the tenant's prompt's: an added link with no amount
-above it is a worse message than the one the tenant asked for, but it is one
-the contact can pay from.
+The other half is repaired too. A reply that carries an offering's link, on a
+turn that did not send the flow, leaves the contact able to pay with nothing
+recorded, so the server sends the flow itself after the reply (`056`).
+
+To a reply without the link, the server adds the link and nothing else. Terms,
+prices and the wording around the link stay the tenant's prompt's: an added link
+with no amount above it is a worse message than the one the tenant asked for,
+but it is one the contact can pay from.
 
 After `link_sent` the agent's job is answering questions about the offering and
 the link. A contact who says they have paid, or sends a receipt, is escalated
@@ -219,7 +223,14 @@ tenant only (C1): no real course names, prices, flow names or flow ids.
 | Paid conversion | Contacts the tenant tagged with `convertedTag`, over the same denominator                          | The tenant's ManyChat account |
 
 A third figure, the bypass rate, is reported beside them: payment links
-recorded with `contactAsked` over all payment links sent (`032`).
+recorded with `contactAsked` over all payment links sent, those the server
+recorded from the reply left out of both (`032`).
+
+A fourth, recorded from the reply, is how often the model forgets the flow:
+payment links recorded with `origin: "reply"` over all payment links recorded
+in the week (`056`). The link-sent rate counts them, so it rises when `056`
+ships with no change in how many contacts get a link. Note that date beside the
+series.
 
 `034` adds two more: the prospect share, contacts with an intent write of
 `prospect` over contacts with a first turn the same week, and the prospect
