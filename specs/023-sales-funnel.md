@@ -106,7 +106,8 @@ A contact who asks for the link before qualifying gets the link.
 Once the stage is `prepared`, the agent's closing question asks for the
 purchase, plainly. That is the change ADR-0015 makes. At `offered` it asks
 what the contact still needs to start instead (`032 § Readiness comes between
-the offer and the link`).
+the offer and the link`). When the tenant declares its steps, the next step
+decides what the closing question proposes instead (`055`).
 
 What it may not do is unchanged from `001`: no invented urgency, no
 "only two places left" or "price goes up Friday" unless that exact fact is in

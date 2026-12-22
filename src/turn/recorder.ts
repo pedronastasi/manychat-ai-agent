@@ -137,6 +137,7 @@ export class TurnRecorder {
         usage: usageOf(result),
         actions: this.actionsOf(result, outcome),
         reads: this.reads(),
+        step: proposedStep(result, outcome),
       },
     );
     // One per turn whose model ran, in the background (specs/052 § How the
@@ -195,6 +196,17 @@ export class TurnRecorder {
     const { pluginReads } = this.turn;
     return pluginReads ? [...pluginReads.records] : null;
   }
+}
+
+/**
+ * The step the reply put to the contact: the one the turn ended on, when the
+ * reply did not escalate and carried a closing question. A superseded reply
+ * never reached them, so it proposed nothing (specs/055 § A step proposed
+ * twice is passed over).
+ */
+function proposedStep({ reply, step }: AgentResult, outcome: TurnOutcome): string | null {
+  if (outcome === 'superseded' || reply.escalate || reply.closing_question === null) return null;
+  return step ?? null;
 }
 
 /** What a model reply cost and which playbook wrote it, as its row records it. */

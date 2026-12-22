@@ -59,6 +59,73 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
       return sent ? { flowSent: tied.id } : { flowRefused: tied.id };
     };
 
+    const write = async ({ field, value }: { field: string; value: string }) => {
+      if (field === intent?.id) {
+        // Intent moves one way, and `prospect` is final (specs/034 § Intent
+        // is a field the model records).
+        const before = turn.turnIntent();
+        if (before === PROSPECT && value !== PROSPECT) return { staged: false };
+        const staged = stage.stage({
+          tool: 'set_field',
+          id: field,
+          field: fields.get(field)!.field,
+          value,
+        });
+        // The opening belongs to the turn that first stages `prospect`, and
+        // the result says so, since the server could not know before the
+        // loop ran (specs/034 § The opening waits for a prospect).
+        const opening = openingFlow(config);
+        return staged && value === PROSPECT && before !== PROSPECT && contact.openingDue && opening
+          ? { staged, openingQueued: { flow: opening.id, description: opening.description } }
+          : { staged };
+      }
+      if (turn.closed()) return NOT_PROSPECT;
+      // The stage only moves forward (specs/023 § The funnel is a field the
+      // agent moves).
+      const floor = turn.stageFloor();
+      if (field === funnel?.id && stageIndex(value) < floor) return { staged: false };
+      if (field !== offering?.id) {
+        // The server's measurement of the write, never the model's choice
+        // (specs/027 § An event is a measurement).
+        const event = field === funnel?.id ? eventFor(config, contact, value) : undefined;
+        const staged = stage.stage({
+          tool: 'set_field',
+          id: field,
+          field: fields.get(field)!.field,
+          value,
+          ...(event ? { followOn: event } : {}),
+        });
+        const moved = field === funnel?.id && staged && stageIndex(value) > floor;
+        return moved ? { staged, ...(await sendTied(value)) } : { staged };
+      }
+      // Once an offering and its price have been put to the contact, a person
+      // decides a switch (specs/028 § The offering may change until the offer),
+      // unless the tenant keeps it open (specs/045).
+      if (!offering?.switchable && turn.stageFloor() >= stageIndex(OFFERING_LOCKED_FROM)) {
+        return { staged: false };
+      }
+      const before = turn.turnOffering();
+      const event = offeringEventFor(config, contact, stage, value);
+      const staged = stage.stage({
+        tool: 'set_field',
+        id: field,
+        field: fields.get(field)!.field,
+        value,
+        offering: true,
+        ...(event ? { followOn: event } : {}),
+      });
+      if (!staged) return { staged };
+      // Available in the same turn, and said so, since the send_flow
+      // description was written before the offering was known.
+      const opened = turn.unsent.filter(
+        flow => flow.offering === value && !fitsOffering(flow, before),
+      );
+      return {
+        staged,
+        flowsAvailable: opened.map(flow => ({ flow: flow.id, description: flow.description })),
+      };
+    };
+
     tools.set_field = agentTool('set_field', {
       description: `Record one of these choices on the contact.\n${listing}\n${STAGED}`,
       // Never free text (specs/012 § Free-text field values are refused). The
@@ -70,76 +137,7 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
           message: 'value is not one of this field’s configured values',
           path: ['value'],
         }),
-      execute: async ({ field, value }) => {
-        if (field === intent?.id) {
-          // Intent moves one way, and `prospect` is final (specs/034 § Intent
-          // is a field the model records).
-          const before = turn.turnIntent();
-          if (before === PROSPECT && value !== PROSPECT) return { staged: false };
-          const staged = stage.stage({
-            tool: 'set_field',
-            id: field,
-            field: fields.get(field)!.field,
-            value,
-          });
-          // The opening belongs to the turn that first stages `prospect`, and
-          // the result says so, since the server could not know before the
-          // loop ran (specs/034 § The opening waits for a prospect).
-          const opening = openingFlow(config);
-          return staged &&
-            value === PROSPECT &&
-            before !== PROSPECT &&
-            contact.openingDue &&
-            opening
-            ? { staged, openingQueued: { flow: opening.id, description: opening.description } }
-            : { staged };
-        }
-        if (turn.closed()) return NOT_PROSPECT;
-        // The stage only moves forward (specs/023 § The funnel is a field the
-        // agent moves).
-        const floor = turn.stageFloor();
-        if (field === funnel?.id && stageIndex(value) < floor) return { staged: false };
-        if (field !== offering?.id) {
-          // The server's measurement of the write, never the model's choice
-          // (specs/027 § An event is a measurement).
-          const event = field === funnel?.id ? eventFor(config, contact, value) : undefined;
-          const staged = stage.stage({
-            tool: 'set_field',
-            id: field,
-            field: fields.get(field)!.field,
-            value,
-            ...(event ? { followOn: event } : {}),
-          });
-          const moved = field === funnel?.id && staged && stageIndex(value) > floor;
-          return moved ? { staged, ...(await sendTied(value)) } : { staged };
-        }
-        // Once an offering and its price have been put to the contact, a person
-        // decides a switch (specs/028 § The offering may change until the offer),
-        // unless the tenant keeps it open (specs/045).
-        if (!offering?.switchable && turn.stageFloor() >= stageIndex(OFFERING_LOCKED_FROM)) {
-          return { staged: false };
-        }
-        const before = turn.turnOffering();
-        const event = offeringEventFor(config, contact, stage, value);
-        const staged = stage.stage({
-          tool: 'set_field',
-          id: field,
-          field: fields.get(field)!.field,
-          value,
-          offering: true,
-          ...(event ? { followOn: event } : {}),
-        });
-        if (!staged) return { staged };
-        // Available in the same turn, and said so, since the send_flow
-        // description was written before the offering was known.
-        const opened = turn.unsent.filter(
-          flow => flow.offering === value && !fitsOffering(flow, before),
-        );
-        return {
-          staged,
-          flowsAvailable: opened.map(flow => ({ flow: flow.id, description: flow.description })),
-        };
-      },
+      execute: input => turn.withNextStep(() => write(input)),
     });
   }
 }

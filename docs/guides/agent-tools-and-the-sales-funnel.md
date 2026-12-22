@@ -175,6 +175,26 @@ stateDiagram-v2
   receipt, is escalated as `payment_reported`. The agent cannot see the payment
   and never confirms it.
 
+### Declaring the steps of the sale
+
+By default the prompt describes the order of a sale, and the model works out
+where each contact is in it. A tenant can declare the order instead, as `steps`
+in `tools.json` ([spec 055](../../specs/055-the-server-decides-the-next-step-of-the-sale.md)):
+
+- **Each step names the fact that finishes it**: a flow sent, a field written or
+  a stage reached. The server picks the first unfinished step from what it
+  recorded, never from the text of a reply, and tells the model that one only.
+- **A direct question is still answered first.** The step decides what the
+  closing question proposes, so a step the contact jumped over is the one
+  proposed next.
+- **A step proposed twice is passed over**, so a contact who ignores one is not
+  asked again within the history window. They can still ask for it.
+- **Reaching the payment step opens the payment link**, with or without
+  `prepared` in the order.
+
+Without `steps` nothing changes. How to write them is in
+[config/README.md](../../config/README.md#the-steps-of-the-sale-optional).
+
 The stage rules are system instructions, the same for every tenant. How the
 agent sounds while selling is the tenant's, in `config/prompt.md` and each
 flow's `description`. Setup, the rollout checklist and how to measure the

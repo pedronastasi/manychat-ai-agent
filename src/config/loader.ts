@@ -111,8 +111,8 @@ function noteCollisions(tools: Tools, reserved: ReservedNames): string[] {
 
 /**
  * An offering the agent cannot quote a price for must not be one it can
- * record or send content for, so the offering field and every flow's
- * `offering` name catalog ids only (specs/028, C6).
+ * record or send content for, so the offering field, every flow's `offering`
+ * and every step's `offerings` name catalog ids only (specs/028, specs/055, C6).
  */
 function offeringMismatches(tools: Tools, catalog: Catalog): string[] {
   const ids = catalog.offerings.map(offering => offering.id);
@@ -130,6 +130,11 @@ function offeringMismatches(tools: Tools, catalog: Catalog): string[] {
       .map(
         flow => `flow '${flow.id}' names offering '${flow.offering}', which is not in the catalog`,
       ),
+    ...tools.steps.flatMap(step =>
+      (step.offerings ?? [])
+        .filter(id => !ids.includes(id))
+        .map(id => `step '${step.id}' names offering '${id}', which is not in the catalog`),
+    ),
     // Without an offering field no turn ever has an offering, so the flow
     // could never be sent.
     ...(field

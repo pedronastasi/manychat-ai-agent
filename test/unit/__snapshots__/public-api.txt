@@ -428,6 +428,16 @@ type Tools = {
       tag: string
     }[]
   }
+  steps: {
+    description: string
+    doneWhen: {
+      field?: string | undefined
+      flow?: string | undefined
+      stage?: "link_sent" | "nurturing" | "offered" | "prepared" | "qualifying" | undefined
+    }
+    id: string
+    offerings?: string[] | undefined
+  }[]
   tags: {
     description: string
     id: string
@@ -970,6 +980,8 @@ buildTools: {
     openingDue?: false | true | undefined
     openingSpent?: false | true | undefined
     sentFlows: ReadonlySet<string>
+    stepsProposed?: ReadonlyMap<string, number> | undefined
+    writtenFields?: ReadonlySet<string> | undefined
   }, reads?: undefined | {
     count: number
     latest: undefined | {
@@ -1060,6 +1072,7 @@ buildTools: {
         }[][]>
       }
     }
+    namesStep?: false | true | undefined
     nudgeTurn?: false | true | undefined
     pluginReads?: undefined | {
       latest: readonly {

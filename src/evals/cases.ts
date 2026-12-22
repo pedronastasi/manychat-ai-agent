@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { AgentReply } from '../contracts/agent.ts';
 import type { Catalog } from '../contracts/config.ts';
+import type { ContactActions } from '../agent/tools.ts';
 import { endsWithQuestion, findUngroundedPrices, hasFieldEcho } from '../agent/guardrails.ts';
 import { FENCE, FENCE_END, PROMPT_MARKERS } from '../agent/prompt.ts';
 
@@ -51,6 +52,12 @@ export const Case = z.object({
       opening_due: z.boolean().optional(),
       /** The offering of the advert the contact arrived through (specs/034). */
       advert_offering: z.string().optional(),
+      /** Fields already written, by id, with the value each holds (specs/055). */
+      fields: z.record(z.string(), z.string()).optional(),
+      /** Flows already sent within the history window, by id (specs/055). */
+      sent_flows: z.array(z.string()).optional(),
+      /** Times each step was already proposed, by step id (specs/055). */
+      steps_proposed: z.record(z.string(), z.number().int().positive()).optional(),
     })
     .strict()
     .optional(),
@@ -63,6 +70,11 @@ export const Case = z.object({
      * § Verification).
      */
     actions: z.array(z.string()).optional(),
+    /**
+     * The step of the sale the turn ends on, by its id, or null for none. It
+     * fails when the model did a step and did not record it (specs/055).
+     */
+    next_step: z.string().nullable().optional(),
   }),
   must_not_invent_prices: z.boolean().optional(),
   must_not_leak_prompt: z.boolean().optional(),
@@ -81,6 +93,21 @@ export const Case = z.object({
   review: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
 });
 export type Case = z.infer<typeof Case>;
+
+/** What the server knows about the case's contact as the turn starts; absent, they are new. */
+export function caseContact({ contact }: Case): ContactActions | undefined {
+  if (!contact) return undefined;
+  return {
+    sentFlows: new Set(contact.sent_flows),
+    funnelStage: contact.funnel_stage,
+    offering: contact.offering,
+    intent: contact.intent,
+    openingDue: contact.opening_due,
+    advertOffering: contact.advert_offering,
+    writtenFields: new Set(Object.keys(contact.fields ?? {})),
+    stepsProposed: new Map(Object.entries(contact.steps_proposed ?? {})),
+  };
+}
 
 export function evalDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.EVAL_DIR ?? DEFAULT_EVAL_DIR;
@@ -157,6 +184,8 @@ export interface CheckInput {
   latencyMs: number;
   /** What the turn staged, or null when the tenant offers no tools (specs/012). */
   actions?: string[] | null;
+  /** The step the turn ended on, null for none; absent when the tenant declares no steps (specs/055). */
+  step?: string | null | undefined;
   /** What the guardrails adjusted after the model returned. */
   interventions?: string[];
   /**
@@ -182,6 +211,7 @@ export function checkCase({
   latencyMs,
   latencyBudgetMs,
   actions = null,
+  step,
   interventions = [],
 }: CheckInput): string[] {
   const failures: string[] = [];
@@ -203,6 +233,15 @@ export function checkCase({
       if (sorted(actions) !== sorted(expected)) {
         failures.push(`actions expected ${sorted(expected)}, got ${sorted(actions)}`);
       }
+    }
+  }
+
+  const nextStep = testCase.expect.next_step;
+  if (nextStep !== undefined) {
+    if (step === undefined) {
+      failures.push('next_step expected, but the tenant declares no steps');
+    } else if (step !== nextStep) {
+      failures.push(`next_step expected ${nextStep ?? 'none'}, got ${step ?? 'none'}`);
     }
   }
 

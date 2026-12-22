@@ -7,7 +7,15 @@ import { loadPlugins } from '../plugins/loader.ts';
 import { PluginReads } from '../plugins/reads.ts';
 import type { HostLogger } from '../plugins/plugins.ts';
 import { ActionStage, describeAction } from '../agent/tools.ts';
-import { checkCase, classify, evalDir, loadCases, reviewCriteria, suiteHash } from './cases.ts';
+import {
+  caseContact,
+  checkCase,
+  classify,
+  evalDir,
+  loadCases,
+  reviewCriteria,
+  suiteHash,
+} from './cases.ts';
 import {
   calibrate,
   judgeCase,
@@ -152,16 +160,7 @@ export async function runEval(): Promise<void> {
       text: testCase.text,
       history: testCase.history,
       stage,
-      contact: testCase.contact
-        ? {
-            sentFlows: new Set(),
-            funnelStage: testCase.contact.funnel_stage,
-            offering: testCase.contact.offering,
-            intent: testCase.contact.intent,
-            openingDue: testCase.contact.opening_due,
-            advertOffering: testCase.contact.advert_offering,
-          }
-        : undefined,
+      contact: caseContact(testCase),
       // A fixed time, so the trigger note is the same on every run.
       nudge: testCase.nudge ? { since: NUDGE_SINCE } : undefined,
       // Read as in production, so a suite can assert an answer grounded in
@@ -176,6 +175,7 @@ export async function runEval(): Promise<void> {
       latencyMs: result.latencyMs,
       latencyBudgetMs,
       actions,
+      step: result.step,
       interventions: result.interventions,
     });
 
@@ -215,6 +215,8 @@ export async function runEval(): Promise<void> {
       console.log(`        ${DIM}interventions: ${result.interventions.join(', ')}${RESET}`);
     if (actions !== null && actions.length > 0)
       console.log(`        ${DIM}actions: ${actions.join(', ')}${RESET}`);
+    if (result.step !== undefined)
+      console.log(`        ${DIM}next step: ${result.step ?? 'none'}${RESET}`);
     // The criterion is printed next to the reply so the person already reading
     // the output is told what to look for, rather than left to notice drift.
     if (judged) {

@@ -1,4 +1,4 @@
-import { NO_TOOLS, offersTools } from '../contracts/config.ts';
+import { isPaymentStep, NO_TOOLS, offersTools } from '../contracts/config.ts';
 import { FENCE, FENCE_END, fenceUserText } from './fence.ts';
 import type { Catalog, PromptOverrides, PromptSection, Rules, Tools } from '../contracts/config.ts';
 import { MAX_MESSAGES_PER_REPLY, NOTES_DESCRIPTION } from '../contracts/agent.ts';
@@ -444,6 +444,54 @@ function intentSection(tools: Tools): Section[] {
   ];
 }
 
+/** How to run the sale when the tenant declares no steps: replaceable (`sales`). */
+const SALES_DEFAULT = [
+  'Once the contact is a prospect, you take them from there to the payment link.',
+  'Before the first content flow, learn what the other fields ask about, and record',
+  'each answer with set_field as you learn it. Ask one question per turn, never a form.',
+  'A direct question is answered first: qualifying never delays a grounded answer.',
+  'Choose content for what the contact said, never in a fixed order.',
+  'The relationship comes before the sale: the opening, then the offering, its options and',
+  'price, then what the contact still needs to start, and only then the payment.',
+  'Once the stage is offered, the closing question asks what the contact still needs to',
+  'start, not for the purchase. Answer it from the CATALOG, and record prepared once they',
+  'have answered, whatever the answer. From prepared, the closing question offers to send',
+  'the payment methods: it asks for the purchase, plainly.',
+  'Objections: "it is too expensive" or "can I pay in parts?" is answered with the',
+  'PAYMENT OPTIONS, if there are any. "I don\'t have time" or "I\'m not sure I can" is',
+  'answered with the content flow that addresses it, if it has not been sent.',
+  'After link_sent, answer questions about the offering and the link.',
+];
+
+/**
+ * The SALES default of a tenant that declares its steps: the same guidance
+ * without the order `SALES_DEFAULT` describes, so the prompt holds one order
+ * (specs/055 § The model is told one step).
+ */
+const SALES_WITH_STEPS = [
+  'Once the contact is a prospect, you take them from there to the payment link.',
+  'Record what they tell you about the other fields with set_field as you learn it. Ask one',
+  'question per turn, never a form.',
+  'A direct question is answered first: a step never delays a grounded answer.',
+  'Objections: "it is too expensive" or "can I pay in parts?" is answered with the',
+  'PAYMENT OPTIONS, if there are any. "I don\'t have time" or "I\'m not sure I can" is',
+  'answered with the content flow that addresses it, if it has not been sent.',
+  'After link_sent, answer questions about the offering and the link.',
+];
+
+/** What to do with the step the server names, kept whatever the SALES section says (specs/055). */
+const STEP_LINES = [
+  'The system works out the next step of the sale and names it in the NEXT STEP note beside the',
+  'message. When the result of set_field or send_flow carries nextStep, that is the next step',
+  'from then on; null means none is left.',
+  '- If the contact accepts the step or asks for it, do it now, record it, and propose the step',
+  '  the result names.',
+  '- Otherwise answer what they wrote, and let closing_question propose the step.',
+  '- Never propose a different step. When none is named, propose none.',
+  'The step says what a closing question proposes, not that one belongs: null is still right',
+  'where CLOSING QUESTION says so.',
+];
+
 /**
  * How the model moves a lead through the sale (specs/023). Only present when
  * the tenant marks a funnel field. System instructions, the same for every
@@ -453,26 +501,13 @@ function salesSection(tools: Tools): Section[] {
   const funnel = funnelField(tools);
   if (!funnel) return [];
   const link = paymentLinkFlow(tools);
+  // The other way through the gate (specs/055 § Reaching the payment step
+  // opens the payment link).
+  const orStep = tools.steps.some(isPaymentStep) ? 'sending it is the next step or ' : '';
   return [
     {
       key: 'sales',
-      defaults: [
-        'Once the contact is a prospect, you take them from there to the payment link.',
-        'Before the first content flow, learn what the other fields ask about, and record',
-        'each answer with set_field as you learn it. Ask one question per turn, never a form.',
-        'A direct question is answered first: qualifying never delays a grounded answer.',
-        'Choose content for what the contact said, never in a fixed order.',
-        'The relationship comes before the sale: the opening, then the offering, its options and',
-        'price, then what the contact still needs to start, and only then the payment.',
-        'Once the stage is offered, the closing question asks what the contact still needs to',
-        'start, not for the purchase. Answer it from the CATALOG, and record prepared once they',
-        'have answered, whatever the answer. From prepared, the closing question offers to send',
-        'the payment methods: it asks for the purchase, plainly.',
-        'Objections: "it is too expensive" or "can I pay in parts?" is answered with the',
-        'PAYMENT OPTIONS, if there are any. "I don\'t have time" or "I\'m not sure I can" is',
-        'answered with the content flow that addresses it, if it has not been sent.',
-        'After link_sent, answer questions about the offering and the link.',
-      ],
+      defaults: tools.steps.length > 0 ? SALES_WITH_STEPS : SALES_DEFAULT,
       rules: {
         heading: 'SALES RULES',
         lines: [
@@ -492,15 +527,16 @@ function salesSection(tools: Tools): Section[] {
                       `The payment link is recorded by the flow ${link.id}, which is silent: it sends the`,
                       'contact nothing. Every time you send it, write the link of the contact’s offering from',
                       'the CATALOG in the same reply: the flow does not deliver it. It is refused before',
-                      'prepared, unless the contact',
+                      `prepared, unless ${orStep}the contact`,
                     ]
                   : [
-                      `The payment link is the flow ${link.id}. It is refused before prepared, unless the contact`,
+                      `The payment link is the flow ${link.id}. It is refused before prepared, unless ${orStep}the contact`,
                     ]),
                 'asks for it: a contact whose message asks for the link, the payment methods or how to pay',
                 'gets it, qualified or not, and you pass contactAsked true. Never pass it otherwise.',
               ]
             : []),
+          ...(tools.steps.length > 0 ? STEP_LINES : []),
           'A flow already sent to the contact is not offered again. A flow marked as sent by the',
           'system at a stage goes out when you record that stage; set_field says so with',
           'flowSent, so do not repeat it. flowDropped means it did not go out, over the per-turn',
@@ -609,6 +645,23 @@ export function funnelNotice(stage: string | undefined): string {
   return `FUNNEL: This contact's stage is ${stage ?? 'new'}.`;
 }
 
+/** A step as the model is told it (specs/055). */
+interface StepNote {
+  id: string;
+  description: string;
+}
+
+/**
+ * The next step of the sale, or that none is left (specs/055 § The model is
+ * told one step). Per contact, so it travels with the turn's message like the
+ * funnel note, outside the fence.
+ */
+export function nextStepNotice(step: StepNote | null): string {
+  return step
+    ? `NEXT STEP: ${step.id}. ${step.description}`
+    : 'NEXT STEP: None is left to propose. Close as the persona directs.';
+}
+
 /**
  * Tells the model, before it writes the reply, what its tool calls staged.
  * Step two sees this instead of its own tool calls, so it can offer no tools
@@ -629,6 +682,8 @@ export function stagedNotice(
   reads: readonly { tool: string; result: ReadResult }[] = [],
   /** The tenant's flows, for which of them send the contact nothing (specs/023). */
   flows: readonly { id: string; role?: string | undefined; silent?: boolean | undefined }[] = [],
+  /** The next step, when the turn changed it: null when none is left (specs/055). */
+  step?: StepNote | null,
 ): string {
   // Flows only: a stage write sent ahead of a payment link is not news to the contact.
   const sent = (stage.sent ?? []).filter(entry => entry.action.tool === 'send_flow');
@@ -676,6 +731,7 @@ export function stagedNotice(
     contact ? `CONTACT: ${JSON.stringify(contactResult(contact))}` : null,
     ...reads.map(read => `READ ${read.tool}: ${JSON.stringify(read.result)}`),
     opening ? openingNotice(opening) : null,
+    step === undefined ? null : nextStepNotice(step),
     sent.length > 0
       ? 'Your reply has not been sent yet. Now write it.'
       : 'Nothing has been sent yet. Now write the reply.',

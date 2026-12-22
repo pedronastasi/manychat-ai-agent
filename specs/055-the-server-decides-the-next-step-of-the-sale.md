@@ -1,5 +1,7 @@
 ---
-status: specified
+status: implemented
+implemented: 2026-12-22
+pr: 357
 constitution: [C1, C6, C8, C9]
 adr: [0015]
 ---
@@ -104,7 +106,9 @@ These fail at load, and on reload keep the previous config:
   look finished;
 - a step after one finished by `link_sent`, which would never be reached;
 - `offerings` with no field marked `offering`, an empty list, or an id the
-  catalog does not have.
+  catalog does not have;
+- a key a step does not have. A flow says `offering`, so that is an easy slip
+  here, and ignoring it would propose the step to every contact.
 
 ## A step is finished by a recorded fact, never by the model's memory
 
@@ -190,7 +194,8 @@ A proposal is a turn whose reply did not escalate, carried a
 the step's id, and only the id, in a new nullable `turns.step`. A contact back
 after the window starts clean, as they do for flows, so a step they passed over
 may be proposed again. A nudge turn (`025`) is
-given the step and counts like any other.
+given the step and counts like any other. A reply superseded because the
+contact kept writing (`046`) never reached them, so it proposes nothing.
 
 When every step is finished or passed over there is no next step. The notice
 says so, and the reply closes as the persona directs.
@@ -222,7 +227,9 @@ the price records that answer in a field of its own.
 
 So the payment link is also accepted when the next step is the one finished by
 `link_sent`. Every earlier step that applies to the contact's offering, on the
-turn's channel, is then finished or was proposed twice. The server knows this, so the link is not recorded as `contactAsked` and does not
+turn's channel, is then finished or was proposed twice. The payment step's own
+two proposals do not close the gate again: the contact may be answering the
+second. The server knows this, so the link is not recorded as `contactAsked` and does not
 raise the bypass rate.
 
 This adds a way through the gate and removes none. `contactAsked` keeps working
@@ -334,8 +341,9 @@ These are edited in the pull request that implements this spec.
    the tool results and the payment-link gate equal those from before this
    spec, and that with
    `steps` the SALES default carries no order of its own.
-9. Golden eval cases, demo tenant, assert `next_step` and are reviewed for the
-   closing question: a step accepted; a price asked early, then the skipped
+9. Eval cases, demo tenant with steps declared (`evals/steps`, a suite of its own
+   so the golden set keeps running without steps), assert `next_step` and are
+   reviewed for the closing question: a step accepted; a price asked early, then the skipped
    step proposed; a request to pay before the payment step; and two offerings
    with different steps.
 

@@ -78,6 +78,10 @@ that field and `write_note` may return `reason: "not_prospect"`: until the
 contact is a prospect, it is refused with no request and takes no slot of the
 turn's cap. `get_contact` is unaffected.
 
+When the tenant declares steps (`055`), the result of a `set_field` or
+`send_flow` call that changes the next step carries it as `nextStep`, an `id`
+and a `description`, or `null` when none is left.
+
 Each parameter is a `z.enum` built from `config/tools.json` at load, so the
 model can only name something the tenant configured (C3). `send_flow`'s enum
 holds only the flows authored for the turn's channel, so it is built per turn

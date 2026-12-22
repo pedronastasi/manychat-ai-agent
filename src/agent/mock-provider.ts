@@ -387,6 +387,48 @@ function unplacedRequest(options: ModelRequest, lower: string): boolean {
   );
 }
 
+/** What a correct agent asks to propose each step of the demo tenant's sale (specs/055). */
+const STEP_QUESTIONS: Record<string, string> = {
+  choose_course: 'Which of the courses would suit you best?',
+  brochure: 'Would you like me to send you the brochure?',
+  experience: 'Have you studied this before?',
+  price: 'Would you like to know the price?',
+  starting_needs: 'What do you still need before you can start?',
+  enrol: 'Shall I send you the ways to pay?',
+};
+
+/**
+ * The step the server last named: the reply step's note comes after the one
+ * the turn started with, so the last note stands (specs/055).
+ */
+function namedStep(options: ModelRequest): string | undefined {
+  const notes = options.prompt
+    .filter(entry => entry.role === 'user')
+    .flatMap(entry =>
+      typeof entry.content === 'string'
+        ? []
+        : entry.content.flatMap(part => (part.type === 'text' ? [part.text] : [])),
+    )
+    .filter(text => !text.includes(FENCE))
+    .flatMap(text => [...text.matchAll(/\bNEXT STEP: (?:([a-z0-9_-]+)\. |None )/g)]);
+  return notes.at(-1)?.[1];
+}
+
+/** Whether the tenant declares its steps, as the SALES RULES say (specs/055). */
+const declaresSteps = (options: ModelRequest) =>
+  options.prompt.some(
+    entry =>
+      entry.role === 'system' && entry.content.includes('The system works out the next step'),
+  );
+
+/** The reply closing on the step the server named, where it closes on a question at all. */
+function closingOnStep(text: string, step: string | undefined): string {
+  const question = step === undefined ? undefined : STEP_QUESTIONS[step];
+  const parsed = JSON.parse(text) as { closing_question: string | null };
+  if (question === undefined || parsed.closing_question === null) return text;
+  return JSON.stringify({ ...parsed, closing_question: question });
+}
+
 type MockAction = { toolName: string; input: Record<string, string | boolean> };
 
 /** The payment-link flow, as the system prompt's SALES section names it (specs/023). */
@@ -442,6 +484,18 @@ function saleActions(options: ModelRequest, text: string): MockAction[] {
   // The objections a content flow answers.
   if (/(don'?t have (the )?time|no time)/.test(lower)) return flow('fitting_it_in');
   if (/(not sure i (can|could)|could never)/.test(lower)) return flow('student_results');
+  if (declaresSteps(options)) {
+    // The price asked for is the price given, so its step is recorded, and a
+    // course chosen is the first step done (specs/055).
+    const { stage, course } = contactNotes(options);
+    if (/(price|cost|how much|fee)/.test(lower)) {
+      return course !== undefined && stage === 'nurturing'
+        ? [{ toolName: 'set_field', input: { field: 'funnel_stage', value: 'offered' } }]
+        : [];
+    }
+    const named = namedCourse(lower);
+    if (course === undefined && named !== undefined) return setOffering(named);
+  }
   // Interest and nothing else to answer: start qualifying. A question beside
   // it is answered first, so this waits for a message without one.
   if (
@@ -793,12 +847,12 @@ async function answer(
   }
   const message = lastUserMessage(options);
   const staged = stagedNote(options);
-  // Only the prospect write staged: the message is answered as it would be
-  // without it (specs/034).
+  // Only the prospect write or the offer staged: the message is answered as it
+  // would be without it (specs/034, specs/055).
   const note =
     staged !== undefined &&
     !staged.includes('intent=not_prospect') &&
-    !/(send_flow|course=|funnel_stage=)/.test(staged)
+    !/(send_flow|course=|funnel_stage=(?!offered))/.test(staged)
       ? undefined
       : staged;
   const read = readOutcome(options);
@@ -841,7 +895,7 @@ async function answer(
       });
     });
   }
-  return { type: 'text', text };
+  return { type: 'text', text: closingOnStep(text, namedStep(options)) };
 }
 
 interface MockChatModelCallOptions extends BaseChatModelCallOptions {

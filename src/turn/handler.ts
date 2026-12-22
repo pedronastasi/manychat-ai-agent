@@ -284,6 +284,8 @@ export class TurnHandler {
       beforeFlow: sendOpening,
       builtInTools: this.deps.channel === undefined,
       channel: inbound.channel,
+      // Unbound, it has no facts of this contact to read (specs/055, specs/019).
+      namesStep: bound,
       trace,
     };
     const answered: Promise<Completion> = media

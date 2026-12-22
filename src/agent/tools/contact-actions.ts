@@ -47,6 +47,10 @@ export interface ContactActions {
    * intent).
    */
   advertOffering?: string | undefined;
+  /** Fields a write to was performed, with any value, however long ago (specs/055). */
+  writtenFields?: ReadonlySet<string> | undefined;
+  /** Times each step was proposed within the history window (specs/055). */
+  stepsProposed?: ReadonlyMap<string, number> | undefined;
 }
 
 export const NO_CONTACT_ACTIONS: ContactActions = { sentFlows: new Set() };
@@ -56,11 +60,16 @@ export const NO_CONTACT_ACTIONS: ContactActions = { sentFlows: new Set() };
  *
  * Flows count only inside the history window (specs/018): a contact back
  * after it starts clean, as their history does. The stage counts however old,
- * because it only ever moves forward, and so do intent, the opening and the
- * first offering write.
+ * because it only ever moves forward, and so do intent, the opening, the
+ * first offering write and the fields written. A step's proposals count inside
+ * the window, as flows do (specs/055).
  */
 export function contactActionsFrom(
-  turns: readonly { createdAt: Date; actions: readonly ActionRecord[] | null }[],
+  turns: readonly {
+    createdAt: Date;
+    actions: readonly ActionRecord[] | null;
+    step?: string | null;
+  }[],
   config: Tools,
   since: Date,
 ): ContactActions {
@@ -72,7 +81,12 @@ export function contactActionsFrom(
   let intent: Intent | undefined;
   let openingSpent = false;
   let offeringWritten = false;
+  const writtenFields = new Set<string>();
+  const stepsProposed = new Map<string, number>();
   for (const turn of turns) {
+    if (turn.step && turn.createdAt >= since) {
+      stepsProposed.set(turn.step, (stepsProposed.get(turn.step) ?? 0) + 1);
+    }
     for (const action of turn.actions ?? []) {
       // A turn that staged `prospect` spent the opening whatever became of
       // the write: an escalation discards it and forfeits the opening
@@ -88,6 +102,7 @@ export function contactActionsFrom(
       }
       if (action.status !== 'performed') continue;
       if (action.tool === 'send_flow' && turn.createdAt >= since) sentFlows.add(action.id);
+      if (action.tool === 'set_field') writtenFields.add(action.id);
       if (action.tool === 'set_field' && action.id === funnel?.id) funnelStage = action.value;
       if (action.tool === 'set_field' && action.id === intentId) intent = action.value as Intent;
       if (action.tool === 'set_field' && action.id === offeringId) offeringWritten = true;
@@ -104,6 +119,8 @@ export function contactActionsFrom(
     ...(intent === undefined ? {} : { intent }),
     ...(openingSpent ? { openingSpent } : {}),
     ...(offeringWritten ? { offeringWritten } : {}),
+    // Read by the steps alone, so left out of a tenant's facts without them.
+    ...(config.steps.length > 0 ? { writtenFields, stepsProposed } : {}),
   };
 }
 

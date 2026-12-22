@@ -119,6 +119,13 @@ switch offering is accepted before `offered` and escalated after it. Absent, the
 contact is new. The keys before `042`, `course` and `advert_course`, fail to
 load; `agent upgrade` rewrites them in every suite of the project.
 
+For a tenant that declares steps (`055`), `contact` also takes `fields` (an
+object of field id to the value already written), `sent_flows` (flow ids sent
+within the history window) and `steps_proposed` (an object of step id to how
+many times it was proposed). `expect.next_step` then asserts the step the turn
+ends on, by id, or `null` for none. It needs no judge, and it fails when the
+model did a step and did not record it.
+
 ## Two substring assertions replace four bespoke ones
 
 The assertions a staged conversation needs look, at first, like four new
