@@ -140,6 +140,8 @@ followed most of the time rather than every time. So the guardrails remove it:
   listed as one.
 - A bare value with no field name before it stays: a lone `false` or a number
   can be the answer.
+- Removal repeats until no such line is left, since taking one out can put a
+  name directly above a value.
 - The rest of the reply is kept. It is usually a good answer, and handing off
   over one stray line would cost the contact that answer.
 - A message left empty is dropped, and a `closing_question` left empty becomes

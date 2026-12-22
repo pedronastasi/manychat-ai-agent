@@ -114,14 +114,22 @@ export function hasFieldEcho(text: string): boolean {
   return markEchoes(text).some(({ echo }) => echo);
 }
 
-/** The text without its field-echo lines, and without the gap they leave. */
+/**
+ * The text without its field-echo lines, and without the gap they leave.
+ *
+ * Repeated until none is left, because removing a line can put a name directly
+ * above a value: `messages`, `escalate: false`, `false`. Every pass removes at
+ * least one line, so it ends.
+ */
 function stripFieldEchoes(text: string): string {
-  return markEchoes(text)
-    .filter(({ echo }) => !echo)
-    .map(({ line }) => line)
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  let stripped = text;
+  while (hasFieldEcho(stripped)) {
+    stripped = markEchoes(stripped)
+      .filter(({ echo }) => !echo)
+      .map(({ line }) => line)
+      .join('\n');
+  }
+  return stripped.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /**

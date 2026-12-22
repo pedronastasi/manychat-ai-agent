@@ -292,6 +292,11 @@ describe.each(RUNNERS)('under the $name runner (specs/050 V6)', ({ Runner: Each 
       ]);
     });
 
+    it('strips an echo that only shows once the line between is removed', () => {
+      const { reply } = answer(['Classes run on Tuesdays.\nmessages\nescalate: false\nfalse']);
+      expect(reply.messages).toEqual(['Classes run on Tuesdays.']);
+    });
+
     it('strips only the one value line after a bare name', () => {
       expect(answer(['escalate\nfalse\n12']).reply.messages).toEqual(['12']);
     });
