@@ -232,9 +232,10 @@ export type SendEventAction = z.infer<typeof SendEventAction>;
 
 /**
  * Why the server sent a flow the model did not call: the contact's first model
- * turn, or a funnel write to the stage the flow is tied to (specs/032).
+ * turn, a funnel write to the stage the flow is tied to (specs/032), or a
+ * reply that carried a payment link nothing had recorded (specs/056).
  */
-export const FlowOrigin = z.enum(['opening', 'stage']);
+export const FlowOrigin = z.enum(['opening', 'stage', 'reply']);
 export type FlowOrigin = z.infer<typeof FlowOrigin>;
 
 const SetFieldAction = z.object({

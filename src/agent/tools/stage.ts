@@ -66,21 +66,26 @@ export class ActionStage {
   }[] = [];
   /** Staged and sent entries in the order the model made them, for the record. */
   private readonly order: (StagedAction | { sent: number })[] = [];
-  /** Sends the cap does not count: the opening flow is the server's (specs/032). */
+  /** Flows the cap does not count, being the server's (specs/032, 056). */
   private uncapped = 0;
 
   /**
    * Whether the action is staged. A repeat of one already staged is. Compared
    * whole rather than by record, since two notes of one length differ.
    */
-  stage(action: StagedAction): boolean {
+  stage(
+    action: StagedAction,
+    /** Not counted against the cap: the payment link the reply carried (specs/056). */
+    options: { uncapped?: boolean } = {},
+  ): boolean {
     const key = JSON.stringify(action);
     const same = (existing: StagedAction) => JSON.stringify(existing) === key;
     if (this.accepted.some(same)) return true;
-    if (this.full) {
+    if (!options.uncapped && this.full) {
       if (!this.overCap.some(same)) this.overCap.push(action);
       return false;
     }
+    if (options.uncapped) this.uncapped += 1;
     this.accepted.push(action);
     this.order.push(action);
     return true;

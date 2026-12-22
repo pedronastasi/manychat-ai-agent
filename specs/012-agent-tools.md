@@ -278,8 +278,9 @@ A server-performed follow-on is recorded beside the action that carried it:
 the `link_sent` write after the payment-link flow (`023`), and a
 `{ "tool": "send_event", "id": … }` entry after a funnel or offering write that
 fired a conversion event (`027`). `send_event` is a record kind, not a tool. A flow the server sent without the
-model calling it carries `origin`, `opening` or `stage`, and a payment link
-sent before `prepared` carries `contactAsked: true` (`032`).
+model calling it carries `origin`: `opening` or `stage` (`032`), or `reply` for
+a payment link the reply carried and the model did not record (`056`). A payment
+link the model sent before `prepared` carries `contactAsked: true` (`032`).
 
 ## Performed actions reach the model on later turns
 

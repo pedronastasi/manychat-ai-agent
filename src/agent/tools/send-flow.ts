@@ -13,7 +13,7 @@ import {
   silentResult,
   STAGED,
 } from './copy.ts';
-import { stageIndex } from './lookups.ts';
+import { paymentLinkFlow, stageIndex } from './lookups.ts';
 import { fitsOffering, NOT_PROSPECT } from './turn.ts';
 import type { ToolTurn } from './turn.ts';
 
@@ -22,9 +22,54 @@ interface SendInput {
   contactAsked?: boolean | undefined;
 }
 
+/**
+ * What follows a performed payment-link flow. The server, not the model,
+ * records that the link went out, and only once the flow itself has
+ * (specs/023 § The sale ends at the payment-link flow). Its event, if any,
+ * follows the write in turn (specs/027).
+ */
+function linkSentWrite({ config, contact, funnel }: ToolTurn): SendFlowAction['followOn'] {
+  if (!funnel) return undefined;
+  const event = eventFor(config, contact, LINK_SENT);
+  return {
+    tool: 'set_field',
+    id: funnel.id,
+    field: funnel.field,
+    value: LINK_SENT,
+    ...(event ? { followOn: event } : {}),
+  };
+}
+
+/**
+ * Stages the silent payment-link flow for a reply that carries a payment link
+ * nothing has recorded (specs/056). The caller has checked that the final
+ * reply does not escalate and carries an offering's link; everything else that
+ * rules the record out is here. The readiness gate is not: the link is
+ * already written. Staged last and outside the cap, so `link_sent` is the
+ * last stage written.
+ */
+export function recordReplyLink(turn: ToolTurn): void {
+  const { config, stage, contact } = turn;
+  const link = paymentLinkFlow(config);
+  const followOn = linkSentWrite(turn);
+  if (!link?.silent || !followOn || turn.closed()) return;
+  // Once by itself, a `repeatable` flow included: only the model repeats it.
+  if (contact.funnelStage === LINK_SENT || contact.sentFlows.has(link.id)) return;
+  // Sent, failed or staged by the model. A refused or dropped call is in
+  // neither list: it made no request, so it was not a try.
+  const tried = [...stage.sent.map(sent => sent.action), ...stage.staged].some(
+    action => action.tool === 'send_flow' && action.id === link.id,
+  );
+  if (tried) return;
+  stage.stage(
+    { tool: 'send_flow', id: link.id, flowNs: link.flowNs, followOn, origin: 'reply' },
+    { uncapped: true },
+  );
+}
+
 /** `send_flow`: the content flows not yet sent to the contact (specs/023, 028, 029, 032). */
 export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
-  const { config, stage, contact, options, funnel } = turn;
+  const { config, stage, options, funnel } = turn;
   if (turn.unsent.length > 0) {
     const flows = new Map(turn.unsent.map(flow => [flow.id, flow]));
     // The enum holds every unsent flow, so one the agent makes available by
@@ -66,21 +111,7 @@ export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
           ? { sent: false, reason: 'not_prepared' }
           : { staged: false, reason: 'not_prepared' };
       }
-      // The server, not the model, records that the link went out, and only
-      // once the flow itself has (specs/023 § The sale ends at the
-      // payment-link flow).
-      // Its event, if any, follows the write in turn (specs/027).
-      const event = funnel ? eventFor(config, contact, LINK_SENT) : undefined;
-      const followOn =
-        entry.role === 'payment_link' && funnel
-          ? {
-              tool: 'set_field' as const,
-              id: funnel.id,
-              field: funnel.field,
-              value: LINK_SENT,
-              ...(event ? { followOn: event } : {}),
-            }
-          : undefined;
+      const followOn = entry.role === 'payment_link' ? linkSentWrite(turn) : undefined;
       const action: SendFlowAction = {
         tool: 'send_flow',
         id: flow,

@@ -16,7 +16,12 @@ import {
   nudgeNotice,
   stagedNotice,
 } from './prompt.ts';
-import { applyGuardrails, carriesWorkingNotes, escalationReply } from './guardrails.ts';
+import {
+  applyGuardrails,
+  carriesLink,
+  carriesWorkingNotes,
+  escalationReply,
+} from './guardrails.ts';
 import type { EscalationCause } from './guardrails.ts';
 import type { ContactReads } from './contact.ts';
 import type { PluginReads } from '../plugins/reads.ts';
@@ -29,6 +34,7 @@ import {
   funnelField,
   intentField,
   openingFlow,
+  recordReplyLink,
   silentPaymentLink,
   stepForModel,
   stagesProspect,
@@ -501,6 +507,7 @@ export abstract class PromptedRunner<
         history,
         stage,
         contact,
+        sale,
       });
       return tenantTools.steps.length > 0 && result.modelError === undefined
         ? { ...result, step: sale.nextStep()?.id ?? null }
@@ -525,6 +532,7 @@ export abstract class PromptedRunner<
       history,
       stage,
       contact,
+      sale,
     }: {
       started: number;
       config: TenantConfig;
@@ -534,6 +542,7 @@ export abstract class PromptedRunner<
       history: HistoryTurn[];
       stage: ActionStage;
       contact: ContactActions | undefined;
+      sale: ToolTurn;
     },
   ): Promise<AgentResult> {
     const { signal } = turn;
@@ -616,6 +625,16 @@ export abstract class PromptedRunner<
         interventions: [...guarded.interventions, 'payment_link_unknown'],
         escalatedBy: 'error',
       };
+    }
+    // The other half: the link is in the reply and nothing recorded it. Read
+    // from the reply that would be delivered, after every guardrail, whichever
+    // offering's link it is (specs/056).
+    const { reply } = guarded;
+    if (
+      !reply.escalate &&
+      config.catalog.offerings.some(({ url }) => url && carriesLink(reply.messages, url))
+    ) {
+      recordReplyLink(sale);
     }
 
     return {
