@@ -77,6 +77,21 @@ not write the offering field from the link: which offering a contact chose is
 still the model's to record (`028`), and a wrong guess there would fire the
 offering's own event.
 
+**The record means that the contact was given a way to pay, not that they chose
+it.** A reply that offers the website and a direct transfer side by side carries
+the link, so it is recorded, even if the contact then pays by transfer. A reply
+that gives only the transfer details carries no link, so the server records
+nothing from it. A tenant that reads the event as "chose the website" reads it
+wrong.
+
+**A reply that escalates is not recorded, even when it carries the link.** When
+the model hands off an inbound turn, its own text is still delivered, and the
+link may be in it. The turn's staged actions are discarded all the same, apart
+from the handoff notes (`024`), and this one is no exception: a person takes the
+sale from there. The cost is a contact who has the link with no stage and no
+event. That is accepted. A flow the model already sent during the turn (`029`)
+stays sent.
+
 ## The server sends the same flow, after the reply
 
 The server stages the tenant's payment-link flow, with the follow-ons it has
@@ -149,10 +164,10 @@ These are edited in the pull request that implements this spec.
    `prepared` and at it, and also when the model's call was refused in the same
    turn.
 2. Unit tests assert that nothing is staged when: the reply carries no
-   offering's `url`, or a longer URL that starts with one; the reply escalates;
-   the model sent or staged the flow; its send failed; the flow was performed
-   for the contact before; the stage is `link_sent`; the contact is
-   `not_prospect`; or the channel has no flow.
+   offering's `url`, or a longer URL that starts with one; the reply escalates,
+   with the link or without it; the model sent or staged the flow; its send
+   failed; the flow was performed for the contact before; the stage is
+   `link_sent`; the contact is `not_prospect`; or the channel has no flow.
 3. A unit test asserts that a link to an offering other than the one on record
    is recorded, and that the offering field is not written.
 4. A unit test asserts that a turn already at the per-turn cap still records the
