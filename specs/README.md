@@ -68,6 +68,7 @@ test fails the check.
 | [053 — One Model Library](053-one-model-library.md)                                                                                            | implemented | 2026-11-09  | —    | 9     | C2, C3, C7, C8                     | [0026], [0030]                                                                                                 |
 | [054 — A Read That Looks Up Nothing About the Contact Is Offered on Every Turn](054-a-read-about-nothing-of-the-contact-runs-on-every-turn.md) | implemented | 2026-12-10  | #337 | 2     | C4, C5, C6, C7, C8                 | —                                                                                                              |
 | [055 — The Server Decides the Next Step of the Sale](055-the-server-decides-the-next-step-of-the-sale.md)                                      | specified   | —           | —    | —     | C1, C6, C8, C9                     | [0015]                                                                                                         |
+| [056 — A Link in the Reply Is Recorded by the Server](056-a-link-in-the-reply-is-recorded-by-the-server.md)                                    | specified   | —           | —    | —     | C1, C6, C8                         | [0015]                                                                                                         |
 
 [0001]: ../docs/adr/0001-hybrid-race-reply-path.md
 [0004]: ../docs/adr/0004-postgres-outbox-over-redis.md
