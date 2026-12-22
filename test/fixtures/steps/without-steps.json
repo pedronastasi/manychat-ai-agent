@@ -621,7 +621,8 @@
         "toolsOffered": true,
         "usage": {
           "costUsd": 0
-        }
+        },
+        "latencyMs": 0
       }
     },
     "a new contact who asks to pay": {
@@ -1254,7 +1255,8 @@
         "toolsOffered": true,
         "usage": {
           "costUsd": 0
-        }
+        },
+        "latencyMs": 0
       }
     },
     "the payment link at prepared": {
@@ -1675,7 +1677,8 @@
         "toolsOffered": true,
         "usage": {
           "costUsd": 0
-        }
+        },
+        "latencyMs": 0
       }
     },
     "a nudge turn": {
@@ -2020,7 +2023,8 @@
         "toolsOffered": true,
         "usage": {
           "costUsd": 0
-        }
+        },
+        "latencyMs": 0
       }
     }
   }

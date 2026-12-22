@@ -116,14 +116,14 @@ async function record(dir: string, name: string) {
     subscriberId: 's1',
     logger: { warn: () => {} },
   });
-  const { latencyMs: _latency, ...result } = await runner.run({
+  const result = await runner.run({
     text: '',
     history: [],
     stage,
     ...(staged ? {} : { flows }),
     ...input,
   });
-  return { requests, records: stage.records('staged'), result };
+  return { requests, records: stage.records('staged'), result: { ...result, latencyMs: 0 } };
 }
 
 export async function withoutSteps() {
