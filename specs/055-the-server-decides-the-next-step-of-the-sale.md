@@ -176,7 +176,8 @@ refusal, on a delicate matter or on a handoff.
 A contact who ignores the brochure, or does not want it, never finishes that
 step. Without a limit the agent would offer it on every turn.
 
-So a step is proposed at most twice to a contact, and is then passed over: it
+So a step is proposed at most twice to a contact within the history window
+(`018`), and is then passed over: it
 is no longer the next step, though the contact can still ask for it. Two is
 chosen, not measured. It allows for one proposal lost under another question,
 and no third request. Change it when real conversations show a need, and
@@ -184,8 +185,9 @@ record the date here.
 
 A proposal is a turn whose reply did not escalate, carried a
 `closing_question`, and ended with that step as the next one. The turn records
-the step's id, and only the id, in a new nullable `turns.step`. Proposals are
-counted within the history window (`018`), like flows. A nudge turn (`025`) is
+the step's id, and only the id, in a new nullable `turns.step`. A contact back
+after the window starts clean, as they do for flows, so a step they passed over
+may be proposed again. A nudge turn (`025`) is
 given the step and counts like any other.
 
 When every step is finished or passed over there is no next step. The notice
@@ -217,8 +219,8 @@ may have no place for `prepared`: one that asks about materials before giving
 the price records that answer in a field of its own.
 
 So the payment link is also accepted when the next step is the one finished by
-`link_sent`. Every step before it is then finished or was proposed twice. The
-server knows this, so the link is not recorded as `contactAsked` and does not
+`link_sent`. Every earlier step that applies to the contact's offering, on the
+turn's channel, is then finished or was proposed twice. The server knows this, so the link is not recorded as `contactAsked` and does not
 raise the bypass rate.
 
 This adds a way through the gate and removes none. `contactAsked` keeps working
@@ -290,17 +292,20 @@ These are edited in the pull request that implements this spec.
    the call changes it, that the reply step's notice carries the same step, and
    that a refused flow and an action over the cap change nothing.
 5. An integration test asserts that a step proposed on two turns is passed over
-   on the third, and that a turn which escalated or closed with `null` does not
-   count as a proposal.
+   on the third, that it can be proposed again once those turns are outside the
+   history window, and that a turn which escalated or closed with `null` does
+   not count as a proposal.
 6. A unit test asserts no step is named for a contact who is not a prospect, on
    a turn whose opening is queued, at `link_sent`, or on an unbound turn while
    tokens are enforced.
 7. A unit test asserts the payment-link flow is accepted before `prepared` when
    the payment step is next, without `contactAsked` on its record; refused
    before `prepared` when an earlier step is next and the contact did not ask;
-   and accepted at `prepared` whatever step is next.
-8. A unit test asserts that, without `steps`, the system prompt, the notices
-   and the tool results equal those from before this spec, and that with
+   and accepted at `prepared` whatever step is next. An earlier step of another
+   offering, or with no flow for the channel, does not hold the link back.
+8. A unit test asserts that, without `steps`, the system prompt, the notices,
+   the tool results and the payment-link gate equal those from before this
+   spec, and that with
    `steps` the SALES default carries no order of its own.
 9. Golden eval cases, demo tenant, assert `next_step` and are reviewed for the
    closing question: a step accepted; a price asked early, then the skipped
