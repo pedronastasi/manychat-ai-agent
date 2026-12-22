@@ -128,9 +128,10 @@ contact reads what the model wrote. A built message always has its flow, so the
 two never record the same link twice.
 
 Which form it takes depends on whether the contact has chosen a method. An enum
-field in `tools.json` may carry `"paymentMethod": true`. Its values are the
-method ids, and the choice is the last `performed` write to it, or one staged
-this turn:
+field in `tools.json` may carry `"paymentMethod": true`. Its values are
+every method id used by any offering, each once. The choice is the last
+`performed` write to it, or one staged this turn. A choice the turn's offering
+does not have counts as no choice:
 
 | The contact                              | The message                                                                             |
 | ---------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -148,8 +149,10 @@ read an option they did not need, and can still pay.
 ## The model's first message opens it, and nothing else it wrote goes out
 
 The reply is the model's first message, then the built one. `intro` joins the
-first message, and each method is a message of its own, so two methods fit the
-three messages a reply may have, with the question after them (`001`).
+first message, and each method is a message of its own. With two methods that is
+the three `messages` a reply may have. `question` goes in `closing_question`, not
+in `messages`, so it is sent after them as a fourth, as any closing question is
+(`001`). A chosen method takes one message, and its `chosenClosing` the next.
 
 - Every other message of the model's, and its `closing_question`, is dropped. It
   was written without the final text in view, and would repeat it or contradict
@@ -159,9 +162,13 @@ three messages a reply may have, with the question after them (`001`).
   built message is the only place for both. `intro` then opens the reply.
 - A first message that would push its own over the length limit is dropped,
   never cut.
-- The result of `send_flow` and the reply step's notice tell the model that the
-  server writes the terms, methods, totals, links and question, and that its
-  reply is one line to open them.
+- When a message will be built, the result of `send_flow` and the reply step's
+  notice tell the model that the server writes the terms, methods, totals, links
+  and question, and that its reply is one line to open them.
+- When none will be, because the chosen method has no `chosen` text, both say
+  what `023` says today: the reply is the model's to write in full. The choice
+  may be recorded after the flow is sent, so the notice is worked out last, from
+  everything the turn staged, and is the one that holds.
 
 The built message goes through the same checks as any reply (C3). It is made
 from configuration that was validated at load, so it cannot fail the schema.
@@ -185,7 +192,7 @@ These fail at load, and on reload keep the previous config (C6):
 - an offering whose methods have no `url` at all, or a method `url` that is not
   the offering's own `url`, which is the link `023` and `056` look for;
 - more than one field marked `paymentMethod`, or one whose values are not
-  exactly the method ids;
+  exactly the method ids of all the offerings together;
 - a text that, once filled, is longer than one message.
 
 ## Without a template, nothing changes
@@ -215,7 +222,9 @@ These are edited in the pull request that implements this spec.
    rules without the new keys load.
 2. Unit tests of the function that builds the message assert the three rows of
    the table; parts present for one offering and absent for another with the
-   same template; and amounts with and without minor units.
+   same template; amounts with and without minor units; two methods giving three
+   messages with the question in `closing_question`; and a choice the offering
+   does not have giving every method.
 3. A unit test asserts that the model's first message is kept, that its other
    messages and question are dropped, that a first message with a link, with an
    amount, or too long is dropped, and that the intervention carries a count and
@@ -224,7 +233,10 @@ These are edited in the pull request that implements this spec.
    did not send the payment flow, and that an unknown offering still escalates
    with `payment_link_unknown`.
 5. A unit test asserts that a method chosen on this turn, and one recorded on an
-   earlier turn, both select the `chosen` form.
+   earlier turn, both select the `chosen` form. Another asserts that, for a
+   method with no `chosen` text, the notice does not ask for one opening line and
+   the model's reply is sent whole, also when the choice is recorded after the
+   flow is sent.
 6. A unit test asserts that, without `paymentMessage`, the prompt, tool results
    and replies equal those from before this spec.
 7. Golden eval cases, demo tenant: a contact who asks how to pay, one who has
