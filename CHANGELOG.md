@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.4](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.3...v0.38.4) (2026-12-22)
+
+
+### Specs and Docs
+
+* say what a recorded payment link means for transfers and handoffs (spec 056) ([a47b6c7](https://github.com/pedronastasi/manychat-ai-agent/commit/a47b6c7e8afe73ab946e6eb5fd06a56c3d7fc87e))
+
 ## [0.38.3](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.2...v0.38.3) (2026-12-22)
 
 
