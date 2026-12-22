@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.39.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.4...v0.39.0) (2026-12-22)
+
+
+### Features
+
+* let a tenant declare the steps of its sale and pick the next one (spec 055) ([3fedc1f](https://github.com/pedronastasi/manychat-ai-agent/commit/3fedc1f80467c636563e434dd0f81578930c0736))
+
+
+### Specs and Docs
+
+* record PR 357 in spec 055 ([eb11cf8](https://github.com/pedronastasi/manychat-ai-agent/commit/eb11cf8ce13e60cdc3a3672fc6940c4397821ab0))
+* settle three open points in the payment message spec (spec 057) ([fddb83c](https://github.com/pedronastasi/manychat-ai-agent/commit/fddb83c01a2ae53bf5dab0434079b27276552d09))
+* specify the built payment message and the quiet opening turn ([a71859b](https://github.com/pedronastasi/manychat-ai-agent/commit/a71859b61f052b0b4a240409f9c47044ea456eb7))
+
 ## [0.38.4](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.38.3...v0.38.4) (2026-12-22)
 
 
