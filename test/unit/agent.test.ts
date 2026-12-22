@@ -376,6 +376,21 @@ describe.each(RUNNERS)('under the $name runner (specs/050 V6)', ({ Runner: Each 
       expect(interventions).toContain('closing_question_already_in_body');
     });
 
+    it('keeps the closing question when the body ends on a stray question mark', () => {
+      const { reply, interventions } = applyGuardrails(
+        {
+          messages: ['It ends with a certificate. \u{1F485}\u{1F3FC}?'],
+          escalate: false,
+          escalation_reason: null,
+          confidence: 0.9,
+          closing_question: 'Want the syllabus?',
+        },
+        rules,
+      );
+      expect(reply.messages.at(-1)).toBe('Want the syllabus?');
+      expect(interventions).not.toContain('closing_question_already_in_body');
+    });
+
     it('still ends on a question when the body was the one asking it', () => {
       // The guarantee is one question at the end of the turn, not which of the
       // two it came from — so skipping the append must not skip the question.
