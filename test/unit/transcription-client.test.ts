@@ -101,6 +101,20 @@ describe('the transcription client is set as the table says (specs/053 V5)', () 
     });
   });
 
+  it('sends gpt-transcribe the file and model alone, and reads its answer', async () => {
+    const { fetch, sent } = api(() =>
+      json({ text: ' Hello there. ', languages: [{ code: 'en' }] }),
+    );
+    expect(
+      await openai('openai:gpt-transcribe', fetch).transcribe(OGG, new AbortController().signal),
+    ).toEqual({
+      text: 'Hello there.',
+      model: 'openai:gpt-transcribe',
+      costUsd: transcriptionCostUsd('openai:gpt-transcribe', OGG.byteLength / 1000),
+    });
+    expect(sent[0]!.form).toEqual({ file: 'audio.ogg audio/ogg', model: 'gpt-transcribe' });
+  });
+
   it('fails a response that is not a transcript as MediaFailure (C3)', async () => {
     const { fetch } = api(() => json({ transcript: 'no text field' }));
     await expect(
