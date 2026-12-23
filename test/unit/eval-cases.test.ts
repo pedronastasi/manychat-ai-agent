@@ -146,6 +146,7 @@ describe('must_end_with_question (specs/009 § A message that ends in a full sto
     expect(endsWithQuestion('Does it start at 5 p.m. \u{1F90D}?')).toBe(true);
     expect(endsWithQuestion('Does it start at 5 p. m. \u{1F90D}?')).toBe(true);
     expect(endsWithQuestion('So you would like to\u2026 \u{1F90D}?')).toBe(true);
+    expect(endsWithQuestion('So you would like to... \u{1F90D}?')).toBe(true);
     expect(endsWithQuestion('Really??')).toBe(true);
     expect(endsWithQuestion('Want it? \u{1F90D}?')).toBe(true);
   });

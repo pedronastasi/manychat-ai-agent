@@ -187,7 +187,7 @@ that fails on `"...want the schedule? 🤍"` would be abandoned within a week.
 
 A `?` that only emoji or spaces separate from a finished sentence, as in
 `"...with a certificate. 🤍?"`, asks nothing and does not count. An abbreviation
-(`"...at 5 p.m. 🤍?"`) or an ellipsis does not finish a sentence. The guardrail
+(`"...at 5 p.m. 🤍?"`) or an ellipsis (`…` or `...`) does not finish a sentence. The guardrail
 that appends `closing_question` uses the same check, so a stray mark never costs
 the turn its real question.
 

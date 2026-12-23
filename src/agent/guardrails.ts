@@ -35,8 +35,11 @@ export interface GuardedReply {
  */
 const TRAILING_DECORATION = /(?:\s|\p{Extended_Pictographic}|️|‍|[\u{1F3FB}-\u{1F3FF}])+$/u;
 
-/** `p.m.` or `p. m.`: a full stop that ends an abbreviation, not a sentence. */
-const TRAILING_ABBREVIATION = /(?<!\p{L})\p{L}\.\s?\p{L}\.$/u;
+/**
+ * Full stops that do not finish a sentence: an abbreviation (`p.m.`, `p. m.`)
+ * or an ellipsis typed as dots. The `…` character is not a full stop at all.
+ */
+const UNFINISHED_STOP = /(?:(?<!\p{L})\p{L}\.\s?\p{L}\.|\.{2,})$/u;
 
 /**
  * Whether a message leaves the turn on a question, ignoring the emoji a chat
@@ -60,7 +63,7 @@ export function endsWithQuestion(message: string): boolean {
   if (sentence === '') return false;
   // Nothing between the two: `at 5 p.m.?` is a question.
   if (sentence === beforeMark) return true;
-  return !/[.!]$/.test(sentence) || TRAILING_ABBREVIATION.test(sentence);
+  return !/[.!]$/.test(sentence) || UNFINISHED_STOP.test(sentence);
 }
 
 /**
