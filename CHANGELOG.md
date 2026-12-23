@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.40.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.40.0...v0.40.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* price openai:gpt-transcribe for the budget cap ([0812f3f](https://github.com/pedronastasi/manychat-ai-agent/commit/0812f3fec70ac2f26865e9c1b0a5ac904a333490))
+* price openai:gpt-transcribe for the budget cap ([e0b3781](https://github.com/pedronastasi/manychat-ai-agent/commit/e0b378178a6349a20d330a299aa6c08f0638fd83))
+
 ## [0.40.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.39.0...v0.40.0) (2026-12-22)
 
 
