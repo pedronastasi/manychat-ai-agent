@@ -109,6 +109,8 @@ export function acceptsImages(modelId: string): boolean {
  * reason: they feed the daily budget cap, so a stale value mis-caps spend.
  */
 const TRANSCRIPTION_PRICING: Record<string, number> = {
+  'openai:gpt-transcribe': 0.0045,
+  // OpenAI shuts the three below down on 2027-02-26.
   'openai:gpt-4o-mini-transcribe': 0.003,
   'openai:gpt-4o-transcribe': 0.006,
   'openai:whisper-1': 0.006,

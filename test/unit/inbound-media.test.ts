@@ -220,6 +220,7 @@ describe('specs/020 § An image goes to the model once: the registry capability'
 
 describe('specs/020 § A voice note is transcribed: TRANSCRIPTION_MODEL', () => {
   it('prices transcription per minute, pessimistically for an unknown model', () => {
+    expect(transcriptionCostUsd('openai:gpt-transcribe', 60)).toBeCloseTo(0.0045, 8);
     expect(transcriptionCostUsd('openai:gpt-4o-mini-transcribe', 60)).toBeCloseTo(0.003, 8);
     expect(transcriptionCostUsd('openai:whisper-1', 30)).toBeCloseTo(0.003, 8);
     expect(transcriptionCostUsd('somebody:new-model', 60)).toBeGreaterThan(
