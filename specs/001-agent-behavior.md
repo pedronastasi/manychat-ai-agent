@@ -175,9 +175,9 @@ draft was wrong. So:
   stored or logged, since it can quote the contact (C5). A reply read back
   without it parses, and its length is asked for but not enforced: a long note
   must not turn a good answer into a handoff.
-- **Working notes in a message are recognised by markers**, never by
-  language: the demo tenant answers in English, so English in a reply proves
-  nothing. The built-in markers are the format named in capitals (`JSON`), a
+- **Working notes in a message are recognised by markers**, and, where the
+  tenant declares its languages, by English it does not write (§ English is a
+  note where the tenant does not write it). The built-in markers are the format named in capitals (`JSON`), a
   bracketed aside (`[Correction`, `[Note`, `[Draft`, `[Thinking`,
   `[Reasoning`, `[TODO`), and an aside in brackets or parentheses that names
   emoji, where the model argues with itself about how many it used. A tenant
@@ -197,6 +197,56 @@ draft was wrong. So:
 A built-in marker could match a real reply: one naming JSON to a technical
 contact, opening a bracketed note, or naming emoji in parentheses. That costs
 one rewrite, which is the point of rewriting first rather than handing off.
+
+## English is a note where the tenant does not write it
+
+Markers only know the notes already seen. On 2026-12-23, 2 of 877 saved
+evaluation replies from one Spanish-language tenant carried a note. The built-in
+markers and that tenant's `workingNoteMarkers` missed the later one, and adding
+its words would miss the next, because every note is worded differently. What the
+two shared was the language: the model thinks in English, inside a reply that is
+not in English.
+
+The reflexive check, "English in a reply is a note", is wrong for any tenant
+that answers in English, as the demo tenant does. So the tenant says what it
+writes, and the check follows from that:
+
+- **`rules.json` `replyLanguages` lists the languages the tenant replies in**,
+  as BCP 47 tags (`["es"]`, `["pt-BR"]`). The check runs only when the list has
+  an entry and none of them is English (`en`, or `en-` and a region). It is
+  empty by default, so a tenant that says nothing keeps today's behaviour.
+- **A sentence with three different words from the list below is a note**, in
+  brackets or not. A sentence ends at a line break, or at `.`, `!` or `?`
+  before a space. Words are compared whole and case-insensitively. `messages`
+  and `closing_question` are read; `notes` never is.
+- **Links and the catalogue's offering names are removed first**, so a course
+  with an English name is not a note.
+- **What follows is the same as for a marker**: one rewrite, checked again by
+  the markers and by this rule, then a handoff.
+
+The words are English function words, and a few verbs and adverbs the notes use:
+
+> and, are, better, could, from, maybe, must, need, needs, not, only, should,
+> that, the, these, this, those, wait, was, we, were, what, when, where, which,
+> with, would
+
+Words that other languages also use often are left out (`a`, `as`, `in`, `is`,
+`me`, `no`, `on`, `or`).
+
+Three is a first estimate. The two notes reached three and four of these words,
+and no other reply of the 877 had more than one, but the list was chosen after
+reading both notes. It has to be checked against new replies before it is
+trusted.
+
+A tenant whose persona answers in the contact's own language must list `en` or
+leave the list empty: otherwise an honest answer to a contact who writes in
+English is rewritten, and then handed off.
+
+What it misses: a note in the tenant's own language or in any language but
+English, a note with fewer than three of these words in a sentence, and every
+note of a tenant that replies in English. A second model reading each reply
+would catch more, and was left out: it adds cost and delay to every turn, inside
+the race of C7.
 
 ## Register
 
@@ -237,3 +287,20 @@ invented replies in `test/unit/agent.test.ts`, which cites § Reply fields never
 reach the contact. § Working notes never reach the contact is unit tested in
 `test/unit/working-notes.test.ts`: the markers, the rewrite with no tools after
 a turn that staged an action, and the handoff when the rewrite fails or leaks.
+
+§ English is a note where the tenant does not write it is unit tested on
+invented replies:
+
+7. With `replyLanguages: ["es"]`, a Spanish reply with an English note is
+   detected and rewritten, with the note in parentheses, in brackets or in
+   neither, and in `closing_question` too.
+8. With the same setting, a Spanish reply is delivered as it is when it has an
+   English offering name, a link whose path is in English words, or a sentence
+   with two of the listed words.
+9. The same note is not detected by this rule when `replyLanguages` is missing,
+   empty, or has `en` or `en-GB` in it.
+10. A rewrite that carries such a note hands off with `working_notes_handed_off`.
+11. `replyLanguages` with an entry that is not a language tag fails validation.
+
+These prove the rule, not the list of words. Only reading real replies shows how
+many notes it misses and how many good replies it rewrites.
