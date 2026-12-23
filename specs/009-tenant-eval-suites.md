@@ -185,6 +185,12 @@ True asserts the final message ends with `?` after trailing whitespace and
 trailing emoji are stripped — emoji trail questions routinely, and an assertion
 that fails on `"...want the schedule? 🤍"` would be abandoned within a week.
 
+A `?` that only emoji or spaces separate from a finished sentence, as in
+`"...with a certificate. 🤍?"`, asks nothing and does not count. An abbreviation
+(`"...at 5 p.m. 🤍?"`) or an ellipsis (`…` or `...`) does not finish a sentence. The guardrail
+that appends `closing_question` uses the same check, so a stray mark never costs
+the turn its real question.
+
 The exceptions are the tenant's to define and are expressed by omitting the
 field, not by encoding exception logic here. A tenant whose prompt exempts
 escalations and refusals writes those cases without it. The framework does not

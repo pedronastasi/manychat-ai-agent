@@ -177,12 +177,13 @@ draft was wrong. So:
   must not turn a good answer into a handoff.
 - **Working notes in a message are recognised by markers**, never by
   language: the demo tenant answers in English, so English in a reply proves
-  nothing. The built-in markers are the format named in capitals (`JSON`) and
-  a bracketed aside (`[Correction`, `[Note`, `[Draft`, `[Thinking`,
-  `[Reasoning`, `[TODO`). A tenant adds phrases its own replies never contain
-  in `rules.json` `workingNoteMarkers`, matched as `escalationKeywords` are:
-  case-insensitive substrings. `messages` and `closing_question` are read;
-  `notes` never is.
+  nothing. The built-in markers are the format named in capitals (`JSON`), a
+  bracketed aside (`[Correction`, `[Note`, `[Draft`, `[Thinking`,
+  `[Reasoning`, `[TODO`), and an aside in brackets or parentheses that names
+  emoji, where the model argues with itself about how many it used. A tenant
+  adds phrases its own replies never contain in `rules.json`
+  `workingNoteMarkers`, matched as `escalationKeywords` are: case-insensitive
+  substrings. `messages` and `closing_question` are read; `notes` never is.
 - **A draft carrying them is written again, once.** The rewrite is one model
   call with no tools, shown the staged note the reply step sees, so what the
   turn already did stands and nothing is staged or sent twice. It is told why,
@@ -194,8 +195,8 @@ draft was wrong. So:
   as it is from the draft (C7).
 
 A built-in marker could match a real reply: one naming JSON to a technical
-contact, or opening a bracketed note. That costs one rewrite, which is the
-point of rewriting first rather than handing off.
+contact, opening a bracketed note, or naming emoji in parentheses. That costs
+one rewrite, which is the point of rewriting first rather than handing off.
 
 ## Register
 

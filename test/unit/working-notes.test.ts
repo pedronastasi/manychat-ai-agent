@@ -90,6 +90,21 @@ describe('working notes are recognised in what the contact reads (specs/001)', (
     expect(carriesWorkingNotes(reply(['Fridays. [note: check the date]']))).toBe(true);
   });
 
+  it("recognises an aside about the reply's own emoji", () => {
+    expect(
+      carriesWorkingNotes(reply(['I teach it live. (two emojis? Better replace with one)'])),
+    ).toBe(true);
+    expect(carriesWorkingNotes(reply(['Fridays. (shouldn’t it be only one emoji?)']))).toBe(true);
+    expect(carriesWorkingNotes(reply(['Fridays. [one Emoji is enough']))).toBe(true);
+  });
+
+  it('leaves an ordinary aside, and emoji named outside one', () => {
+    expect(carriesWorkingNotes(reply(['Fridays (5 to 7pm).']))).toBe(false);
+    expect(carriesWorkingNotes(reply(['Sure (any day). Send me an emoji when ready.']))).toBe(
+      false,
+    );
+  });
+
   it('reads the closing question too', () => {
     expect(carriesWorkingNotes(reply(['Fridays.'], { closing_question: 'Syllabus? JSON' }))).toBe(
       true,

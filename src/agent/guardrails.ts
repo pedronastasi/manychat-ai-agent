@@ -36,15 +36,34 @@ export interface GuardedReply {
 const TRAILING_DECORATION = /(?:\s|\p{Extended_Pictographic}|️|‍|[\u{1F3FB}-\u{1F3FF}])+$/u;
 
 /**
+ * Full stops that do not finish a sentence: an abbreviation (`p.m.`, `p. m.`)
+ * or an ellipsis typed as dots. The `…` character is not a full stop at all.
+ */
+const UNFINISHED_STOP = /(?:(?<!\p{L})\p{L}\.\s?\p{L}\.|\.{2,})$/u;
+
+/**
  * Whether a message leaves the turn on a question, ignoring the emoji a chat
  * persona signs off with.
+ *
+ * A question mark that only emoji or spaces separate from a finished sentence
+ * (`It starts on Friday. <emoji>?`) asks nothing, and counting it would drop
+ * the turn's real closing question. An emoji inside a question changes nothing,
+ * and neither does one after an abbreviation (`5 p.m. <emoji>?`) or an ellipsis,
+ * which can trail off inside a question.
  *
  * Lives here rather than in the eval suite because the guardrails now decide
  * with it: a check the suite and the request path disagreed on would pass the
  * suite while a contact read something else.
  */
 export function endsWithQuestion(message: string): boolean {
-  return message.replace(TRAILING_DECORATION, '').endsWith('?');
+  const text = message.replace(TRAILING_DECORATION, '');
+  if (!text.endsWith('?')) return false;
+  const beforeMark = text.replace(/\?+$/, '');
+  const sentence = beforeMark.replace(TRAILING_DECORATION, '');
+  if (sentence === '') return false;
+  // Nothing between the two: `at 5 p.m.?` is a question.
+  if (sentence === beforeMark) return true;
+  return !/[.!]$/.test(sentence) || UNFINISHED_STOP.test(sentence);
 }
 
 /**
@@ -134,12 +153,14 @@ function stripFieldEchoes(text: string): string {
 
 /**
  * Text no reply to a contact contains in any language, and the model's working
- * notes do: the output format named, or a bracketed aside to itself
+ * notes do: the output format named, a bracketed aside to itself, or an aside
+ * in brackets or parentheses about the reply's own emoji
  * (specs/001 § Working notes never reach the contact).
  */
 const WORKING_NOTE_PATTERNS = [
   /\bJSON\b/,
   /\[\s*(?:correction|note|draft|thinking|reasoning|todo)\b/i,
+  /[([][^()[\]]*\bemojis?\b/i,
 ];
 
 /**
