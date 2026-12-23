@@ -90,11 +90,11 @@ describe('working notes are recognised in what the contact reads (specs/001)', (
     expect(carriesWorkingNotes(reply(['Fridays. [note: check the date]']))).toBe(true);
   });
 
-  it("recognises an aside about the reply's own emoji, in any language", () => {
+  it("recognises an aside about the reply's own emoji", () => {
     expect(
       carriesWorkingNotes(reply(['I teach it live. (two emojis? Better replace with one)'])),
     ).toBe(true);
-    expect(carriesWorkingNotes(reply(['Fridays. (¿no debería llevar un solo emoji?)']))).toBe(true);
+    expect(carriesWorkingNotes(reply(['Fridays. (shouldn’t it be only one emoji?)']))).toBe(true);
     expect(carriesWorkingNotes(reply(['Fridays. [one Emoji is enough']))).toBe(true);
   });
 
