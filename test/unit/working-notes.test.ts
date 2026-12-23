@@ -218,6 +218,134 @@ describe('a draft carrying working notes is written again, once (specs/001)', ()
   });
 });
 
+/**
+ * specs/001-agent-behavior.md § English is a note where the tenant does not
+ * write it. The check counts listed words, so a reply without them stands for
+ * one in the tenant's language, and the file stays in English (C9).
+ */
+const PLAIN = 'Every class starts at zero';
+const NOTE = 'Wait need the correct detail, where from';
+const plainReply = (messages: string[], closing = 'Syllabus now?') =>
+  reply(messages, { closing_question: closing });
+const spanishTenant = { replyLanguages: ['es'], offeringNames: ['What We Need and Where'] };
+
+describe('English is a note where the tenant does not write it (specs/001 V7 V8 V9 V11)', () => {
+  it('V7: recognises one in parentheses, in brackets, in neither, and in the question', () => {
+    for (const text of [`${PLAIN}. (${NOTE})`, `${PLAIN}. [${NOTE}`, `${PLAIN}. ${NOTE}.`]) {
+      expect(carriesWorkingNotes(plainReply([text]), [], spanishTenant)).toBe(true);
+    }
+    expect(carriesWorkingNotes(plainReply([PLAIN], `Syllabus? ${NOTE}`), [], spanishTenant)).toBe(
+      true,
+    );
+  });
+
+  it('V8: leaves an offering name, whatever its case', () => {
+    expect(
+      carriesWorkingNotes(plainReply([`${PLAIN} *WHAT we need and where*.`]), [], spanishTenant),
+    ).toBe(false);
+    // The name is what is ignored, not the words in it.
+    expect(
+      carriesWorkingNotes(plainReply([`${PLAIN} *What we need and where*.`]), [], {
+        ...spanishTenant,
+        offeringNames: [],
+      }),
+    ).toBe(true);
+  });
+
+  it('V8: removes the longer of two offering names that overlap', () => {
+    const offeringNames = ['Nails', 'Nails and What We Need'];
+    expect(
+      carriesWorkingNotes(plainReply([`${PLAIN}: Nails and What We Need.`]), [], {
+        ...spanishTenant,
+        offeringNames,
+      }),
+    ).toBe(false);
+  });
+
+  it('V8: leaves a link in English, and still ends the sentence it is in', () => {
+    const link = 'https://example.com/what-we-need-and-where';
+    expect(carriesWorkingNotes(plainReply([`${PLAIN}: ${link}`]), [], spanishTenant)).toBe(false);
+    expect(
+      carriesWorkingNotes(plainReply([`The and ${link}. Which class`]), [], spanishTenant),
+    ).toBe(false);
+  });
+
+  it('V8: leaves two listed words in a sentence, and one repeated', () => {
+    expect(carriesWorkingNotes(plainReply([`${PLAIN} the and`]), [], spanishTenant)).toBe(false);
+    expect(carriesWorkingNotes(plainReply([`${PLAIN} the the the`]), [], spanishTenant)).toBe(
+      false,
+    );
+    // Three, but no sentence has them all.
+    expect(
+      carriesWorkingNotes(plainReply([`${PLAIN} the and.\nWhere next?`]), [], spanishTenant),
+    ).toBe(false);
+  });
+
+  it('V9: is off with no languages, or with English among them', () => {
+    const draft = plainReply([`${PLAIN}. (${NOTE})`]);
+    expect(carriesWorkingNotes(draft)).toBe(false);
+    for (const replyLanguages of [[], ['en'], ['es', 'en-GB'], ['EN']]) {
+      expect(carriesWorkingNotes(draft, [], { ...spanishTenant, replyLanguages })).toBe(false);
+    }
+  });
+
+  it('V9, V11: defaults to no languages, and refuses what is not a language tag', () => {
+    const parse = (rules: object) =>
+      RulesSchema.safeParse({
+        messages: { acknowledgement: 'One moment.', escalation: 'A person will reply.' },
+        budget: {},
+        rateLimit: {},
+        ...rules,
+      });
+    expect(parse({}).data?.replyLanguages).toEqual([]);
+    expect(parse({ replyLanguages: ['es', 'pt-BR'] }).success).toBe(true);
+    for (const tag of ['', 'english', 'Spanish', 'es_AR', 'es-']) {
+      expect(parse({ replyLanguages: [tag] }).success).toBe(false);
+    }
+  });
+});
+
+describe('a draft with an English note is written again, once (specs/001 V7 V8 V10)', () => {
+  const tenant: TenantConfig = {
+    ...fixtureTenant,
+    rules: { ...fixtureTenant.rules, replyLanguages: ['es'] },
+  };
+  const leaked = plainReply([`${PLAIN}. (${NOTE})`]);
+
+  it('V7: sends the rewrite', async () => {
+    const { agent, calls } = runner([{ text: leaked }, { text: plainReply([PLAIN]) }], tenant);
+    const result = await agent.run({ text: 'hi', history: [] });
+    expect(result.reply.messages).toEqual([PLAIN, 'Syllabus now?']);
+    expect(result.interventions).toEqual(['working_notes_detected', 'working_notes_rewritten']);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("V8: takes the names from the tenant's catalogue", async () => {
+    const [first, ...rest] = fixtureTenant.catalog.offerings;
+    const named: TenantConfig = {
+      ...tenant,
+      catalog: {
+        ...tenant.catalog,
+        offerings: [{ ...first!, name: 'What We Need and Where' }, ...rest],
+      },
+    };
+    const draft = plainReply([`${PLAIN} *What We Need and Where*.`]);
+    const { agent, calls } = runner([{ text: draft }], named);
+    const result = await agent.run({ text: 'hi', history: [] });
+    expect(result.interventions).toEqual([]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('V10: hands off when the rewrite carries one too (C6)', async () => {
+    const { agent, calls } = runner([{ text: leaked }], tenant);
+    const result = await agent.run({ text: 'hi', history: [] });
+    expect(result.reply.escalate).toBe(true);
+    expect(result.escalatedBy).toBe('leak');
+    expect(result.interventions).toEqual(['working_notes_detected', 'working_notes_handed_off']);
+    expect(calls).toHaveLength(2);
+  });
+});
+
 describe('notes are where the model weighs a rule (specs/001)', () => {
   it('asks for notes in the schema and in the prompt, in the same words', () => {
     expect(Object.keys(AgentReplyForModel.shape)).toContain('notes');

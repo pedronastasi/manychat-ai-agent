@@ -213,7 +213,9 @@ writes, and the check follows from that:
 
 - **`rules.json` `replyLanguages` lists the languages the tenant replies in**,
   as BCP 47 tags (`["es"]`, `["pt-BR"]`). The check runs only when the list has
-  an entry and none of them is English (`en`, or `en-` and a region). It is
+  an entry and none of them is English (`en`, or `en-` and a region). A
+  language written out (`english`) fails validation: read as a language other
+  than English, it would hand off every reply of its tenant. The list is
   empty by default, so a tenant that says nothing keeps today's behaviour.
 - **A sentence with three different words from the list below is a note**, in
   brackets or not. A sentence ends at a line break, or at `.`, `!` or `?`

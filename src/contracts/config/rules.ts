@@ -50,6 +50,20 @@ export type Learning = z.infer<typeof LearningSchema>;
 /** The longest `burstWindowMs`: it leaves the model most of the race (specs/047). */
 export const BURST_WINDOW_MAX_MS = 4_000;
 
+/**
+ * A BCP 47 tag whose language is a two- or three-letter code. BCP 47 also
+ * reserves longer ones, so `english` is well formed; accepted, it would read as
+ * a language that is not English and hand off every reply of its tenant.
+ */
+const LanguageTag = z.string().refine(tag => {
+  if (!/^[a-z]{2,3}(-|$)/i.test(tag)) return false;
+  try {
+    return Intl.getCanonicalLocales(tag).length === 1;
+  } catch {
+    return false;
+  }
+}, 'must be a language tag, such as "es" or "pt-BR"');
+
 export const RulesSchema = z.object({
   messages: MessagesSchema,
   confidenceThreshold: z.number().min(0).max(1).default(0.6),
@@ -66,6 +80,12 @@ export const RulesSchema = z.object({
    * markers (specs/001 § Working notes never reach the contact).
    */
   workingNoteMarkers: z.array(z.string().min(1)).default([]),
+  /**
+   * The languages the tenant replies in. With at least one, and none of them
+   * English, an English sentence in a reply is a working note
+   * (specs/001 § English is a note where the tenant does not write it).
+   */
+  replyLanguages: z.array(LanguageTag).default([]),
   /**
    * A sentinel the channel flow sends to open a conversation, and the scripted
    * reply it produces. Fully determined, so the model never sees it.
