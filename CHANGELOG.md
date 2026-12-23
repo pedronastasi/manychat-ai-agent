@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.40.2](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.40.1...v0.40.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* catch notes about emoji and keep the question a stray mark hid ([64070ce](https://github.com/pedronastasi/manychat-ai-agent/commit/64070ce28c0cb3d8e9d0390a1e6d3bbff8dbfc96))
+* keep a question that ends in an abbreviation or an ellipsis before its emoji ([925e43c](https://github.com/pedronastasi/manychat-ai-agent/commit/925e43c9cc4ef272b80c811770fe0cbde5cafe57))
+* read three typed dots as an ellipsis, not the end of a sentence ([20f3357](https://github.com/pedronastasi/manychat-ai-agent/commit/20f33570878bc3e211d172cda14dc62b370b25e5))
+
 ## [0.40.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.40.0...v0.40.1) (2026-12-23)
 
 
