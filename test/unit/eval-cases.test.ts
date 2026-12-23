@@ -143,6 +143,9 @@ describe('must_end_with_question (specs/009 § A message that ends in a full sto
   it('still counts a question with an emoji or an abbreviation before its mark', () => {
     expect(endsWithQuestion('Want the schedule \u{1F90D}?')).toBe(true);
     expect(endsWithQuestion('Does it start at 5 p.m.?')).toBe(true);
+    expect(endsWithQuestion('Does it start at 5 p.m. \u{1F90D}?')).toBe(true);
+    expect(endsWithQuestion('Does it start at 5 p. m. \u{1F90D}?')).toBe(true);
+    expect(endsWithQuestion('So you would like to\u2026 \u{1F90D}?')).toBe(true);
     expect(endsWithQuestion('Really??')).toBe(true);
     expect(endsWithQuestion('Want it? \u{1F90D}?')).toBe(true);
   });

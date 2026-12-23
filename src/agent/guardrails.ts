@@ -35,13 +35,18 @@ export interface GuardedReply {
  */
 const TRAILING_DECORATION = /(?:\s|\p{Extended_Pictographic}|️|‍|[\u{1F3FB}-\u{1F3FF}])+$/u;
 
+/** `p.m.` or `p. m.`: a full stop that ends an abbreviation, not a sentence. */
+const TRAILING_ABBREVIATION = /(?<!\p{L})\p{L}\.\s?\p{L}\.$/u;
+
 /**
  * Whether a message leaves the turn on a question, ignoring the emoji a chat
  * persona signs off with.
  *
  * A question mark that only emoji or spaces separate from a finished sentence
  * (`It starts on Friday. <emoji>?`) asks nothing, and counting it would drop
- * the turn's real closing question. An emoji inside a question changes nothing.
+ * the turn's real closing question. An emoji inside a question changes nothing,
+ * and neither does one after an abbreviation (`5 p.m. <emoji>?`) or an ellipsis,
+ * which can trail off inside a question.
  *
  * Lives here rather than in the eval suite because the guardrails now decide
  * with it: a check the suite and the request path disagreed on would pass the
@@ -54,7 +59,8 @@ export function endsWithQuestion(message: string): boolean {
   const sentence = beforeMark.replace(TRAILING_DECORATION, '');
   if (sentence === '') return false;
   // Nothing between the two: `at 5 p.m.?` is a question.
-  return sentence === beforeMark || !/[.!…]$/.test(sentence);
+  if (sentence === beforeMark) return true;
+  return !/[.!]$/.test(sentence) || TRAILING_ABBREVIATION.test(sentence);
 }
 
 /**
