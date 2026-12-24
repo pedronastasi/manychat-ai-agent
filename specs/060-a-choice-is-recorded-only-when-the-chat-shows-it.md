@@ -115,9 +115,11 @@ offering locked from `offered` stays locked however clearly it is named (`028`,
 - Percent-encoded text is decoded first, so a term matches inside a link that
   was pasted encoded.
 - Runs of white space count as one space.
-- A term matches only as whole words: the characters on either side of it are
-  not letters or digits. `intensive` matches in `/courses/intensive-2027` and
-  not in `intensively`.
+- A term matches only as whole words. On each side where the term itself begins
+  or ends with a letter or digit, the character next to it in the text must not
+  be one. `intensive` matches in `/courses/intensive-2027` and not in
+  `intensively`; `/courses/two-days` begins with a slash, so it matches straight
+  after a host name, in `https://example.com/courses/two-days`.
 
 The contact's text is searched and never obeyed (C4). A contact who writes a
 term can get that value recorded, which is what naming it means.
@@ -173,17 +175,17 @@ Amended in the pull request that implements this one:
 
 ## Verification
 
-| Item | What the test shows                                                                                                                                           |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| V1   | A field without `namedBy` accepts every write it accepts today                                                                                                |
-| V2   | A write is staged when a term of its value is in the current message, in an earlier contact message in the window, or in any message of the agent's last turn |
-| V3   | A write is refused with `not_named` when the term is nowhere, only in an older agent message, only in a page read on this turn, or belongs to another value   |
-| V4   | A refused write takes no slot of the cap, sends no request and no `onOffering` event, and leaves the step open; a later accepted write carries the event      |
-| V5   | Recording the contact's current offering again is accepted with nothing naming it; the same repeat on another field is refused                                |
-| V6   | Case, accents, percent-encoding and white space do not prevent a match, and a term inside a longer word does not match                                        |
-| V7   | Each load failure listed above is refused, naming the field                                                                                                   |
-| V8   | A locked offering is refused although it is named, and a contact who is not a prospect gets `not_prospect`                                                    |
-| V9   | The log line of a refusal carries the field `id` and the value, and no text of the contact's; the model is never shown the terms                              |
+| Item | What the test shows                                                                                                                                                            |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| V1   | A field without `namedBy` accepts every write it accepts today                                                                                                                 |
+| V2   | A write is staged when a term of its value is in the current message, in an earlier contact message in the window, or in any message of the agent's last turn                  |
+| V3   | A write is refused with `not_named` when the term is nowhere, only in an older agent message, only in a page read on this turn, or belongs to another value                    |
+| V4   | A refused write takes no slot of the cap, sends no request and no `onOffering` event, and leaves the step open; a later accepted write carries the event                       |
+| V5   | Recording the contact's current offering again is accepted with nothing naming it; the same repeat on another field is refused                                                 |
+| V6   | Case, accents, percent-encoding and white space do not prevent a match, a term inside a longer word does not match, and one that begins with a slash matches after a host name |
+| V7   | Each load failure listed above is refused, naming the field                                                                                                                    |
+| V8   | A locked offering is refused although it is named, and a contact who is not a prospect gets `not_prospect`                                                                     |
+| V9   | The log line of a refusal carries the field `id` and the value, and no text of the contact's; the model is never shown the terms                                               |
 
 What these cannot catch:
 
