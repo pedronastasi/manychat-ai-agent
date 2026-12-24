@@ -1,6 +1,6 @@
 ---
 status: specified
-constitution: [C1, C5, C6, C8, C9]
+constitution: [C1, C5, C6, C7, C8, C9]
 adr: [0011, 0020, 0031]
 ---
 
