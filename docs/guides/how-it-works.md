@@ -121,6 +121,7 @@ Every non-obvious choice is written down in [`docs/adr/`](../adr/):
 | [0028](../adr/0028-langsmith-traces-the-shape-of-a-turn-never-its-text.md)              | LangSmith traces the shape of a live turn, never its text; full text only for fixture evals                       |
 | [0029](../adr/0029-traces-upload-through-the-langsmith-client-behind-our-projection.md) | Each run is projected by our tracer, then uploaded by the official LangSmith client behind its own hide functions |
 | [0030](../adr/0030-the-ai-sdk-leaves-the-typescript-service.md)                         | The AI SDK leaves the service; where LangChain.js has no counterpart, a port of our own fills the gap             |
+| [0031](../adr/0031-purchases-come-from-the-tenants-sales-system-not-a-tag.md)           | Purchases come from the tenant's sales system; the ManyChat tag is only for tenants without one                   |
 
 Behavior is specified before it is implemented, in [`specs/`](../../specs/) —
 a [constitution](../../specs/000-constitution.md) of non-negotiables, the
