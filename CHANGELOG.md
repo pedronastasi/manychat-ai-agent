@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.43.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.2...v0.43.0) (2026-12-24)
+
+
+### Features
+
+* record a choice only when the chat names it (spec 060) ([ad49205](https://github.com/pedronastasi/manychat-ai-agent/commit/ad49205fd702196c9547ed6bfdf36fc1485947c5))
+* record a choice only when the chat names it (spec 060) ([b6c7f3d](https://github.com/pedronastasi/manychat-ai-agent/commit/b6c7f3d62800f94dcf77f181539534c46bc3b71d))
+
+
+### Specs and Docs
+
+* list spec 056 among the amendments and verify the choice's figures (spec 057) ([63f3052](https://github.com/pedronastasi/manychat-ai-agent/commit/63f305225d91e694bd54768d6982213ff5b71483))
+* list the gates a recorded choice passes among the amendments (spec 057) ([7c1343d](https://github.com/pedronastasi/manychat-ai-agent/commit/7c1343d1c5e39d671b0a6696f6ab3b9417836ef6))
+* record PR 376 in spec 060 ([a9059a2](https://github.com/pedronastasi/manychat-ai-agent/commit/a9059a278ef66f6bc6b407874e13e8f70f390232))
+* say when spec 056 still decides on the reply (spec 057) ([a9eb263](https://github.com/pedronastasi/manychat-ai-agent/commit/a9eb2636499d909283cce41ec60c9027c6039fbd))
+* specify that choosing a payment method sends its link (spec 057) ([e53e92c](https://github.com/pedronastasi/manychat-ai-agent/commit/e53e92c5f2eb63fed1e27546cde4d33a37ac1b04))
+* specify that choosing a payment method sends its link (spec 057) ([a30e220](https://github.com/pedronastasi/manychat-ai-agent/commit/a30e2208d2f1564c84e0468fa6a124da136797dc))
+
 ## [0.42.2](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.1...v0.42.2) (2026-12-24)
 
 
