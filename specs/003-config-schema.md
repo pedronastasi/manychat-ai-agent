@@ -59,6 +59,9 @@ JSON edit and a restart — no prompt editing, no deploy.
 - `workingNoteMarkers` — phrases only the model's working notes contain, matched
   as case-insensitive substrings; a reply carrying one is written again once,
   then handed off; default none (`001`)
+- `replyLanguages` — the languages the tenant replies in, as BCP 47 tags; when
+  none is English, an English sentence in a reply is treated as a working note;
+  default none, which turns that check off (`001`)
 - `budget` — daily token and cost caps per tenant
 - `rate_limit` — per-subscriber turns per window
 - `historyDays` — how far back the model's history reaches, default 30

@@ -164,19 +164,70 @@ const WORKING_NOTE_PATTERNS = [
 ];
 
 /**
+ * English words the model's notes use and other languages seldom do. Exactly
+ * the list in specs/001 § English is a note where the tenant does not write it.
+ */
+const ENGLISH_NOTE_WORDS = new Set(
+  (
+    'and are better could from maybe must need needs not only should that the these this ' +
+    'those wait was we were what when where which with would'
+  ).split(' '),
+);
+
+/** Different words of the list that make one sentence a note (specs/001). */
+const ENGLISH_NOTE_THRESHOLD = 3;
+
+/** A link, without the punctuation that ends the sentence it is in. */
+const LINK = /(?:https?:\/\/|www\.)\S*[^\s.!?,;:)\]]/gi;
+
+/** What the English check needs to know of the tenant. */
+export interface ReplyLanguage {
+  /** `rules.json` `replyLanguages`. */
+  replyLanguages: readonly string[];
+  /** Names a reply may write in English whatever language it is in. */
+  offeringNames: readonly string[];
+}
+
+/** Whether the tenant declares its languages, and English is not one. */
+function neverWritesEnglish(replyLanguages: readonly string[]): boolean {
+  return (
+    replyLanguages.length > 0 && replyLanguages.every(tag => new Intl.Locale(tag).language !== 'en')
+  );
+}
+
+/** Whether one sentence of the text is English, links and names aside. */
+function hasEnglishSentence(text: string, offeringNames: readonly string[]): boolean {
+  let prose = text.replace(LINK, ' ').toLowerCase();
+  // Longest first: a name inside a longer one would leave the rest of it.
+  for (const name of [...offeringNames].sort((one, other) => other.length - one.length)) {
+    prose = prose.replaceAll(name.toLowerCase(), ' ');
+  }
+  return prose.split(/\n|(?<=[.!?])\s/).some(sentence => {
+    const words = new Set(sentence.match(/\p{L}+/gu) ?? []);
+    return [...words].filter(word => ENGLISH_NOTE_WORDS.has(word)).length >= ENGLISH_NOTE_THRESHOLD;
+  });
+}
+
+/**
  * Whether a model reply carries its working notes in what the contact reads.
  * `notes` is never read: that field is where they belong. An output that is
  * not a reply is left to the schema check.
  */
-export function carriesWorkingNotes(raw: unknown, markers: readonly string[] = []): boolean {
+export function carriesWorkingNotes(
+  raw: unknown,
+  markers: readonly string[] = [],
+  { replyLanguages, offeringNames }: ReplyLanguage = { replyLanguages: [], offeringNames: [] },
+): boolean {
   const parsed = AgentReply.safeParse(raw);
   if (!parsed.success) return false;
   const { messages, closing_question } = parsed.data;
   const lowered = markers.map(marker => marker.toLowerCase());
+  const englishIsANote = neverWritesEnglish(replyLanguages);
   return [...messages, ...(closing_question === null ? [] : [closing_question])].some(
     text =>
       WORKING_NOTE_PATTERNS.some(pattern => pattern.test(text)) ||
-      lowered.some(marker => text.toLowerCase().includes(marker)),
+      lowered.some(marker => text.toLowerCase().includes(marker)) ||
+      (englishIsANote && hasEnglishSentence(text, offeringNames)),
   );
 }
 

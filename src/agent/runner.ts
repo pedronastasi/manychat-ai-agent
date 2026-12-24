@@ -581,8 +581,12 @@ export abstract class PromptedRunner<
     // written while the model was still deciding, so the rest of it cannot be
     // trusted either. One rewrite, then a person (specs/001, C6).
     const notes: string[] = [];
-    const markers = config.rules.workingNoteMarkers;
-    if (carriesWorkingNotes(output, markers)) {
+    const hasNotes = (draft: unknown) =>
+      carriesWorkingNotes(draft, config.rules.workingNoteMarkers, {
+        replyLanguages: config.rules.replyLanguages,
+        offeringNames: config.catalog.offerings.map(({ name }) => name),
+      });
+    if (hasNotes(output)) {
       notes.push('working_notes_detected');
       let rewritten: Generated | undefined;
       try {
@@ -592,7 +596,7 @@ export abstract class PromptedRunner<
         if (signal?.aborted) throw error;
       }
       if (rewritten) usage = addUsage(usage, rewritten.usage);
-      if (!rewritten || carriesWorkingNotes(rewritten.output, markers)) {
+      if (!rewritten || hasNotes(rewritten.output)) {
         return {
           reply: escalationReply('low_confidence', config.rules.messages.escalation),
           interventions: [...notes, 'working_notes_handed_off'],
