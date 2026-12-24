@@ -287,6 +287,10 @@ from `config/prompt.md`. They would ask the model for text the server drops.
   entries with `origin: "choice"`.
 - `055 § The model is told one step, and told again when the turn finishes it`:
   the note of the next step gives way on a turn whose choice sends the link.
+- `056 § The reply that would be delivered is what counts`: its check runs after
+  the server has decided on a recorded choice, and a flow staged from that
+  choice counts as one the turn already staged.
+- `059`: the "Link sent" line also counts a flow sent from the choice.
 - `026`: the Python port does not build the message yet.
 
 These are edited in the pull request that implements this spec.
@@ -335,7 +339,12 @@ These are edited in the pull request that implements this spec.
     requests: the reply, the turn's other staged actions, the flow, then
     `link_sent`; and that `056` does not record the same link again.
 12. A unit test asserts what the model is told when a choice will send the link,
-    in place of the next step, and that the bypass rate leaves the entry out.
+    in place of the next step.
+13. A unit test asserts that the report of `059` counts a performed flow with
+    `origin: "choice"` in its "Link sent" line, and that the recorded entry
+    carries that origin and no `contactAsked`. The bypass rate and "sent from
+    the choice" are read from those entries by hand, as `056`'s figure is: no
+    code computes them, so no test proves them.
 
 What this misses: a model that writes the link, and neither sends the flow nor
 records a choice, gets no built message, only `056`'s record. How often that
