@@ -23,8 +23,9 @@ days.
 
 **A good month.** Comparing sales before and after a change feels like the
 honest test. At the volume of a small business it cannot answer. The table
-gives the smallest rise that two equal groups would show, at 80% power and a
-5% two-sided test (computed 2026-12-23, normal approximation):
+gives, for each starting rate, the rate the second of two equal groups has to
+reach for the difference to show, at 80% power and a 5% two-sided test
+(computed 2026-12-23, normal approximation):
 
 | Starting rate | 50 contacts a side | 200 a side | 500 a side | 1500 a side |
 | ------------- | ------------------ | ---------- | ---------- | ----------- |
@@ -32,9 +33,8 @@ gives the smallest rise that two equal groups would show, at 80% power and a
 | 10%           | 33%                | 20%        | 16%        | 13%         |
 | 40%           | 68%                | 54%        | 49%        | 45%         |
 
-A deployment with a few dozen prospects a month would see only a change that
-doubles or triples its sales, and would credit it to whatever else moved in
-those weeks.
+A deployment with a few dozen prospects a month would see a paid rate of 5% change only if it grew several times over, and would
+credit that to whatever else moved in those weeks.
 
 So **a change is decided offline, on the same cases for both setups, and
 production is watched for what the cases missed.** The offline comparison
@@ -177,7 +177,9 @@ Contacts whose window has not closed are counted, and the row is marked
 ### By setup, a contact belongs to the one that made them a prospect
 
 Config changes while people are talking. With `--by setup`, a contact is
-counted under the setup of the turn that recorded `prospect`. The group also
+counted under the setup of the turn that recorded `prospect`. One who never
+became a prospect, or had already bought, is counted under the setup of the
+first agent turn they got, so the groups add up to the total. The group also
 prints how many of its contacts were later answered under another setup, since
 those say less about it.
 
@@ -284,8 +286,9 @@ difference shown`; that repeating the same runs does not narrow the
    invented contacts, including one who bought before writing, one who bought
    after the window, one whose window is open, and one near midnight in the
    configured zone.
-6. An integration test asserts `--by setup` counts a contact once, under the
-   setup of the prospect write, and reports those answered under another.
+6. An integration test asserts `--by setup` counts a contact once, under the setup of the prospect write, or of the first agent turn without one;
+   that the groups add up to the total; and that those answered under another
+   setup are reported.
 7. A unit test asserts no percentage under 20, and `difference shown` only when
    the interval excludes zero.
 8. A test with a fake sales system asserts the batch limit, the second request
