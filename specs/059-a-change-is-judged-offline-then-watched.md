@@ -174,6 +174,12 @@ counted in that week's row.
 | Paid        | A prospect whose first purchase came after their first message, within `paidWithinDays` of the prospect write |
 | Handed off  | Any turn escalated, listed by `escalation_reason`                                                             |
 
+A contact counts once in a line, however often it happened to them, and their
+`prospect` write is the first one performed. Two breakdowns can add up to more
+than their line, and are printed with that note: `Handed off` counts a contact
+under each different reason they were handed off for, and `Paid` under each
+`item` of their first purchase, when they bought two at once.
+
 **A buyer is not a prospect.** A contact who writes after paying is asking
 about a course they own, and the model may still record `prospect`. Counting
 them would lower the paid rate for a sale that was already made, so they are
@@ -241,7 +247,8 @@ credential:
 - `totals` covers the period, whoever bought: all purchases, and those the
   tenant's system cannot link to any contact id.
 - `item` is the tenant's own name for what was bought. It is printed as a
-  breakdown and never interpreted.
+  breakdown of `Paid` and never interpreted. Items bought together are separate
+  purchases with the same `purchasedAt`.
 - What counts as a purchase is the tenant's to decide. A cancelled or refunded
   one is not sent.
 
@@ -323,8 +330,10 @@ difference shown`; that repeating the same runs does not narrow the
 5. An integration test against PGlite asserts each line of the funnel table on
    invented contacts, including one who bought before writing, one who bought
    after the window, one whose window is open, one who bought and was never recorded as a prospect,
-   and one near midnight in the configured zone; and the cost, latency and
-   handoff reasons of a row.
+   and one near midnight in the configured zone; the cost and
+   latency of a row; and one handed off twice for one reason and once for
+   another, one with two `prospect` writes and one who bought two items at once,
+   each counted once in the line and once under each reason or item.
 6. An integration test asserts `--by setup` counts a contact once, under the setup of the
    prospect write, or of the first agent turn without one;
    that the groups add
