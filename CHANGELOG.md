@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.2](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.1...v0.42.2) (2026-12-24)
+
+
+### Specs and Docs
+
+* specify that a choice is recorded only when the chat shows it (spec 060) ([a22829f](https://github.com/pedronastasi/manychat-ai-agent/commit/a22829f5c1e28f1c77c6afd10260fd5417e107a4))
+
 ## [0.42.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.0...v0.42.1) (2026-12-24)
 
 
