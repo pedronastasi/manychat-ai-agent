@@ -114,16 +114,28 @@ outcomes (`016`) are printed beside the table and never enter it.
 
 Three runs of one case are not three independent cases. `compare` therefore
 takes each case's mean per setup, and the difference between the two, and
-resamples **cases** 10,000 times with a fixed seed. Each measure gets one word:
+resamples **cases** 10,000 times with a fixed seed. For latency the figure
+compared is the share of replies past the race deadline; the median and the 95th
+percentile are printed for each setup, with no word and no interval. Each
+measure but invented price gets one word:
 
 - `better` or `worse`, when the 95% interval of the difference excludes zero;
 - `no difference shown`, otherwise, with the interval printed.
 
 `no difference shown` is not "the same". The interval says how large a
-difference could have been missed, and is always printed with the counts.
+difference could have been missed, and is printed with the counts whichever word
+is given.
 
-Invented price has no interval. One in the later setup, on a case where the
-earlier had none, is `worse`: a wrong price has no acceptable rate (C6).
+Invented price has no interval, because a wrong price has no acceptable rate
+(C6). It is decided case by case, on whether any run of the case invented one,
+and prints the cases of each setup by id:
+
+| Cases with an invented price                       | Word                  |
+| -------------------------------------------------- | --------------------- |
+| Any that the earlier setup did not have            | `worse`               |
+| None new, and at least one the earlier had is gone | `better`              |
+| The same ones in both                              | `no difference shown` |
+| None in either                                     | `none`                |
 
 There is no overall score. A weighting of handoffs against cost would be an
 opinion with a decimal point. The command exits 0 whatever it finds; the
@@ -291,7 +303,9 @@ header says so.
    file and an incomplete one; and that `--record` runs three times by default.
 4. A unit test over invented results asserts `better`, `worse` and `no
 difference shown`; that repeating the same runs does not narrow the
-   interval; that one new invented price is `worse`; that each measure of the
+   interval; that invented price gets the word of its table in each of the four rows, `worse`
+   also when another case lost one; that latency's word comes from the share past
+   the deadline alone; that each measure of the
    table counts the replies it names, with the interval and counts printed; and
    that the same files give the same output twice.
 5. An integration test against PGlite asserts each line of the funnel table on
