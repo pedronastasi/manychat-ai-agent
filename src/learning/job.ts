@@ -4,7 +4,8 @@ import type { ContactReader } from '../channels/manychat/client.ts';
 import type { RunStatus } from '../contracts/learning.ts';
 import { funnelField } from '../agent/tools.ts';
 import { NO_TOOLS } from '../contracts/config.ts';
-import { findCohort, labelCohort, transcriptTurns } from './cohort.ts';
+import type { PurchaseLookup } from '../metrics/purchases.ts';
+import { findCohort, labelPaid, transcriptTurns } from './cohort.ts';
 import type { LabelledContact } from './cohort.ts';
 import { fitToBudget, MAX_PER_SIDE, MIN_PER_SIDE, renderTranscript } from './analyst.ts';
 import type { Analyst } from './analyst.ts';
@@ -26,6 +27,8 @@ export interface LearningJobOptions {
   /** Read per run, so a SIGHUP reload reaches it. */
   config: () => TenantConfig;
   contacts: ContactReader;
+  /** The tenant's sales system, which replaces the tag when there is one (specs/059). */
+  purchases?: PurchaseLookup | undefined;
   /** Undefined when INSIGHT_MODEL is unset: the job does not run. */
   analyst: Analyst | undefined;
   logger: LearningLogger;
@@ -93,10 +96,15 @@ export class LearningJob {
 
     try {
       const cohort = await findCohort(this.opts.db, this.opts.tenantId, funnel.id, now);
-      const { labelled, dropped } = await labelCohort(
+      const { labelled, dropped } = await labelPaid(
+        this.opts.db,
         cohort,
-        this.opts.contacts,
-        learning.convertedTag,
+        {
+          contacts: this.opts.contacts,
+          convertedTag: learning.convertedTag,
+          purchases: this.opts.purchases,
+        },
+        now,
         this.opts.pace,
         options.signal,
       );

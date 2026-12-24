@@ -35,6 +35,8 @@ export interface TurnScopeDeps {
   channel?: string | undefined;
   /** Turn traces, when `TRACE_TURNS` names LangSmith (specs/052). */
   tracing?: Tracing | undefined;
+  /** The setup in force when the turn started (specs/059). */
+  setupId?: string | undefined;
   logger: TurnLogger;
 }
 
@@ -135,7 +137,16 @@ export class TurnScope {
     const trace = this.deps.tracing?.turn({ conversation: conversationId, kind: 'inbound' });
     const recorder = new TurnRecorder(
       { store: this.deps.store, budget: this.deps.budget, nudges: this.deps.nudges },
-      { conversationId, tenantId: inbound.tenantId, bound, logger, stage, pluginReads, trace },
+      {
+        conversationId,
+        tenantId: inbound.tenantId,
+        bound,
+        logger,
+        stage,
+        pluginReads,
+        trace,
+        setupId: this.deps.setupId,
+      },
     );
     return { stage, reads, pluginReads, flows, outbox, delivery, recorder, trace };
   }

@@ -128,6 +128,9 @@ class FakeTagReader implements ContactReader {
     if (this.failing.has(subscriberId)) return Promise.reject(new Error('ManyChat unavailable'));
     return Promise.resolve({ tags: this.tags.get(subscriberId) ?? [], custom_fields: [] });
   }
+  readPhone(): Promise<string | null> {
+    return Promise.reject(new Error('the tag source reads no phone'));
+  }
 }
 
 /** The analyst at the provider boundary: it answers from the turn ids it was sent. */
@@ -525,8 +528,13 @@ describe.each(RUNNERS)('under the $name runner (specs/050 V6)', ({ Runner: Each 
       await db.execute(sql`update turns set playbook_version = 'version-9' where role = 'agent'`);
       await seedContact('before-playbook', { offeredDays: 40, lastDays: 30 });
       tags.set('before-playbook', ['converted']);
-      const rates = await report(db, TENANT, tenant, new FakeTagReader(tags), NOW, () =>
-        Promise.resolve(),
+      const rates = await report(
+        db,
+        TENANT,
+        tenant,
+        { contacts: new FakeTagReader(tags), purchases: undefined },
+        NOW,
+        () => Promise.resolve(),
       );
       expect(rates).toEqual(
         expect.arrayContaining([

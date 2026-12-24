@@ -11,6 +11,8 @@ import {
   RulesSchema,
   ToolsSchema,
 } from '../contracts/config.ts';
+import { hashConfigFiles } from './files.ts';
+import type { ConfigFileHashes } from './files.ts';
 import type {
   Catalog,
   Env,
@@ -42,6 +44,12 @@ export interface ReservedNames {
   channelReplyFlows?: Readonly<Record<string, string>> | undefined;
   replyField?: string | undefined;
   tokenField?: string | undefined;
+  /**
+   * Whether the environment names the tenant's sales system, which decides
+   * whether `learning.convertedTag` is required or refused (specs/059).
+   * Undefined when the environment is not known, and then neither is checked.
+   */
+  salesSystem?: boolean | undefined;
 }
 
 export function reservedNames(env: Env): ReservedNames {
@@ -50,6 +58,7 @@ export function reservedNames(env: Env): ReservedNames {
     channelReplyFlows: ownReplyFlows(env),
     replyField: env.MANYCHAT_REPLY_FIELD,
     tokenField: env.MANYCHAT_TOKEN_FIELD,
+    salesSystem: env.PURCHASES_URL !== undefined,
   };
 }
 
@@ -308,6 +317,30 @@ function loadPromptOverrides(dir: string): PromptOverrides {
   return overrides.data;
 }
 
+/**
+ * What `rules.json` needs from the rest of the deployment. A purchase is read
+ * from the sales system or from the tag, never both, so "paid" cannot have two
+ * meanings (specs/059, ADR-0031).
+ */
+function rulesMistakes(rules: Rules, tools: Tools, salesSystem: boolean | undefined): string[] {
+  const funnel = tools.fields.some(field => field.funnel);
+  const tag = rules.learning?.convertedTag;
+  return [
+    // The cohort is contacts the funnel moved to offered: without a funnel
+    // field there is none to learn from (specs/031).
+    ...(rules.learning && !funnel ? ['learning: needs a field marked "funnel" in tools.json'] : []),
+    // Nor a prospect to count: a funnel field needs the intent field, and
+    // every line would read 0 rather than say so (specs/059).
+    ...(rules.metrics && !funnel ? ['metrics: needs a field marked "funnel" in tools.json'] : []),
+    ...(salesSystem === true && tag !== undefined
+      ? ['learning.convertedTag: remove it, since PURCHASES_URL already says who paid']
+      : []),
+    ...(salesSystem === false && rules.learning && tag === undefined
+      ? ['learning.convertedTag: required unless PURCHASES_URL is set']
+      : []),
+  ];
+}
+
 export function loadTenantConfig(dir = 'config', reserved: ReservedNames = {}): TenantConfig {
   const personaPath = join(dir, 'prompt.md');
   if (!existsSync(personaPath)) {
@@ -335,11 +368,10 @@ export function loadTenantConfig(dir = 'config', reserved: ReservedNames = {}): 
   }
 
   const tools = loadTools(dir, reserved, catalog.data);
-  // The cohort is contacts the funnel moved to offered: without a funnel
-  // field there is none to learn from (specs/031).
-  if (rules.data.learning && !tools.fields.some(field => field.funnel)) {
+  const mistakes = rulesMistakes(rules.data, tools, reserved.salesSystem);
+  if (mistakes.length > 0) {
     throw new ConfigError(
-      'Invalid rules.json:\n  learning: needs a field marked "funnel" in tools.json',
+      `Invalid rules.json:\n${mistakes.map(mistake => `  ${mistake}`).join('\n')}`,
     );
   }
 
@@ -366,13 +398,20 @@ export function loadTenantConfig(dir = 'config', reserved: ReservedNames = {}): 
  */
 export class ConfigStore {
   private current: TenantConfig;
+  private hashes: ConfigFileHashes;
   private readonly dir: string;
   private readonly reserved: ReservedNames;
 
   constructor(dir = 'config', reserved: ReservedNames = {}) {
     this.dir = dir;
     this.reserved = reserved;
+    this.hashes = hashConfigFiles(dir);
     this.current = loadTenantConfig(dir, reserved);
+  }
+
+  /** The files the current config was loaded from, by hash (specs/059). */
+  files(): ConfigFileHashes {
+    return this.hashes;
   }
 
   get(): TenantConfig {
@@ -381,7 +420,11 @@ export class ConfigStore {
 
   reload(): { ok: true } | { ok: false; error: string } {
     try {
+      const hashes = hashConfigFiles(this.dir);
       this.current = loadTenantConfig(this.dir, this.reserved);
+      // Plugins are loaded once, at boot, so an edited plugins.json is not in
+      // force until a restart (specs/036).
+      this.hashes = { ...hashes, 'plugins.json': this.hashes['plugins.json'] };
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };

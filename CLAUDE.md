@@ -14,33 +14,35 @@ Runs with no API key and no database (mock model + embedded PGlite).
 
 ## Commands
 
-| Command                            | Purpose                                                    |
-| ---------------------------------- | ---------------------------------------------------------- |
-| `pnpm dev`                         | Local dev server (watch mode, `.env` loaded)               |
-| `pnpm build`                       | TypeScript compilation                                     |
-| `pnpm typecheck`                   | `tsc --noEmit`                                             |
-| `pnpm lint`                        | ESLint                                                     |
-| `pnpm format`                      | Prettier write                                             |
-| `pnpm format:check`                | Prettier check                                             |
-| `pnpm test`                        | `vitest run`                                               |
-| `pnpm test:coverage`               | Vitest with coverage thresholds enforced                   |
-| `pnpm test:watch`                  | Vitest watch mode                                          |
-| `pnpm eval:mock`                   | Golden-set eval with mock model (free, deterministic)      |
-| `pnpm eval:conversations`          | Scripted conversations, twice each, real model (specs/043) |
-| `pnpm eval:conversations:validate` | Check the conversation suite without a model call          |
-| `pnpm eval`                        | Golden-set eval with real model (costs money)              |
-| `pnpm simulate "msg"`              | Send a Dynamic Block request to a running local server     |
-| `pnpm db:generate`                 | Drizzle migration generation                               |
-| `pnpm db:migrate`                  | Run Drizzle migrations                                     |
-| `pnpm tokens:backfill`             | Issue contact tokens to existing contacts (`--check`)      |
-| `pnpm insights:run`                | Run this week's learning job now (`--force` again)         |
-| `pnpm insights:review`             | Approve, edit or reject proposed playbook tactics          |
-| `pnpm insights:activate`           | Put a reviewed playbook version live, behind the eval gate |
-| `pnpm insights:report`             | Conversion rate per playbook version                       |
-| `pnpm spec:index`                  | Regenerate `specs/README.md` from spec frontmatter         |
-| `pnpm demo:record`                 | Re-record the README demo against the fixture tenant       |
-| `pnpm docs:build`                  | Build the docs site (specs/014); fails on dead links       |
-| `pnpm docs:dev`                    | Docs site dev server                                       |
+| Command                              | Purpose                                                    |
+| ------------------------------------ | ---------------------------------------------------------- |
+| `pnpm dev`                           | Local dev server (watch mode, `.env` loaded)               |
+| `pnpm build`                         | TypeScript compilation                                     |
+| `pnpm typecheck`                     | `tsc --noEmit`                                             |
+| `pnpm lint`                          | ESLint                                                     |
+| `pnpm format`                        | Prettier write                                             |
+| `pnpm format:check`                  | Prettier check                                             |
+| `pnpm test`                          | `vitest run`                                               |
+| `pnpm test:coverage`                 | Vitest with coverage thresholds enforced                   |
+| `pnpm test:watch`                    | Vitest watch mode                                          |
+| `pnpm eval:mock`                     | Golden-set eval with mock model (free, deterministic)      |
+| `pnpm eval:conversations`            | Scripted conversations, twice each, real model (specs/043) |
+| `pnpm eval:conversations:validate`   | Check the conversation suite without a model call          |
+| `pnpm eval`                          | Golden-set eval with real model (costs money)              |
+| `pnpm simulate "msg"`                | Send a Dynamic Block request to a running local server     |
+| `pnpm db:generate`                   | Drizzle migration generation                               |
+| `pnpm db:migrate`                    | Run Drizzle migrations                                     |
+| `pnpm tokens:backfill`               | Issue contact tokens to existing contacts (`--check`)      |
+| `pnpm insights:run`                  | Run this week's learning job now (`--force` again)         |
+| `pnpm insights:review`               | Approve, edit or reject proposed playbook tactics          |
+| `pnpm insights:activate`             | Put a reviewed playbook version live, behind the eval gate |
+| `pnpm insights:report`               | Conversion rate per playbook version                       |
+| `pnpm eval:compare <before> <after>` | Compare two `pnpm eval --record` files (specs/059)         |
+| `pnpm metrics:report`                | Contacts from first message to purchase, by week or setup  |
+| `pnpm spec:index`                    | Regenerate `specs/README.md` from spec frontmatter         |
+| `pnpm demo:record`                   | Re-record the README demo against the fixture tenant       |
+| `pnpm docs:build`                    | Build the docs site (specs/014); fails on dead links       |
+| `pnpm docs:dev`                      | Docs site dev server                                       |
 
 `EVAL_DIR` selects the eval suite (default `evals/golden`) and `CONFIG_DIR` the
 tenant it runs against — see `specs/009-tenant-eval-suites.md`. `PLAYBOOK_VERSION`
@@ -48,7 +50,9 @@ runs it with a playbook version that is not live yet, which `insights:activate`
 needs a real-model record of — see `specs/031-learning-from-outcomes.md`.
 `EVAL_JUDGE_MODEL` names a judge that grades `review` criteria and the rubric,
 only in the groups that pass calibration on that run — see
-`specs/016-model-graded-evals.md`.
+`specs/016-model-graded-evals.md`. `pnpm eval --record <file>` runs it three times
+and keeps the measures `eval:compare` reads — see
+`specs/059-a-change-is-judged-offline-then-watched.md`.
 
 ## Tech stack
 
@@ -95,6 +99,7 @@ src/
   evals/               # Eval runner, judge (specs/016) and conversation harness (specs/043)
   learning/            # Learning from outcomes: weekly job, playbook, insights CLI (specs/031)
   media/               # Inbound voice notes, images, videos: resolver, ffmpeg splitter
+  metrics/             # The setup each turn records, purchases from the sales system, the report (specs/059)
   nudge/               # In-window follow-ups: store, performer, due-time worker (specs/025)
   observability/       # PII redaction, turn traces (specs/052)
   outbox/              # Deferred reply queue + polling worker
@@ -109,15 +114,16 @@ test/
   fixtures/            # Tenant config fixtures, invented media clips
 config/                # Tenant config (gitignored; *.example committed)
 .vitepress/            # Docs site config: allowlist, derived sidebar, link rewriting (specs/014)
-docs/adr/              # Architecture Decision Records (0001–0030)
-specs/                 # Specification documents (000–056)
+docs/adr/              # Architecture Decision Records (0001–0031)
+specs/                 # Specification documents (000–059)
 evals/golden/          # Golden eval cases (cases.jsonl), conversations (conversations.jsonl, branches.json, conversation-calibration.jsonl)
 packages/create/       # create-manychat-ai-agent: scaffolds a tenant project (specs/035)
 ```
 
 ## Testing conventions
 
-- Mock only at two seams: the model and the ManyChat HTTP boundary. The
+- Mock only at three seams: the model, the ManyChat HTTP boundary and the
+  tenant's sales system's (specs/059). The
   transcription model is a model; the media download is the ManyChat boundary.
   ffmpeg is run, never faked: its tests skip without it locally and fail under CI.
 - Database tests run against PGlite (real Postgres in WASM — no container needed).

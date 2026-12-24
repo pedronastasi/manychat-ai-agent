@@ -1,6 +1,6 @@
 {
   "name": "manychat-ai-agent",
-  "version": "0.41.1",
+  "version": "0.42.0",
   "description": "A provider-agnostic conversational AI agent gateway that bridges no-code chat platforms to any LLM.",
   "license": "MIT",
   "repository": {
@@ -60,6 +60,8 @@
     "eval:mock": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/run.ts",
     "eval:conversations": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file=.env src/cli.ts eval conversations",
     "eval:conversations:validate": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli.ts eval conversations --validate",
+    "eval:compare": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli.ts eval compare",
+    "metrics:report": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file=.env src/cli.ts metrics report",
     "insights:run": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file=.env src/insights.ts run",
     "insights:review": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file=.env src/insights.ts review",
     "insights:activate": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file=.env src/insights.ts activate",

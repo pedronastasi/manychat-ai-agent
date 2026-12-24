@@ -39,13 +39,36 @@ export const LearningSchema = z
   .object({
     /** What the analyst writes proposals in: the reviewer's language. */
     language: z.string().min(1),
-    /** The ManyChat tag a person sets on seeing a payment. Never shown to the model. */
-    convertedTag: z.string().min(1),
+    /**
+     * The ManyChat tag a person sets on seeing a payment. Never shown to the
+     * model. Left out when `PURCHASES_URL` names the tenant's sales system, and
+     * required without it: "paid" has one meaning (specs/059, ADR-0031).
+     */
+    convertedTag: z.string().min(1).optional(),
     /** Caps one analyst call. Required: any default would guess at the tenant's spend. */
     maxRunCostUsd: z.number().positive(),
   })
   .strict();
 export type Learning = z.infer<typeof LearningSchema>;
+
+const isTimeZone = (name: string): boolean => {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: name }).format(0) !== '';
+  } catch {
+    return false;
+  }
+};
+
+/** `rules.json`'s `metrics` block, which `agent metrics report` needs (specs/059). */
+export const MetricsSchema = z
+  .object({
+    /** The IANA zone weeks are cut in. No default: a wrong one moves contacts between weeks. */
+    timeZone: z.string().refine(isTimeZone, 'must be an IANA time zone, such as "Europe/London"'),
+    /** How long after becoming a prospect a contact's first purchase still counts as paid. */
+    paidWithinDays: z.number().int().positive().default(14),
+  })
+  .strict();
+export type Metrics = z.infer<typeof MetricsSchema>;
 
 /** The longest `burstWindowMs`: it leaves the model most of the race (specs/047). */
 export const BURST_WINDOW_MAX_MS = 4_000;
@@ -127,5 +150,7 @@ export const RulesSchema = z.object({
    * playbook is loaded, and the prompt is what it was before that spec.
    */
   learning: LearningSchema.optional(),
+  /** Reporting from first message to purchase (specs/059). Absent, only the report is off. */
+  metrics: MetricsSchema.optional(),
 });
 export type Rules = z.infer<typeof RulesSchema>;

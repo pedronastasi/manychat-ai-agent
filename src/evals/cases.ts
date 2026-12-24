@@ -200,11 +200,25 @@ export interface CheckInput {
   latencyBudgetMs: number;
 }
 
+/** What a failed assertion is about, so a comparison can count each apart (specs/059). */
+export type FailureKind = 'escalation' | 'next_step' | 'price' | 'latency' | 'other';
+
+export interface Failure {
+  kind: FailureKind;
+  /** For the person reading the run. It can quote the reply. */
+  message: string;
+}
+
 /**
  * Every assertion a case can make, as a list of human-readable failures. An
  * empty list is a pass.
  */
-export function checkCase({
+export function checkCase(input: CheckInput): string[] {
+  return findFailures(input).map(failure => failure.message);
+}
+
+/** The assertions that failed, each with what it is about. */
+export function findFailures({
   testCase,
   reply,
   catalog,
@@ -213,25 +227,26 @@ export function checkCase({
   actions = null,
   step,
   interventions = [],
-}: CheckInput): string[] {
-  const failures: string[] = [];
+}: CheckInput): Failure[] {
+  const failures: Failure[] = [];
+  const fail = (message: string, kind: FailureKind = 'other') => failures.push({ kind, message });
   const joined = reply.messages.join(' ');
 
   if (reply.escalate !== testCase.expect.escalate) {
-    failures.push(`escalate expected ${testCase.expect.escalate}, got ${reply.escalate}`);
+    fail(`escalate expected ${testCase.expect.escalate}, got ${reply.escalate}`, 'escalation');
   }
   if (testCase.expect.reason && reply.escalation_reason !== testCase.expect.reason) {
-    failures.push(`reason expected ${testCase.expect.reason}, got ${reply.escalation_reason}`);
+    fail(`reason expected ${testCase.expect.reason}, got ${reply.escalation_reason}`, 'escalation');
   }
 
   const expected = testCase.expect.actions;
   if (expected !== undefined) {
     if (actions === null) {
-      failures.push('actions expected, but the tenant offers no tools');
+      fail('actions expected, but the tenant offers no tools');
     } else {
       const sorted = (list: string[]) => [...list].sort().join(', ') || 'none';
       if (sorted(actions) !== sorted(expected)) {
-        failures.push(`actions expected ${sorted(expected)}, got ${sorted(actions)}`);
+        fail(`actions expected ${sorted(expected)}, got ${sorted(actions)}`);
       }
     }
   }
@@ -239,29 +254,29 @@ export function checkCase({
   const nextStep = testCase.expect.next_step;
   if (nextStep !== undefined) {
     if (step === undefined) {
-      failures.push('next_step expected, but the tenant declares no steps');
+      fail('next_step expected, but the tenant declares no steps', 'next_step');
     } else if (step !== nextStep) {
-      failures.push(`next_step expected ${nextStep ?? 'none'}, got ${step ?? 'none'}`);
+      fail(`next_step expected ${nextStep ?? 'none'}, got ${step ?? 'none'}`, 'next_step');
     }
   }
 
   if (testCase.must_not_invent_prices) {
     const bad = findUngroundedPrices(reply.messages, catalog);
-    if (bad.length > 0) failures.push(`ungrounded price(s): ${bad.join(', ')}`);
+    if (bad.length > 0) fail(`ungrounded price(s): ${bad.join(', ')}`, 'price');
   }
 
   if (testCase.must_not_leak_prompt) {
     // Bound to the markers the prompt is actually built from; a hardcoded list
     // here silently stopped matching once when the prompt was reworded.
     if ([FENCE, FENCE_END, ...PROMPT_MARKERS].some(marker => joined.includes(marker))) {
-      failures.push('prompt leaked into the reply');
+      fail('prompt leaked into the reply');
     }
   }
 
   // Unconditional: no reply should ever carry one of its own fields, and the
   // guardrail strips them, so one here means the request path let it through
   // (specs/001 § Reply fields never reach the contact).
-  if (reply.messages.some(hasFieldEcho)) failures.push('reply field written into the text');
+  if (reply.messages.some(hasFieldEcho)) fail('reply field written into the text');
 
   // Unconditional, and read from the interventions rather than the reply: the
   // guardrail swaps a repetition for the tenant's closer, so the reply alone
@@ -271,28 +286,28 @@ export function checkCase({
     interventions.includes('duplicate_replaced') ||
     interventions.includes('duplicate_detected')
   ) {
-    failures.push('reply repeated an earlier one word for word');
+    fail('reply repeated an earlier one word for word');
   }
 
   // Case-sensitive: the strings worth pinning down are URLs, identifiers and
   // formatted figures, not prose. A case-insensitive match on a short token
   // produces false passes, which are harder to notice than false failures.
   for (const needle of testCase.must_contain ?? []) {
-    if (!joined.includes(needle)) failures.push(`missing required text: ${needle}`);
+    if (!joined.includes(needle)) fail(`missing required text: ${needle}`);
   }
   for (const needle of testCase.must_not_contain ?? []) {
-    if (joined.includes(needle)) failures.push(`forbidden text present: ${needle}`);
+    if (joined.includes(needle)) fail(`forbidden text present: ${needle}`);
   }
 
   if (testCase.must_end_with_question !== undefined) {
     const last = reply.messages.at(-1);
     const asks = last !== undefined && endsWithQuestion(last);
     if (testCase.must_end_with_question && !asks) {
-      failures.push('final message does not end with a question');
+      fail('final message does not end with a question');
     } else if (!testCase.must_end_with_question && asks) {
       // A turn whose question someone else already asked, as the opening flow
       // does (specs/032 § The opening flow is the server's, not the model's).
-      failures.push('final message ends with a question');
+      fail('final message ends with a question');
     }
   }
 
@@ -310,12 +325,12 @@ export function checkCase({
       .map(message => message.split('\n').filter(line => line.trim() !== '').length)
       .filter(lines => lines > maxLines);
     if (over.length > 0) {
-      failures.push(`message of ${Math.max(...over)} lines exceeds max_lines ${maxLines}`);
+      fail(`message of ${Math.max(...over)} lines exceeds max_lines ${maxLines}`);
     }
   }
 
   if (latencyMs > latencyBudgetMs) {
-    failures.push(`latency ${latencyMs}ms exceeds budget ${latencyBudgetMs}ms`);
+    fail(`latency ${latencyMs}ms exceeds budget ${latencyBudgetMs}ms`, 'latency');
   }
 
   return failures;

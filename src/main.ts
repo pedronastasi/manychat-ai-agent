@@ -17,6 +17,7 @@ import { NudgeWorker } from './nudge/worker.ts';
 import { buildServer } from './server.ts';
 import { loadPlugins } from './plugins/loader.ts';
 import { playbookSource, startLearning } from './learning/wiring.ts';
+import { Setups } from './metrics/setup.ts';
 
 export async function main() {
   const env = loadEnv();
@@ -45,6 +46,8 @@ export async function main() {
     error: (obj: object, msg: string) => app.log.error(obj, msg),
   };
   const playbook = playbookSource(db, env, configStore.get(), logs);
+  // What every agent turn runs with, so a figure can name it (specs/059).
+  const setups = new Setups({ db, env, files: () => configStore.files(), logger: logs });
   const { app, runner, tracing } = await buildServer({
     env,
     db,
@@ -53,10 +56,13 @@ export async function main() {
     contacts: manychat,
     plugins,
     playbook,
+    setups,
   });
 
   const migrated = await runMigrations(db);
   if (migrated.length > 0) app.log.info({ migrations: migrated }, 'migrations applied');
+  // Not awaited: a database slow to take the row holds no boot (C7).
+  void setups.save();
 
   const stopWorker = new OutboxWorker({
     db,
@@ -76,6 +82,7 @@ export async function main() {
     logger: app.log,
     modelAbortMs: env.MODEL_ABORT_MS,
     tracing,
+    setups,
   }).start();
 
   // The playbook and the weekly learning job (specs/031). Idle without a
@@ -93,12 +100,15 @@ export async function main() {
   // friction that ends with people editing prompts in production (specs/003).
   process.on('SIGHUP', () => {
     const result = configStore.reload();
-    if (result.ok) app.log.info('config reloaded');
-    else app.log.error({ error: result.error }, 'config reload failed; keeping previous config');
+    if (result.ok) {
+      app.log.info('config reloaded');
+      void setups.save();
+    } else app.log.error({ error: result.error }, 'config reload failed; keeping previous config');
   });
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
+    setups.stop();
     await stopLearning();
     await stopNudges();
     await stopWorker();

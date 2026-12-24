@@ -1,7 +1,9 @@
 ---
-status: specified
+status: implemented
 constitution: [C1, C5, C6, C7, C8, C9]
 adr: [0011, 0020, 0031]
+implemented: 2026-12-24
+pr: 369
 ---
 
 # 059 — A Change Is Judged Offline First, Then Watched in Production
@@ -122,6 +124,10 @@ measure but invented price gets its word from the interval:
 - `better` or `worse`, when the 95% interval of the difference excludes zero;
 - `no difference shown`, otherwise, with the interval printed.
 
+A measure only one case counts towards is `no difference shown`, with no
+interval: resampling one case returns it every time, which would look like
+certainty. One that no case counts towards is `not measured`.
+
 `no difference shown` is not "the same". The interval says how large a
 difference could have been missed, and is printed with the counts whichever word
 is given.
@@ -158,6 +164,10 @@ exits 1, and nothing else changes:
   }
 }
 ```
+
+The block needs a `funnel` field in `tools.json`, as `learning` does: without
+one no contact is ever a prospect, and every line would read 0. `--weeks` takes
+at most **52**, a year, the longest period a sales system is asked about at once.
 
 `timeZone` has no default: weeks cut in the wrong zone move contacts between
 rows. `paidWithinDays` defaults to 14, the settle time `031` chose.
@@ -204,7 +214,8 @@ or not they had already bought. One without is counted under the setup of the
 first agent turn they got. The groups so add up to the total, and do not depend
 on knowing who bought. The group also
 prints how many of its contacts were later answered under another setup, since
-those say less about it.
+those say less about it. A contact who was sent no agent turn is counted under
+`no agent turn`.
 
 ### Small counts are printed as counts
 
@@ -264,6 +275,10 @@ number, when the channel's contact record has one, before anyone is counted.
 **Names are never sent and never matched**: two people share a name, and a
 wrong match is a sale that did not happen.
 
+Requests, and phone reads, are paced at under one a second. A contact the
+channel no longer has a record of has no phone number; any other failed read
+makes the lookup fail, since an unread number is not an absent one.
+
 More than 500 contacts are asked about in several requests. `totals` does not
 depend on the contacts, so it is read from the first. A report period with no
 `prospect` write still sends one request, with an empty `contacts`: people may
@@ -272,7 +287,12 @@ have bought without the agent, and `other purchases` and `unlinked` must say so.
 Two lines follow the funnel, so that no purchase disappears. `other purchases`
 is the period's total less the purchases made in the period that count a contact
 as `Paid`: those made before writing or after the window, a second one, and
-those by nobody the agent knows. `unlinked` is the part of the period's total the
+those by nobody the agent knows. A purchase answered for two contacts who share
+a phone number is one purchase here. So is
+one found by id for a contact and by phone for another, when the instant and the
+item are the same. Two contacts found by id, or by different numbers, are two
+purchases, even at the same instant. A buyer whose first message came before the
+period is in it too, since the report does not follow them. `unlinked` is the part of the period's total the
 tenant could not link to anyone. A contact who pays after the period ends, still
 inside their window, is `Paid` and is in neither line.
 

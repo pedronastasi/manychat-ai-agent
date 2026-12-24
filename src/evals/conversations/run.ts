@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Catalog, Tools } from '../../contracts/config.ts';
 import type { ChannelFixtures, Scenario, TranscriptStep } from '../../contracts/conversations.ts';
 import type { AgentRunner } from '../../agent/runner.ts';
@@ -274,16 +273,6 @@ export function outcomesOf(scenarios: readonly ScenarioResult[]): OutcomeOf {
   }
   return (scenario, repetition, key) =>
     outcomes.get(`${scenario}\0${repetition}\0${key}`) ?? 'ungraded';
-}
-
-/** The installed framework's version, from its own package.json. */
-export function frameworkVersion(): string {
-  const file = fileURLToPath(new URL('../../../package.json', import.meta.url));
-  try {
-    return (JSON.parse(readFileSync(file, 'utf8')) as { version?: string }).version ?? 'unknown';
-  } catch {
-    return 'unknown';
-  }
 }
 
 /** Identifies the tenant config a run was made against, file by file. */

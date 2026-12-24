@@ -855,7 +855,9 @@ the weekly routine are in `docs/guides/learning-from-outcomes.md`; the design is
 ```
 
 - **`convertedTag`**: the ManyChat tag your team sets on a contact once they
-  have paid. It is how the job knows who converted.
+  have paid. It is how the job knows who converted. Leave it out when
+  `PURCHASES_URL` in `.env` names your sales system, which is asked instead:
+  setting both fails at load, and so does setting neither.
 - **`language`**: what the proposals are written in: yours.
 - **`maxRunCostUsd`**: the most one weekly analyst call may cost. Required.
   It is never charged to the daily `budget`.
@@ -873,6 +875,44 @@ pnpm insights:report                      # conversion rate by version
 The first activation is compared against the prompt with no playbook, so run
 `pnpm eval` once without `PLAYBOOK_VERSION` as well. A running server picks up
 an activation within a minute; a `learning` block added later needs a restart.
+
+## Metrics from first message to purchase (optional)
+
+With a `metrics` block in `rules.json`, `agent metrics report` prints, for each
+week, how many contacts wrote, became prospects, were given the price, were sent
+the link and paid:
+
+```json
+"metrics": {
+  "timeZone": "Europe/London",
+  "paidWithinDays": 14
+}
+```
+
+- **`timeZone`**: the zone your weeks are cut in, as an IANA name. Required.
+- **`paidWithinDays`**: how long after becoming a prospect a first purchase
+  still counts as paid. Default 14.
+
+It needs a field marked `funnel` in `tools.json`. Who paid comes from your sales
+system when `.env` sets `PURCHASES_URL` and `PURCHASES_TOKEN`, or from
+`learning.convertedTag`. With neither, `Paid` reads `not measured`.
+
+```bash
+pnpm metrics:report                       # the last 8 full weeks
+pnpm metrics:report --weeks 4 --compare   # beside the 4 weeks before
+pnpm metrics:report --by setup            # by agent version, model and config
+```
+
+Whether a change is better is decided before it ships, on the same eval cases:
+
+```bash
+pnpm eval --record before.json            # three runs with the current setup
+pnpm eval --record after.json             # three with the changed one
+pnpm eval:compare before.json after.json  # better, worse or no difference shown
+```
+
+What the sales system must answer, and what each line counts, is in
+`specs/059-a-change-is-judged-offline-then-watched.md`.
 
 ## `plugins.json`: tools of your own (optional)
 

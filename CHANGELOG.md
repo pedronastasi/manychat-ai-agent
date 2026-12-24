@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.42.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.41.1...v0.42.0) (2026-12-24)
+
+
+### Features
+
+* compare setups offline and report from first message to purchase (spec 059) ([8129d91](https://github.com/pedronastasi/manychat-ai-agent/commit/8129d91579f9d4bbf8b88d39d45b584ebdaa3a8f))
+* compare setups offline and report from first message to purchase (spec 059) ([2480810](https://github.com/pedronastasi/manychat-ai-agent/commit/2480810e6261ad759bec404daa60657050bf9f22))
+
+
+### Bug Fixes
+
+* count two buyers at the same instant as two purchases (spec 059) ([536b279](https://github.com/pedronastasi/manychat-ai-agent/commit/536b279126b71b108c1576ea1e72d34a8db3890e))
+
+
+### Specs and Docs
+
+* record PR 369 in spec 059 ([49f9605](https://github.com/pedronastasi/manychat-ai-agent/commit/49f9605b7a018267b880e9225e387ef376307121))
+
 ## [0.41.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.41.0...v0.41.1) (2026-12-24)
 
 

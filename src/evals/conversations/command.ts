@@ -1,3 +1,4 @@
+import { agentVersion } from '../../metrics/setup.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadEnv, loadTenantConfig } from '../../config/loader.ts';
@@ -13,7 +14,6 @@ import {
   configHash,
   evaluatedOf,
   exitCode,
-  frameworkVersion,
   identityOf,
   runSuite,
   REPETITIONS,
@@ -52,7 +52,7 @@ function evaluatedNow(opts: {
   const { env, configDir, tenant, suite } = opts;
   const sourceTenant = { ...tenant, configDir };
   return {
-    frameworkVersion: frameworkVersion(),
+    frameworkVersion: agentVersion(),
     hashes: {
       config: configHash(configDir),
       framework: sha256(

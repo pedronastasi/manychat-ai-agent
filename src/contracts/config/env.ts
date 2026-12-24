@@ -111,6 +111,21 @@ export const EnvSchema = z
       z.string().regex(MODEL_SPEC, 'Expected "provider:model"').optional(),
     ),
 
+    /**
+     * The tenant's sales system, asked which contacts bought and when
+     * (specs/059, ADR-0031). Contact ids and phone numbers travel in the body,
+     * so HTTPS only. Set with PURCHASES_TOKEN or not at all.
+     */
+    PURCHASES_URL: z.preprocess(
+      emptyAsUnset,
+      z.url().startsWith('https://', 'PURCHASES_URL must be https://').optional(),
+    ),
+    /** Sent to PURCHASES_URL as a bearer credential. */
+    PURCHASES_TOKEN: z.preprocess(
+      emptyAsUnset,
+      z.string().min(32, 'PURCHASES_TOKEN must be at least 32 characters').optional(),
+    ),
+
     /** The channel of a request that names none (specs/048). */
     CHANNEL: z.string().default('whatsapp'),
     /**
@@ -256,6 +271,20 @@ export const EnvSchema = z
         path: ['LANGCHAIN_CALLBACKS_BACKGROUND'],
       });
     }
+  })
+  // One without the other could only fail later, on the first report or
+  // learning run (specs/059).
+  .superRefine((env, context) => {
+    if ((env.PURCHASES_URL === undefined) === (env.PURCHASES_TOKEN === undefined)) return;
+    const [set, missing] =
+      env.PURCHASES_URL === undefined
+        ? (['PURCHASES_TOKEN', 'PURCHASES_URL'] as const)
+        : (['PURCHASES_URL', 'PURCHASES_TOKEN'] as const);
+    context.addIssue({
+      code: 'custom',
+      message: `${set} needs ${missing} (specs/059)`,
+      path: [missing],
+    });
   })
   // Losing the race must not cancel the model call - it continues and delivers
   // through the outbox (ADR-0001). If the abort fired first it would kill every
