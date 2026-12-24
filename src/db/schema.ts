@@ -15,6 +15,8 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { ActionRecord, ReadRecord } from '../contracts/agent.ts';
+import type { ConfigFileHashes } from '../config/files.ts';
+import type { SetupModel } from '../metrics/setup.ts';
 
 /**
  * All tables are tenant-scoped from the first migration. Retrofitting a tenant
@@ -119,10 +121,36 @@ export const turns = pgTable(
      * (specs/055). Null when it proposed none. An id only, never its text.
      */
     step: text('step'),
+    /**
+     * The `setups` row in force when the turn started, on every agent turn
+     * (specs/059). Not a foreign key: the row is written off the inbound path,
+     * and a write that fails stops no turn (C7). Null before that spec.
+     */
+    setupId: text('setup_id'),
+    /** Why an escalated turn was handed off, from the closed set of specs/001. Null on every other. */
+    escalationReason: text('escalation_reason'),
 
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   table => [index('turns_conversation_created_idx').on(table.conversationId, table.createdAt)],
+);
+
+/**
+ * What a turn ran with: the agent's version, the model and the tenant's files
+ * (specs/059). Hashes only, never prompt text, a price or a credential (C1).
+ */
+export const setups = pgTable(
+  'setups',
+  {
+    tenantId: text('tenant_id').notNull(),
+    /** A hash of every other field but the date. */
+    id: text('id').notNull(),
+    agentVersion: text('agent_version').notNull(),
+    model: jsonb('model').$type<SetupModel>().notNull(),
+    files: jsonb('files').$type<ConfigFileHashes>().notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [primaryKey({ columns: [table.tenantId, table.id] })],
 );
 
 /**

@@ -51,6 +51,16 @@ export interface ContactReader {
 }
 
 /**
+ * Reads the contact's phone number, for the one caller that may pass it on: the
+ * purchase lookup, which asks the tenant's own sales system about a contact it
+ * did not know by id (specs/059, ADR-0031). Never for a turn or a log (C5).
+ */
+export interface PhoneReader {
+  /** Null when the contact's record has none, or ManyChat no longer has the record. */
+  readPhone(subscriberId: string, signal: AbortSignal): Promise<string | null>;
+}
+
+/**
  * ManyChat delivery client — the deferred path (ADR-0001).
  *
  * Delivery is two calls, not one: the reply text is written to a per-subscriber
@@ -120,7 +130,7 @@ export interface ManyChatClientOptions {
  * the ManyChatClient port). Build one per process and share it: the rate limit
  * belongs to the SDK instance, so two of them send at twice the rate.
  */
-export class ManyChatHttpClient implements ManyChatClient, ContactReader {
+export class ManyChatHttpClient implements ManyChatClient, ContactReader, PhoneReader {
   private readonly api: ManyChat;
   private readonly replyField: string;
   private readonly replyFlowNs: string;
@@ -226,7 +236,7 @@ export class ManyChatHttpClient implements ManyChatClient, ContactReader {
   /**
    * `getInfo` for the turn's own contact, through the same rate limiter as
    * every other call. Parsed down to tags and fields before it is returned
-   * (C3), so nothing past this file holds the contact's name or number.
+   * (C3), so no turn holds the contact's name or number.
    */
   async readContact(subscriberId: string, signal: AbortSignal): Promise<ContactRecord> {
     const subscriber = await this.api.subscriber.getInfo(
@@ -234,6 +244,26 @@ export class ManyChatHttpClient implements ManyChatClient, ContactReader {
       { signal },
     );
     return ContactRecord.parse(subscriber);
+  }
+
+  /**
+   * The number the contact writes from, or else the one ManyChat was given. A
+   * contact deleted there has no record to read a number from; any other
+   * failure is thrown, since an unread number is not an absent one (specs/059).
+   */
+  async readPhone(subscriberId: string, signal: AbortSignal): Promise<string | null> {
+    try {
+      const { whatsapp_phone: whatsapp, phone } = await this.api.subscriber.getInfo(
+        { subscriber_id: subscriberId },
+        { signal },
+      );
+      return whatsapp?.trim() || phone?.trim() || null;
+    } catch (error) {
+      if (error instanceof ManyChatApiError && (error.status === 400 || error.status === 404)) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   /**
@@ -291,7 +321,7 @@ export class ManyChatHttpClient implements ManyChatClient, ContactReader {
 export function manychatClientFor(
   env: Env,
   fetchImpl?: typeof fetch,
-): ManyChatClient & ContactReader {
+): ManyChatClient & ContactReader & PhoneReader {
   if (!env.MANYCHAT_API_TOKEN) {
     return {
       sendText: () =>
@@ -301,6 +331,8 @@ export function manychatClientFor(
       performAction: () =>
         Promise.reject(new Error('MANYCHAT_API_TOKEN is not set; cannot perform actions')),
       readContact: () =>
+        Promise.reject(new Error('MANYCHAT_API_TOKEN is not set; cannot read contacts')),
+      readPhone: () =>
         Promise.reject(new Error('MANYCHAT_API_TOKEN is not set; cannot read contacts')),
     };
   }

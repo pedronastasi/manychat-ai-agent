@@ -146,11 +146,16 @@ says so at `warn`. Run `insights run --force` to make up for it.
    }
    ```
 
-   | Setting         | What it is                                                                                        |
-   | --------------- | ------------------------------------------------------------------------------------------------- |
-   | `convertedTag`  | The ManyChat tag that marks a paying contact. The model never sees it.                            |
-   | `language`      | The language proposals are written in: yours, as the reviewer.                                    |
-   | `maxRunCostUsd` | The most one weekly analyst call may cost, in US dollars. Required: there is no sensible default. |
+   | Setting         | What it is                                                                                                       |
+   | --------------- | ---------------------------------------------------------------------------------------------------------------- |
+   | `convertedTag`  | The ManyChat tag that marks a paying contact. The model never sees it. Leave it out when `PURCHASES_URL` is set. |
+   | `language`      | The language proposals are written in: yours, as the reviewer.                                                   |
+   | `maxRunCostUsd` | The most one weekly analyst call may cost, in US dollars. Required: there is no sensible default.                |
+
+   A deployment whose sales system can say who bought sets `PURCHASES_URL` and
+   `PURCHASES_TOKEN` in `.env` in place of the tag. The job then asks it, and a
+   run it cannot read ends `failed`
+   ([spec 059](../../specs/059-a-change-is-judged-offline-then-watched.md)).
 
 2. **Name the analyst in `.env`**, beside the API key of its provider:
 

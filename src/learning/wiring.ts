@@ -1,7 +1,8 @@
 import type { Env } from '../contracts/config.ts';
 import type { Database } from '../db/client.ts';
 import type { TenantConfig } from '../config/loader.ts';
-import type { ContactReader } from '../channels/manychat/client.ts';
+import { purchaseLookupFor } from '../metrics/purchases.ts';
+import type { ContactRecords } from '../metrics/purchases.ts';
 import { resolveChatModelOnUse } from '../agent/registry.ts';
 import { Analyst, ANALYST_SETTINGS } from './analyst.ts';
 import { LearningJob } from './job.ts';
@@ -34,7 +35,7 @@ export async function startLearning(opts: {
   db: Database;
   env: Env;
   config: () => TenantConfig;
-  contacts: ContactReader;
+  contacts: ContactRecords;
   logger: LearningLogger;
   playbook: PlaybookSource | undefined;
 }): Promise<() => Promise<void>> {
@@ -52,6 +53,7 @@ export async function startLearning(opts: {
     tenantId: env.TENANT_ID,
     config: opts.config,
     contacts: opts.contacts,
+    purchases: purchaseLookupFor(env, opts.contacts),
     analyst,
     logger: opts.logger,
   }).start();

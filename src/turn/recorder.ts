@@ -1,6 +1,12 @@
 import type { AgentResult } from '../agent/runner.ts';
 import type { ActionStage } from '../agent/tools.ts';
-import type { ActionRecord, AgentReply, StagedAction, TurnOutcome } from '../contracts/agent.ts';
+import type {
+  ActionRecord,
+  AgentReply,
+  EscalationReason,
+  StagedAction,
+  TurnOutcome,
+} from '../contracts/agent.ts';
 import type { BudgetGuard } from '../conversation/budget.ts';
 import type { ConversationStore, TurnUsage } from '../conversation/store.ts';
 import type { NudgeStore } from '../nudge/store.ts';
@@ -27,6 +33,8 @@ export interface RecordedTurn {
   pluginReads?: PluginReads | undefined;
   /** The turn's trace, told how the turn ended once it is recorded (specs/052). */
   trace?: TurnTrace | undefined;
+  /** The setup in force when the turn started (specs/059). */
+  setupId?: string | undefined;
 }
 
 /**
@@ -66,7 +74,11 @@ export class TurnRecorder {
       this.turn.conversationId,
       reply.messages.join('\n'),
       outcome,
-      { bound: this.turn.bound },
+      {
+        bound: this.turn.bound,
+        setupId: this.turn.setupId,
+        escalationReason: reply.escalation_reason,
+      },
     );
     if (reply.escalate) await this.escalated();
   }
@@ -88,13 +100,20 @@ export class TurnRecorder {
 
   /**
    * Records a model call that failed, with what it had staged, as `error`.
-   * `message` is what the contact was actually given.
+   * `message` is what the contact was actually given, and `escalationReason`
+   * why it handed them off, absent when it was a holding line.
    */
-  async failed(message: string, actions: ActionRecord[] | undefined): Promise<void> {
+  async failed(
+    message: string,
+    actions: ActionRecord[] | undefined,
+    escalationReason: EscalationReason | null = null,
+  ): Promise<void> {
     await this.deps.store.recordAgentReply(this.turn.conversationId, message, 'error', {
       bound: this.turn.bound,
       actions,
       reads: this.reads(),
+      setupId: this.turn.setupId,
+      escalationReason,
     });
     this.turn.trace?.outcome('error');
   }
@@ -138,6 +157,8 @@ export class TurnRecorder {
         actions: this.actionsOf(result, outcome),
         reads: this.reads(),
         step: proposedStep(result, outcome),
+        setupId: this.turn.setupId,
+        escalationReason: result.reply.escalation_reason,
       },
     );
     // One per turn whose model ran, in the background (specs/052 § How the
@@ -168,6 +189,8 @@ export class TurnRecorder {
         usage: usageOf(result),
         actions: result.toolsOffered ? stage.records('discarded') : null,
         reads: this.reads(),
+        // No reason: the model escalated to decline, and handed nobody off.
+        setupId: this.turn.setupId,
       },
     );
     this.turn.trace?.outcome('nudge_skipped');

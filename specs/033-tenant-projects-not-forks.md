@@ -81,6 +81,7 @@ It drops `private: true` and declares its surface explicitly.
 | `agent worker`             | `pnpm worker`             | Runs the outbox and nudge workers                                                                                                                                                                                                         |
 | `agent eval`               | `pnpm eval`               | Runs the suite at `EVAL_DIR` against `CONFIG_DIR`                                                                                                                                                                                         |
 | `agent eval conversations` | `pnpm eval:conversations` | Runs `EVAL_DIR`'s scripted conversations twice, has `EVAL_JUDGE_MODEL` grade their criteria, and reports branch coverage; `--validate` only checks them, and `--gate <report>` applies the suite's reviews to a run and decides, as `043` |
+| `agent eval compare`       | -                         | Compares two results files `agent eval --record` wrote, as `059`; it reads no `config/`                                                                                                                                                   |
 | `agent simulate "msg"`     | `pnpm simulate`           | Sends a Dynamic Block request to a running server                                                                                                                                                                                         |
 | `agent config check`       | A tenant test, today      | Parses `config/` with the schemas and the startup checks, then exits                                                                                                                                                                      |
 | `agent upgrade`            | A manual edit             | Rewrites `config/` to the installed version's shape                                                                                                                                                                                       |
@@ -89,6 +90,7 @@ It drops `private: true` and declares its surface explicitly.
 | `agent insights review`    | `pnpm insights:review`    | As `031`                                                                                                                                                                                                                                  |
 | `agent insights activate`  | `pnpm insights:activate`  | As `031`                                                                                                                                                                                                                                  |
 | `agent insights report`    | `pnpm insights:report`    | As `031`                                                                                                                                                                                                                                  |
+| `agent metrics report`     | -                         | Follows contacts from first message to purchase, as `059`                                                                                                                                                                                 |
 | `agent plugin new`         | Four hand edits           | Starts a plugin from the agent's own example, as `041`                                                                                                                                                                                    |
 
 `agent config check` runs the same validation `agent serve` runs at startup and
@@ -281,7 +283,8 @@ made here first and the contract table above records it.
   example config and asserts the result passes `agent config check`, and that a
   second run changes nothing.
 - A test asserts each CLI command in the table exists and exits non-zero on an
-  invalid `config/`, except `agent plugin new`, which reads only `plugins.json`
+  invalid `config/`, except `agent eval compare`, which reads none
+  of it (`059`), and `agent plugin new`, which reads only `plugins.json`
   and prints the config check as its next step (`041`).
 - A test asserts `release.yml` is the only workflow this repository ships with
   `packages: write`, extending `010`'s `contents: write` check. The test names

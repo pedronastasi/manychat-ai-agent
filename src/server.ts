@@ -36,6 +36,7 @@ import { scrubbingStream, redactText } from './observability/redact.ts';
 import { loggerOptions } from './observability/logger.ts';
 import { Tracing } from './observability/tracing.ts';
 import type { PlaybookSource } from './learning/playbook.ts';
+import type { Setups } from './metrics/setup.ts';
 import { Plugins } from './plugins/plugins.ts';
 import type { Transcriber } from './media/port.ts';
 
@@ -92,6 +93,8 @@ export interface BuildOptions {
   plugins?: Plugins;
   /** The active playbook version (specs/031). None without a `learning` block. */
   playbook?: PlaybookSource | undefined;
+  /** The setup every agent turn records (specs/059). Absent, turns record none. */
+  setups?: Pick<Setups, 'current'> | undefined;
 }
 
 /**
@@ -352,6 +355,7 @@ export async function buildServer(opts: BuildOptions) {
       lanes,
       defaultChannel: env.CHANNEL,
       tracing,
+      setupId: opts.setups?.current().id,
       ...deps,
     });
     const turn = await handler.handle(inbound);

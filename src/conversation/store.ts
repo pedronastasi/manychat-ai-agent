@@ -1,7 +1,13 @@
 import { and, eq, gte, isNotNull, isNull, max, notInArray, or, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { conversations, turns } from '../db/schema.ts';
-import type { ActionRecord, MediaKind, ReadRecord, TurnOutcome } from '../contracts/agent.ts';
+import type {
+  ActionRecord,
+  EscalationReason,
+  MediaKind,
+  ReadRecord,
+  TurnOutcome,
+} from '../contracts/agent.ts';
 import type { TokenState } from './tokens.ts';
 
 export interface ConversationRecord {
@@ -138,6 +144,10 @@ export class ConversationStore {
       reads?: ReadRecord[] | null | undefined;
       /** The step of the sale the reply proposed, if any (specs/055). */
       step?: string | null | undefined;
+      /** The setup in force when the turn started (specs/059). */
+      setupId?: string | undefined;
+      /** Why the turn was handed to a person, null when it was not (specs/059). */
+      escalationReason?: EscalationReason | null | undefined;
     },
   ): Promise<string> {
     const usage = turn.usage ?? {};
@@ -159,6 +169,8 @@ export class ConversationStore {
         actions: turn.actions ?? null,
         reads: turn.reads ?? null,
         step: turn.step ?? null,
+        setupId: turn.setupId ?? null,
+        escalationReason: turn.escalationReason ?? null,
       })
       .returning({ id: turns.id });
     if (!row) throw new Error('recordAgentReply: insert returned no row');

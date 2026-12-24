@@ -221,6 +221,7 @@ describe('CLI commands exist and reject invalid config (specs/033 V4)', () => {
       'worker',
       'eval',
       'eval conversations',
+      'eval compare',
       'simulate',
       'config check',
       'upgrade',
@@ -229,6 +230,7 @@ describe('CLI commands exist and reject invalid config (specs/033 V4)', () => {
       'insights review',
       'insights activate',
       'insights report',
+      'metrics report',
       'plugin new',
     ]);
     expect(Object.keys(COMMANDS)).toEqual(specCommands);
@@ -242,7 +244,8 @@ describe('CLI commands exist and reject invalid config (specs/033 V4)', () => {
 
   // `plugin new` reads no config/ but plugins.json, so a broken prompt does
   // not stop it; it prints the config check as its next step (specs/041).
-  it.each(specCommands.filter(command => command !== 'plugin new'))(
+  // `eval compare` reads two results files and no config/ (specs/059).
+  it.each(specCommands.filter(command => !['plugin new', 'eval compare'].includes(command)))(
     'agent %s exits non-zero on an invalid config/',
     async command => {
       expect(await run(['node', 'agent', ...command.split(' ')])).toBe(1);

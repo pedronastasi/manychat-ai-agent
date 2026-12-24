@@ -195,6 +195,16 @@ ConfigStore: {
 }
 
 type ConfigStore = {
+  files: {
+    () => {
+      catalog.json: null | string
+      plugins.json: null | string
+      prompt-overrides.json: null | string
+      prompt.md: null | string
+      rules.json: null | string
+      tools.json: null | string
+    }
+  }
   get: {
     () => TenantConfig
   }
@@ -250,6 +260,8 @@ type Env = {
   OPENAI_API_KEY?: string | undefined
   PORT: number
   PUBLIC_BASE_URL: string
+  PURCHASES_TOKEN?: string | undefined
+  PURCHASES_URL?: string | undefined
   RACE_DEADLINE_MS: number
   TENANT_ID: string
   TRACE_TURNS: "langsmith" | "off"
@@ -329,6 +341,7 @@ type ReservedNames = {
   channelReplyFlows?: Readonly<Record<string, string>> | undefined
   replyField?: string | undefined
   replyFlowNs?: string | undefined
+  salesSystem?: false | true | undefined
   tokenField?: string | undefined
 }
 
@@ -344,12 +357,16 @@ type Rules = {
   historyDays: number
   idleResetHours: number
   learning?: undefined | {
-    convertedTag: string
+    convertedTag?: string | undefined
     language: string
     maxRunCostUsd: number
   }
   maxTurnsPerConversation: number
   messages: Messages
+  metrics?: undefined | {
+    paidWithinDays: number
+    timeZone: string
+  }
   openingTrigger?: undefined | {
     keywords: string[]
     message: string

@@ -1,11 +1,11 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { conversations, turns } from '../db/schema.ts';
-import type { ContactReader } from '../channels/manychat/client.ts';
 import type { TenantConfig } from '../config/loader.ts';
 import { funnelField } from '../agent/tools.ts';
 import { NO_TOOLS } from '../contracts/config.ts';
-import { findCohort, labelCohort, offeredOn } from './cohort.ts';
+import { findCohort, labelPaid, offeredOn } from './cohort.ts';
+import type { PaidSource } from './cohort.ts';
 import { activationGate } from './gate.ts';
 import { LearningStore, ReviewError } from './store.ts';
 import type { PlaybookVersion } from './store.ts';
@@ -150,13 +150,13 @@ export interface VersionRate {
  * `insights:report` (specs/031 § Every turn records the playbook version it
  * ran with): per version, the conversion rate of contacts whose first `offered`
  * write was performed on a turn that ran with it, read with the cohort's
- * settle period and tag read.
+ * settle period and source of who paid.
  */
 export async function report(
   db: Database,
   tenantId: string,
   config: TenantConfig,
-  contacts: ContactReader,
+  source: Pick<PaidSource, 'contacts' | 'purchases'>,
   now = new Date(),
   pace?: (ms: number) => Promise<void>,
 ): Promise<VersionRate[]> {
@@ -164,7 +164,13 @@ export async function report(
   const learning = config.rules.learning;
   if (!funnel || !learning) return [];
   const cohort = await findCohort(db, tenantId, funnel.id, now);
-  const { labelled } = await labelCohort(cohort, contacts, learning.convertedTag, pace);
+  const { labelled } = await labelPaid(
+    db,
+    cohort,
+    { ...source, convertedTag: learning.convertedTag },
+    now,
+    pace,
+  );
   if (labelled.length === 0) return [];
 
   const rows = await db
@@ -204,7 +210,7 @@ export const REPORT_HEADER = [
   'Conversion rate by the playbook version a contact was first offered under.',
   'Before and after, not controlled: a version is credited with whatever else changed',
   'in the same weeks (an advert, a season, a price). Read beside the link-sent and',
-  'conversion rates of specs/023, never combined with them.',
+  'paid rates `agent metrics report` prints (specs/059), never combined with them.',
 ].join('\n');
 
 export function formatReport(rates: readonly VersionRate[]): string[] {

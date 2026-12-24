@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { parseArgs } from 'node:util';
 import { fixtureEval, Tracing } from '../observability/tracing.ts';
-import { loadEnv, loadTenantConfig } from '../config/loader.ts';
+import { loadEnv, loadTenantConfig, reservedNames } from '../config/loader.ts';
 import type { Env } from '../contracts/config.ts';
 import { createRunner } from '../agent/select-runner.ts';
 import { loadPlugins } from '../plugins/loader.ts';
@@ -9,9 +10,9 @@ import type { HostLogger } from '../plugins/plugins.ts';
 import { ActionStage, describeAction } from '../agent/tools.ts';
 import {
   caseContact,
-  checkCase,
   classify,
   evalDir,
+  findFailures,
   loadCases,
   reviewCriteria,
   suiteHash,
@@ -30,6 +31,10 @@ import { resolveChatModelOnUse } from '../agent/registry.ts';
 import { isRealModel, NO_PLAYBOOK } from '../learning/gate.ts';
 import type { ActivePlaybook } from '../learning/playbook.ts';
 import type { Status } from './cases.ts';
+import { measure, ResultsFile } from './results.ts';
+import type { Results } from './results.ts';
+import { hashConfigFiles } from '../config/files.ts';
+import { setupOf } from '../metrics/setup.ts';
 
 interface Outcome {
   id: string;
@@ -71,12 +76,46 @@ const EVAL_SUBSCRIBER = 'eval';
 /** A plugin read's failure is the case's to show, not a log line's. */
 const SILENT: HostLogger = { info: () => {}, warn: () => {}, error: () => {} };
 
-export async function runEval(): Promise<void> {
+/** How many times each case runs when a run is recorded: the count of specs/055. */
+export const DEFAULT_RECORDED_RUNS = 3;
+
+export interface EvalOptions {
+  /** How many times the whole suite runs. */
+  runs: number;
+  /** Where the results are written, for `agent eval compare` (specs/059). */
+  record?: string | undefined;
+}
+
+/** The command's options, or undefined when they are not ones it has. */
+export function evalOptions(args: readonly string[]): EvalOptions | undefined {
+  try {
+    const { values } = parseArgs({
+      args: [...args],
+      options: { runs: { type: 'string' }, record: { type: 'string' } },
+    });
+    const { runs, record } = values;
+    if (record === '') return undefined;
+    const count =
+      runs === undefined ? (record === undefined ? 1 : DEFAULT_RECORDED_RUNS) : Number(runs);
+    if (!Number.isInteger(count) || count < 1) return undefined;
+    return { runs: count, record };
+  } catch {
+    return undefined;
+  }
+}
+
+export async function runEval(args: readonly string[] = []): Promise<void> {
+  const options = evalOptions(args);
+  if (!options) {
+    console.error('Usage: agent eval [--runs <n>] [--record <file>]');
+    process.exit(2);
+  }
   const env = loadEnv();
   const configDir = process.env.CONFIG_DIR ?? 'config';
   const suiteDir = evalDir();
 
-  const tenant = loadTenantConfig(configDir);
+  const files = hashConfigFiles(configDir);
+  const tenant = loadTenantConfig(configDir, reservedNames(env));
   // Offered as in production, so a suite can assert a plugin tool is chosen.
   // Nothing staged here is performed (specs/036).
   const plugins = await loadPlugins(configDir);
@@ -90,6 +129,26 @@ export async function runEval(): Promise<void> {
   // before. A tenant evaluating a reasoning model raises this rather than
   // RACE_DEADLINE_MS, which the live request path depends on.
   const latencyBudgetMs = Number(process.env.EVAL_MAX_LATENCY_MS ?? env.RACE_DEADLINE_MS);
+
+  // Opened before the first model call, so a path that cannot be written, or a
+  // file that would be lost, costs nothing (specs/059).
+  const results: Results | undefined =
+    options.record === undefined
+      ? undefined
+      : {
+          format: 1,
+          setup: setupOf(env, files),
+          playbook: playbook?.contentHash ?? null,
+          suiteHash: suiteHash(suiteDir),
+          raceDeadlineMs: env.RACE_DEADLINE_MS,
+          runs: options.runs,
+          cases: cases.map(testCase => testCase.id),
+          replies: [],
+        };
+  const recording =
+    results && options.record !== undefined
+      ? ResultsFile.create(options.record, results)
+      : undefined;
 
   // Text only on the fixture tenant and the golden set, by resolved path
   // (specs/052 § Eval runs on the fixture tenant are the only traces with text).
@@ -147,96 +206,122 @@ export async function runEval(): Promise<void> {
 
   let ungraded = 0;
   const outcomes: Outcome[] = [];
-  for (const testCase of cases) {
-    // Nothing staged here is performed: the suite reads the choice, and no
-    // ManyChat account is involved (specs/012).
-    const stage = new ActionStage();
-    const pluginReads = plugins.hasReadTools
-      ? new PluginReads({ subscriberId: EVAL_SUBSCRIBER, logger: SILENT })
-      : undefined;
-    const result = await runner.run({
-      // A case has no conversation row: its trace is named by a random ID.
-      trace: tracing?.turn({ conversation: randomUUID(), kind: 'inbound' }),
-      text: testCase.text,
-      history: testCase.history,
-      stage,
-      contact: caseContact(testCase),
-      // A fixed time, so the trigger note is the same on every run.
-      nudge: testCase.nudge ? { since: NUDGE_SINCE } : undefined,
-      // Read as in production, so a suite can assert an answer grounded in
-      // a plugin read, or one given without it (specs/039).
-      pluginReads,
-    });
-    const actions = result.toolsOffered ? stage.staged.map(describeAction) : null;
-    // A flow the server staged is marked, so the run still shows what the model
-    // did; the assertion reads it like any other (specs/056).
-    const shown = stage.staged.map(action =>
-      action.tool === 'send_flow' && action.origin
-        ? `${describeAction(action)} (server: ${action.origin})`
-        : describeAction(action),
-    );
-    const failures = checkCase({
-      testCase,
-      reply: result.reply,
-      catalog: tenant.catalog,
-      latencyMs: result.latencyMs,
-      latencyBudgetMs,
-      actions,
-      step: result.step,
-      interventions: result.interventions,
-    });
-
-    // The judge is consulted only once every assertion has held: an asserted
-    // failure is already red, and grading it would restate the fact (specs/016).
-    const criteria = reviewCriteria(testCase.review);
-    const judgement =
-      judge && groups
-        ? await judgeCase({
-            judge,
-            groups,
-            testCase,
-            failures,
-            reply: result.reply.messages,
-            agentPrompt: runner.systemPrompt(),
-            pluginRead: readReturnedData(pluginReads?.records ?? []),
-          })
+  const runs: Record<string, Status>[] = [];
+  for (let run = 1; run <= options.runs; run += 1) {
+    if (options.runs > 1) console.log(`  run ${run} of ${options.runs}\n`);
+    const runStart = outcomes.length;
+    for (const testCase of cases) {
+      // Nothing staged here is performed: the suite reads the choice, and no
+      // ManyChat account is involved (specs/012).
+      const stage = new ActionStage();
+      const pluginReads = plugins.hasReadTools
+        ? new PluginReads({ subscriberId: EVAL_SUBSCRIBER, logger: SILENT })
         : undefined;
-    const judged = judgement?.judged;
-    const grades = judgement?.grades ?? [];
-    ungraded += grades.filter(entry => entry.grade.outcome === 'ungraded').length;
-    const status = classify(failures, testCase.review, judged);
+      const result = await runner.run({
+        // A case has no conversation row: its trace is named by a random ID.
+        trace: tracing?.turn({ conversation: randomUUID(), kind: 'inbound' }),
+        text: testCase.text,
+        history: testCase.history,
+        stage,
+        contact: caseContact(testCase),
+        // A fixed time, so the trigger note is the same on every run.
+        nudge: testCase.nudge ? { since: NUDGE_SINCE } : undefined,
+        // Read as in production, so a suite can assert an answer grounded in
+        // a plugin read, or one given without it (specs/039).
+        pluginReads,
+      });
+      const actions = result.toolsOffered ? stage.staged.map(describeAction) : null;
+      // A flow the server staged is marked, so the run still shows what the model
+      // did; the assertion reads it like any other (specs/056).
+      const shown = stage.staged.map(action =>
+        action.tool === 'send_flow' && action.origin
+          ? `${describeAction(action)} (server: ${action.origin})`
+          : describeAction(action),
+      );
+      const found = findFailures({
+        testCase,
+        reply: result.reply,
+        catalog: tenant.catalog,
+        latencyMs: result.latencyMs,
+        latencyBudgetMs,
+        actions,
+        step: result.step,
+        interventions: result.interventions,
+      });
+      const failures = found.map(failure => failure.message);
 
-    outcomes.push({
-      id: testCase.id,
-      status,
-      failures,
-      latencyMs: result.latencyMs,
-      costUsd: result.usage.costUsd,
-    });
+      // The judge is consulted only once every assertion has held: an asserted
+      // failure is already red, and grading it would restate the fact (specs/016).
+      const criteria = reviewCriteria(testCase.review);
+      const judgement =
+        judge && groups
+          ? await judgeCase({
+              judge,
+              groups,
+              testCase,
+              failures,
+              reply: result.reply.messages,
+              agentPrompt: runner.systemPrompt(),
+              pluginRead: readReturnedData(pluginReads?.records ?? []),
+            })
+          : undefined;
+      const judged = judgement?.judged;
+      const grades = judgement?.grades ?? [];
+      ungraded += grades.filter(entry => entry.grade.outcome === 'ungraded').length;
+      const status = classify(failures, testCase.review, judged);
 
-    console.log(
-      `  ${MARKS[status]}  ${testCase.id.padEnd(28)} ${DIM}${result.latencyMs}ms${RESET}`,
-    );
-    for (const failure of failures) console.log(`        ${RED}${failure}${RESET}`);
-    if (result.interventions.length > 0)
-      console.log(`        ${DIM}interventions: ${result.interventions.join(', ')}${RESET}`);
-    if (actions !== null && actions.length > 0)
-      console.log(`        ${DIM}actions: ${shown.join(', ')}${RESET}`);
-    if (result.step !== undefined)
-      console.log(`        ${DIM}next step: ${result.step ?? 'none'}${RESET}`);
-    // The criterion is printed next to the reply so the person already reading
-    // the output is told what to look for, rather than left to notice drift.
-    if (judged) {
-      for (const { criterion, grade } of grades) {
-        console.log(`        ${describeGrade(criterion, grade)}`);
+      outcomes.push({
+        id: testCase.id,
+        status,
+        failures,
+        latencyMs: result.latencyMs,
+        costUsd: result.usage.costUsd,
+      });
+      results?.replies.push({
+        case: testCase.id,
+        run,
+        ...measure({
+          testCase,
+          reply: result.reply,
+          catalog: tenant.catalog,
+          failures: found,
+          costUsd: result.usage.costUsd,
+          latencyMs: result.latencyMs,
+          raceDeadlineMs: env.RACE_DEADLINE_MS,
+        }),
+        judged: status === 'judged-pass' ? 'pass' : status === 'judged-fail' ? 'fail' : null,
+      });
+
+      console.log(
+        `  ${MARKS[status]}  ${testCase.id.padEnd(28)} ${DIM}${result.latencyMs}ms${RESET}`,
+      );
+      for (const failure of failures) console.log(`        ${RED}${failure}${RESET}`);
+      if (result.interventions.length > 0)
+        console.log(`        ${DIM}interventions: ${result.interventions.join(', ')}${RESET}`);
+      if (actions !== null && actions.length > 0)
+        console.log(`        ${DIM}actions: ${shown.join(', ')}${RESET}`);
+      if (result.step !== undefined)
+        console.log(`        ${DIM}next step: ${result.step ?? 'none'}${RESET}`);
+      // The criterion is printed next to the reply so the person already reading
+      // the output is told what to look for, rather than left to notice drift.
+      if (judged) {
+        for (const { criterion, grade } of grades) {
+          console.log(`        ${describeGrade(criterion, grade)}`);
+        }
+      } else {
+        for (const criterion of criteria)
+          console.log(`        ${YELLOW}review: ${criterion}${RESET}`);
       }
-    } else {
-      for (const criterion of criteria)
-        console.log(`        ${YELLOW}review: ${criterion}${RESET}`);
+      // Replies are printed so a human reads them; a green suite whose tone has
+      // drifted is still a failure, and only a person can see that.
+      for (const text of result.reply.messages) console.log(`        ${DIM}${text}${RESET}`);
     }
-    // Replies are printed so a human reads them; a green suite whose tone has
-    // drifted is still a failure, and only a person can see that.
-    for (const text of result.reply.messages) console.log(`        ${DIM}${text}${RESET}`);
+    // After each run, so a stopped one leaves what was paid for. `compare`
+    // refuses it as incomplete.
+    recording?.write();
+    runs.push(
+      Object.fromEntries(outcomes.slice(runStart).map(outcome => [outcome.id, outcome.status])),
+    );
   }
 
   const count = (status: Status) => outcomes.filter(outcome => outcome.status === status).length;
@@ -266,12 +351,15 @@ export async function runEval(): Promise<void> {
     const summary = `${count('passed')} passed   ${failed} failed   ${reviewed} to review`;
     console.log(`\n  ${summary}   p95 ${p95}ms   cost $${cost.toFixed(4)}\n`);
   }
-  await recordEval(env, {
+  await recordEvals(env, {
     playbookHash: playbook?.contentHash ?? NO_PLAYBOOK,
     suiteHash: suiteHash(suiteDir),
     model: env.AGENT_MODEL,
-    outcomes: Object.fromEntries(outcomes.map(outcome => [outcome.id, outcome.status])),
+    runs,
   });
+  if (options.record !== undefined) {
+    console.log(`  results written to ${options.record}, for agent eval compare\n`);
+  }
   await tracing?.close();
   process.exit(failed + judgedFail === 0 ? 0 : 1);
 }
@@ -292,24 +380,24 @@ export async function playbookFor(
 }
 
 /**
- * Writes the run's eval record, which `insights:activate` reads. Skipped for
- * the mock model, whose pass says nothing about a prompt; a record that cannot
- * be written is reported and changes no exit code.
+ * Writes an eval record for each run of the suite, in order: the newest is the
+ * one `insights:activate` reads (specs/031). Skipped for the mock model, whose
+ * pass says nothing about a prompt; a record that cannot be written is reported
+ * and changes no exit code.
  */
-async function recordEval(
+async function recordEvals(
   env: Env,
-  record: {
-    playbookHash: string;
-    suiteHash: string;
-    model: string;
-    outcomes: Record<string, Status>;
-  },
+  {
+    runs,
+    ...record
+  }: { playbookHash: string; suiteHash: string; model: string; runs: Record<string, Status>[] },
 ): Promise<void> {
   if (!isRealModel(record.model)) return;
   try {
     const { openDatabase } = await import('../learning/database.ts');
     const { LearningStore } = await import('../learning/store.ts');
-    await new LearningStore(await openDatabase(env)).recordEval(env.TENANT_ID, record);
+    const store = new LearningStore(await openDatabase(env));
+    for (const outcomes of runs) await store.recordEval(env.TENANT_ID, { ...record, outcomes });
     console.log(`  ${DIM}eval record written for the suite and playbook above${RESET}\n`);
   } catch (error) {
     console.log(
