@@ -23,8 +23,9 @@ The reflexive fix is another sentence in the prompt: "this page does not choose
 an offering, so record nothing". It helps, and it does not hold. On a live
 deployment on 2026-12-24, one eval case, a contact who sent a link that names
 no offering, had one recorded in 5 of 6 runs. With a sentence about that link in
-the prompt it was 1 of 10. With an unrelated paragraph added elsewhere in the
-prompt it was 4 of 10, on the same agent version and model.
+the prompt it was 2 of 20. Then a paragraph on another subject was added
+elsewhere in the prompt, and it was 4 of 10; a second sentence against recording
+it left it at 9 of 20.
 
 What the contact meant is a judgement, and stays the model's. Whether anyone
 **named** the value is not: the server has the conversation and can look. In the
