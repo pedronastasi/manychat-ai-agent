@@ -282,10 +282,14 @@ from `config/prompt.md`. They would ask the model for text the server drops.
 - `023 § A silent payment flow leaves the link to the reply`: "the server adds
   the link and nothing else" holds only without a template.
 - `001`: the reply contract gains the case where the server writes part of it.
-- `012 § Every staged action is recorded on its turn`: `origin` gains `choice`.
+- `012 § Every staged action is recorded on its turn`: `origin` gains `choice`,
+  and the per-turn cap does not count that flow.
 - `023 § Success is measured twice`: gains the "sent from the choice" figure.
-- `032 § The payment link waits for readiness`: the bypass rate leaves out
+- `032 § The payment link waits for readiness`: the gate does not apply to a
+  flow the server stages from a recorded choice, and the bypass rate leaves out
   entries with `origin: "choice"`.
+- `055 § Reaching the payment step opens the payment link`: open steps do not
+  hold back a flow the server stages from a recorded choice.
 - `055 § The model is told one step, and told again when the turn finishes it`:
   the note of the next step gives way on a turn whose choice sends the link.
 - `056 § The reply that would be delivered is what counts`: its check runs after
