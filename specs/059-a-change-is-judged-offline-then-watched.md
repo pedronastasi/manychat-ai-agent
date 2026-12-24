@@ -165,7 +165,9 @@ counted in that week's row.
 **A buyer is not a prospect.** A contact who writes after paying is asking
 about a course they own, and the model may still record `prospect`. Counting
 them would lower the paid rate for a sale that was already made, so they are
-printed on their own line, `already bought`.
+printed on their own line, `already bought`: contacts with a `prospect` write
+who had bought before it. A buyer the model never recorded as a prospect is in
+`Contacts` alone: they enter no rate that a purchase could change.
 
 Beside the funnel, each row carries the cost per contact, and the median and
 95th percentile latency of model turns. `023`'s and `034`'s own rates divide
@@ -231,17 +233,22 @@ credential:
 - What counts as a purchase is the tenant's to decide. A cancelled or refunded
   one is not sent.
 
-Contacts are asked about by id first. Every contact with a `prospect` write and no purchase found is asked about once
-more with their phone number, when the channel's contact record has one. That is
-done before anyone is counted, so a buyer known only by phone still lands on
-`already bought`. Other contacts are not retried: no line depends on what they
-bought. **Names are never sent and never matched**: two people share a name, and a
+Only contacts with a `prospect` write are asked about, since `Prospects`,
+`already bought` and `Paid` are all defined over them. They are asked about by
+id first. One with no purchase found is asked about once more with their phone
+number, when the channel's contact record has one, before anyone is counted.
+**Names are never sent and never matched**: two people share a name, and a
 wrong match is a sale that did not happen.
 
-Two lines follow the funnel, so that no purchase disappears: `other purchases`,
-the period's purchases that are no contact's `Paid`, whether made before
-writing, after the window or by nobody the agent knows; and `unlinked`, the part
-of those the tenant could not link to anyone.
+More than 500 contacts are asked about in several requests. `totals` does not
+depend on the contacts, so it is read from the first.
+
+Two lines follow the funnel, so that no purchase disappears. `other purchases`
+is the period's total less the purchases made in the period that count a contact
+as `Paid`: those made before writing or after the window, a second one, and
+those by nobody the agent knows. `unlinked` is the part of the period's total the
+tenant could not link to anyone. A contact who pays after the period ends, still
+inside their window, is `Paid` and is in neither line.
 
 The response is validated against a schema. A timeout (10 seconds), a refusal
 or an invalid answer prints every paid line as `unavailable`, the rest of the
@@ -281,26 +288,34 @@ header says so.
    escalations, and null on every other turn.
 3. A unit test asserts a results file holds no reply or contact text, and that
    `compare` refuses files that differ in suite, cases or runs, a mock model's
-   file and an incomplete one.
+   file and an incomplete one; and that `--record` runs three times by default.
 4. A unit test over invented results asserts `better`, `worse` and `no
 difference shown`; that repeating the same runs does not narrow the
-   interval; that one new invented price is `worse`; and that the same files
-   give the same output twice.
+   interval; that one new invented price is `worse`; that each measure of the
+   table counts the replies it names, with the interval and counts printed; and
+   that the same files give the same output twice.
 5. An integration test against PGlite asserts each line of the funnel table on
    invented contacts, including one who bought before writing, one who bought
-   after the window, one whose window is open, and one near midnight in the
-   configured zone.
-6. An integration test asserts `--by setup` counts a contact once, under the setup of the prospect write, or of the first agent turn without one;
-   that the groups add up to the total; and that those answered under another
-   setup are reported.
+   after the window, one whose window is open, one who bought and was never recorded as a prospect,
+   and one near midnight in the configured zone; and the cost, latency and
+   handoff reasons of a row.
+6. An integration test asserts `--by setup` counts a contact once, under the setup of the
+   prospect write, or of the first agent turn without one;
+   that the groups add
+   up to the total; that turns from before this spec are `unrecorded`; and that
+   contacts answered under another setup are reported.
 7. A unit test asserts no percentage under 20, and `difference shown` only when
    the interval excludes zero.
-8. A test with a fake sales system asserts the batch limit, the second request
-   by phone, that no name is ever sent, that a purchase by nobody the agent
-   knows appears on its own line, and that a timeout, a refusal and an invalid
-   answer each print `unavailable` and exit 1.
-9. Config tests assert one purchase variable without the other, the tag beside
-   the source, and `learning` with neither, fail at load; an integration test
+8. A test with a fake sales system asserts the bearer token, the batch limit
+   with `totals` counted once, that only contacts with a `prospect` write are
+   asked about, the second request by phone, and that no name is ever sent; that
+   `other purchases` and `unlinked` count what they name, with a payment after
+   the period in neither; that a timeout, a refusal and an invalid answer each
+   print `unavailable` and exit 1; and that no source prints `not measured`.
+9. Config tests assert that one purchase variable without the other, an
+   `http://` address, a token under 32 characters, a `metrics` block with no
+   `timeZone`, the tag beside the source, and `learning` with neither, each fail
+   at load, and that `paidWithinDays` defaults to 14; an integration test
    asserts the job labels by purchase and ends `failed` on an unread one.
 10. A test asserts the report exits 1 without a `metrics` block, covers 8 full
     weeks by default, and says in its header when paid comes from the tag; and
