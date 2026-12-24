@@ -52,7 +52,7 @@ describe('agent eval --file and --case (specs/009 V5)', () => {
   it('runs only what was selected, and says it was a part', () => {
     const { stdout, stderr } = agentEval('--file', 'greeting', '--case', 'long');
     expect(stderr).toBe('');
-    expect(stdout).toContain('cases: 1 of 3');
+    expect(stdout).toMatch(/cases: 1\n/);
     expect(stdout).toContain('greet-long');
     expect(stdout).not.toMatch(/greet-short|pay-link/);
     expect(stdout).toContain('part of the suite: 1 of 3 cases, no eval record written');

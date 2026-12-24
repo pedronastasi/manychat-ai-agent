@@ -196,10 +196,9 @@ export async function runEval(args: readonly string[] = []): Promise<void> {
   let groups: Map<string, GroupCalibration> | undefined;
 
   const playbookLabel = playbook ? `   playbook: ${playbook.id}` : '';
-  const size = options.only ? `${cases.length} of ${suiteSize}` : String(suiteSize);
   // codeql[js/clear-text-logging]: a provider:model name, not a secret.
   console.log(
-    `\n  model: ${env.AGENT_MODEL}   suite: ${suiteDir}   cases: ${size}${playbookLabel}\n`,
+    `\n  model: ${env.AGENT_MODEL}   suite: ${suiteDir}   cases: ${cases.length}${playbookLabel}\n`,
   );
 
   if (judge) {

@@ -105,7 +105,9 @@ They run as one suite: `cases.jsonl` first, then `cases/*.jsonl` by name. The
 folder is what tells a case file from the suite's other `.jsonl` files, its
 conversations (`043`) and its calibration sets (`016`), so none is ever read as
 the other. An id appears once in a suite, across all its files: results are kept
-by id, and of two cases sharing one, one would go missing unseen.
+by id, and of two cases sharing one, one would go missing unseen. A file
+is selected by its name, so `cases/cases.jsonl` beside `cases.jsonl` is refused
+too.
 
 While a change is being tuned, a run may take part of the suite:
 

@@ -139,6 +139,12 @@ export interface CaseFile {
 function suiteFiles(dir: string): string[] {
   const files = caseFiles(dir);
   if (files.length === 0) throw new Error(`no cases.jsonl and no cases/*.jsonl in ${dir}`);
+  // Only `cases.jsonl` and `cases/cases.jsonl` can share a name, and `--file cases`
+  // would then run both.
+  const names = files.map(file => basename(file));
+  if (new Set(names).size < names.length) {
+    throw new Error(`${dir} has both cases.jsonl and cases/cases.jsonl: rename the second`);
+  }
   return files;
 }
 

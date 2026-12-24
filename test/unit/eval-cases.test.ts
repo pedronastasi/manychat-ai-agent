@@ -91,6 +91,13 @@ describe('a suite split into files (specs/009 V5)', () => {
     expect(ids(loadCases(dir))).toEqual(['pay-link']);
   });
 
+  it('refuses cases/cases.jsonl beside cases.jsonl, which --file could not tell apart', () => {
+    write('cases/cases.jsonl', line('second'));
+    expect(ids(loadCases(dir))).toEqual(['second']);
+    write('cases.jsonl', line('first'));
+    expect(() => loadCases(dir)).toThrow('rename the second');
+  });
+
   it('refuses an id two files share, naming both', () => {
     write('cases/a.jsonl', line('same'));
     write('cases/b.jsonl', line('same'));
