@@ -315,19 +315,29 @@ export function unaccounted(
     return { otherPurchases: 'not measured', unlinked: 'not measured' };
   }
   const { found } = paid;
-  // Two contacts can be one buyer, on two channels with one phone number, and
-  // the sales system then answers their purchase for both. It is one purchase.
-  const counted = new Map<string, number>();
+  // The paying purchases made in the period, by instant and item, and then by
+  // who the sales system found them for: a contact id, or a phone number.
+  const byPurchase = new Map<string, { ids: number; phones: Map<string, number> }>();
   for (const contact of contacts) {
-    const own = new Map<string, number>();
-    for (const { purchasedAt, item } of payingPurchases(contact, found, paidWithinDays) ?? []) {
-      if (purchasedAt < from || purchasedAt >= to) continue;
-      const key = `${purchasedAt.getTime()} ${item}`;
-      own.set(key, (own.get(key) ?? 0) + 1);
+    const phone = found.phones.get(contact.subscriberId);
+    const own = (payingPurchases(contact, found, paidWithinDays) ?? []).filter(
+      ({ purchasedAt }) => purchasedAt >= from && purchasedAt < to,
+    );
+    const alike = Map.groupBy(own, ({ purchasedAt, item }) => `${purchasedAt.getTime()} ${item}`);
+    for (const [key, { length }] of alike) {
+      const buyers = byPurchase.get(key) ?? { ids: 0, phones: new Map<string, number>() };
+      if (phone === undefined) buyers.ids += length;
+      // Two contacts with one number were answered the same purchase.
+      else buyers.phones.set(phone, Math.max(length, buyers.phones.get(phone) ?? 0));
+      byPurchase.set(key, buyers);
     }
-    for (const [key, count] of own) counted.set(key, Math.max(count, counted.get(key) ?? 0));
   }
-  const paying = [...counted.values()].reduce((total, count) => total + count, 0);
+  // One found by id for a contact and by phone for another, at the same instant
+  // and for the same item, is taken as one: nobody bought it under two ids.
+  const paying = [...byPurchase.values()].reduce((total, { ids, phones }) => {
+    const byPhone = [...phones.values()].reduce((sum, count) => sum + count, 0);
+    return total + Math.max(ids, byPhone);
+  }, 0);
   return {
     otherPurchases: Math.max(0, found.totals.purchases - paying),
     unlinked: found.totals.unlinked,

@@ -288,7 +288,10 @@ Two lines follow the funnel, so that no purchase disappears. `other purchases`
 is the period's total less the purchases made in the period that count a contact
 as `Paid`: those made before writing or after the window, a second one, and
 those by nobody the agent knows. A purchase answered for two contacts who share
-a phone number is one purchase here. A buyer whose first message came before the
+a phone number is one purchase here. So is
+one found by id for a contact and by phone for another, when the instant and the
+item are the same. Two contacts found by id, or by different numbers, are two
+purchases, even at the same instant. A buyer whose first message came before the
 period is in it too, since the report does not follow them. `unlinked` is the part of the period's total the
 tenant could not link to anyone. A contact who pays after the period ends, still
 inside their window, is `Paid` and is in neither line.

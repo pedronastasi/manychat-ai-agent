@@ -67,6 +67,11 @@ export interface PurchasesQuestion {
 export interface PurchasesFound {
   /** Each contact with a purchase, whenever it was made. One absent has none. */
   byContact: ReadonlyMap<string, readonly Purchase[]>;
+  /**
+   * The number, in digits alone, of each contact whose purchase was found by it:
+   * two contacts with one number are answered the same purchase. Never printed (C5).
+   */
+  phones: ReadonlyMap<string, string>;
   /** The period's purchases, whoever bought. */
   totals: { purchases: number; unlinked: number };
 }
@@ -176,7 +181,7 @@ export function purchaseLookup(opts: PurchaseLookupOptions): PurchaseLookup {
     const { subscriberIds, signal } = question;
     for (const batch of batches(subscriberIds.map(id => ({ id })))) await ask(batch);
 
-    const withPhone: AskedContact[] = [];
+    const withPhone: Required<AskedContact>[] = [];
     const missing = subscriberIds.filter(id => !byContact.has(id));
     for (const [index, id] of missing.entries()) {
       if (index > 0) await pace(PURCHASES_INTERVAL_MS);
@@ -185,7 +190,12 @@ export function purchaseLookup(opts: PurchaseLookupOptions): PurchaseLookup {
     }
     if (withPhone.length > 0) for (const batch of batches(withPhone)) await ask(batch);
 
-    return { byContact, totals: totals! };
+    const phones = new Map(
+      withPhone
+        .filter(({ id }) => byContact.has(id))
+        .map(({ id, phone }) => [id, phone.replace(/\D/g, '')]),
+    );
+    return { byContact, phones, totals: totals! };
   };
 }
 

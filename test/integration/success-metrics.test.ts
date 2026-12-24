@@ -656,6 +656,32 @@ describe('purchases from the sales system (specs/059 V8)', () => {
     expect(unaccounted).toEqual({ otherPurchases: 1, unlinked: 1 });
   });
 
+  it('counts one found by id for a contact and by the same number for another once', async () => {
+    await contact('linked', WEEK_1, [{ actions: [PROSPECT] }]);
+    await contact('other', WEEK_1, [{ actions: [PROSPECT] }]);
+    const system = salesSystem([{ id: 'linked', phone: '+15550100', at: later(WEEK_1, 1) }]);
+    const purchases = lookup(system, records({ other: '+15550100' }));
+    expect((await report({ purchases })).unaccounted.otherPurchases).toBe(0);
+  });
+
+  it('counts two buyers of one item at the same instant as two purchases', async () => {
+    for (const id of ['by-id-1', 'by-id-2', 'by-phone-1', 'by-phone-2']) {
+      await contact(id, WEEK_1, [{ actions: [PROSPECT] }]);
+    }
+    const phones = records({ 'by-phone-1': '+15550100', 'by-phone-2': '+15550101' });
+    const [first, second] = [later(WEEK_1, 1), later(WEEK_1, 2)];
+    const system = salesSystem([
+      { id: 'by-id-1', at: first },
+      { id: 'by-id-2', at: first },
+      { phone: '+15550100', at: second },
+      { phone: '+15550101', at: second },
+      { at: later(WEEK_1, 3) },
+    ]);
+    const { total, unaccounted } = await report({ purchases: lookup(system, phones) });
+    expect(total.paid).toMatchObject({ count: 4, of: 4 });
+    expect(unaccounted).toEqual({ otherPurchases: 1, unlinked: 1 });
+  });
+
   const uncounted = (value: string) => ({ paid: value, alreadyBought: value });
 
   it.each([
