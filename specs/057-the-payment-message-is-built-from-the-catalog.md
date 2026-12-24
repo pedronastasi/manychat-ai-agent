@@ -7,9 +7,10 @@ adr: [0015]
 # 057 — The Payment Message Is Built From the Catalog
 
 Defines how a tenant states its payment methods in the catalog, and how the
-server writes the message that gives them to the contact. It leaves out bank
-details, receipts, confirming a transfer before its details are sent, and the
-Python port. It amends the specs listed at the end.
+server writes the message that gives them to the contact, also when the contact
+chose a method and the model did not send the link. It leaves out bank details,
+receipts, confirming a transfer before its details are sent, and the Python
+port. It amends the specs listed at the end.
 
 ## A message that asks for money cannot be right most of the time
 
@@ -120,12 +121,15 @@ costs a line.
 The message is built on a turn that sent the silent payment-link flow
 (`023 § A silent payment flow leaves the link to the reply`), or staged it to be
 sent after the reply, when the reply does not escalate and the offering is
-known. The gate on that flow does not change (`032`, `055`).
+known. It does not matter whether the model or the server staged it (`§ Choosing
+a method with a link sends the link`). The gate on the model's own call does not
+change (`032`, `055`).
 
-`056` covers the opposite slip, a link in the reply and no flow sent. It decides
-on the final reply, so it records that link and the message is not built: the
-contact reads what the model wrote. A built message always has its flow, so the
-two never record the same link twice.
+`056` covers the opposite slip, a link in the reply and no flow sent. Whenever
+the server staged no flow from a choice, `056` decides on the final reply as
+before, so it records that link and the message is not built: the contact reads
+what the model wrote. A built message always has its flow, so the two never
+record the same link twice.
 
 Which form it takes depends on whether the contact has chosen a method. An enum
 field in `tools.json` may carry `"paymentMethod": true`. Its values are
@@ -143,8 +147,71 @@ The last row is for a method whose next step is not a link. A tenant that
 confirms the amount before giving bank details keeps that exchange in its
 prompt, and leaves `chosen` out.
 
-If the model does not record the choice, the contact gets every method. They
-read an option they did not need, and can still pay.
+If the model sends the flow and does not record the choice, the contact gets
+every method. They read an option they did not need, and can still pay.
+
+## Choosing a method with a link sends the link
+
+A contact who says which way they want to pay is waiting for the means to do it.
+The rule above still leaves that to the model, which has to send the flow. On
+2026-12-24, 78 saved replies of the live deployment's model to one eval case, a
+contact who had asked how to pay and now chooses the store, were read again:
+
+| The model's turn           | Replies | With the link |
+| -------------------------- | ------- | ------------- |
+| Sent the payment flow      | 61      | 61            |
+| Did not send it            | 17      | 0             |
+| of those, saved the choice | 16      | 0             |
+
+The replies come from several versions of the prompt, so 17 of 78 is not a rate
+for any one of them. What holds across them is the pattern: the model recorded
+the choice, then offered some other step. `023` repairs a reply whose flow was
+sent, and `056` records a link that was written. Neither sees a turn with no
+flow and no link.
+
+The reflexive fix is to tell the model again, in the prompt or in the flow's
+`description`. `056` measured where that ends: better, and still a count that
+varies with phrasing and model version. What to send after this choice is not a
+judgement. So **when the model records a choice of a method that has a link, the
+server sends the payment flow, whether or not the model did.** It stages the
+flow, and the message is built in its `chosen` form.
+
+The server decides once, when the model has finished its turn and before `056`
+looks at the reply. All of these must hold:
+
+- the tenant has a `paymentMessage`, and the flow has an id for the turn's
+  channel (`049`);
+- a write to the `paymentMethod` field was staged on this turn. A refused write
+  stages nothing, so it sends nothing, `060`'s `not_named` included;
+- the turn's offering is known, and its method of that id has a `url` and a
+  `chosen` text. A bank transfer has no `url`, and stays the model's;
+- the reply does not escalate, and the turn is not a nudge (`025`);
+- `056`'s conditions on sending once hold: the contact is not `not_prospect`,
+  the stage is not `link_sent`, the flow has no `performed` record in the
+  history window, and the turn did not already send it, stage it or try it and
+  fail. A call the server refused is not a try.
+
+**Missing steps do not hold it back.** Neither `prepared` (`032`) nor the
+tenant's declared steps (`055`) are checked. Both exist to stop the model from
+closing on someone who has not decided, and this contact has. The cost is
+accepted: someone may pay before settling a detail the tenant likes to settle
+first, such as a date, and it is settled afterwards.
+
+**An unknown offering sends nothing.** The server does not guess which link to
+give. No flow is staged, the model's reply goes out as it wrote it, and a
+warning is logged with the method id and no text of the contact's (C5). The turn
+does not escalate with `payment_link_unknown`: that is for a flow that went out
+with no link to follow it, and here none did.
+
+The flow is staged as `056 § The server sends the same flow, after the reply`
+describes: last, with its `link_sent` follow-on, and outside the per-turn cap.
+Its entry in `turns.actions` carries `origin: "choice"`, never `contactAsked`:
+
+- **Link-sent rate** (`023`) counts it.
+- **Bypass rate** (`032`) leaves it out of both sides, as it does `reply`.
+- **Sent from the choice** is a new figure: entries with this origin over all
+  payment links recorded in a week. It is how often the model saved the choice
+  and forgot the link.
 
 ## The model's first message opens it, and nothing else it wrote goes out
 
@@ -164,7 +231,10 @@ in `messages`, so it is sent after them as a fourth, as any closing question is
   never cut.
 - When a message will be built, the result of `send_flow` and the reply step's
   notice tell the model that the server writes the terms, methods, totals, links
-  and question, and that its reply is one line to open them.
+  and question, and that its reply is one line to open them. When a choice is
+  what sends the link, the result of that `set_field` says so too, and says that
+  the line offers no other step. It takes precedence over `055`'s note of the
+  next step.
 - When none will be, because the chosen method has no `chosen` text, both say
   what `023` says today: the reply is the model's to write in full. The choice
   may be recorded after the flow is sent, so the notice is worked out last, from
@@ -212,6 +282,20 @@ from `config/prompt.md`. They would ask the model for text the server drops.
 - `023 § A silent payment flow leaves the link to the reply`: "the server adds
   the link and nothing else" holds only without a template.
 - `001`: the reply contract gains the case where the server writes part of it.
+- `012 § Every staged action is recorded on its turn`: `origin` gains `choice`,
+  and the per-turn cap does not count that flow.
+- `023 § Success is measured twice`: gains the "sent from the choice" figure.
+- `032 § The payment link waits for readiness`: the gate does not apply to a
+  flow the server stages from a recorded choice, and the bypass rate leaves out
+  entries with `origin: "choice"`.
+- `055 § Reaching the payment step opens the payment link`: open steps do not
+  hold back a flow the server stages from a recorded choice.
+- `055 § The model is told one step, and told again when the turn finishes it`:
+  the note of the next step gives way on a turn whose choice sends the link.
+- `056 § The reply that would be delivered is what counts`: its check runs after
+  the server has decided on a recorded choice, and a flow staged from that
+  choice counts as one the turn already staged.
+- `059`: the "Link sent" line also counts a flow sent from the choice.
 - `026`: the Python port does not build the message yet.
 
 These are edited in the pull request that implements this spec.
@@ -229,9 +313,10 @@ These are edited in the pull request that implements this spec.
    messages and question are dropped, that a first message with a link, with an
    amount, or too long is dropped, and that the intervention carries a count and
    no text.
-4. A unit test asserts that nothing is built on an escalation or on a turn that
-   did not send the payment flow, and that an unknown offering still escalates
-   with `payment_link_unknown`.
+4. A unit test asserts that nothing is built on an escalation or on a turn where
+   neither the model nor the server sent the payment flow, and that a flow the
+   model sent for an unknown offering still escalates with
+   `payment_link_unknown`.
 5. A unit test asserts that a method chosen on this turn, and one recorded on an
    earlier turn, both select the `chosen` form. Another asserts that, for a
    method with no `chosen` text, the notice does not ask for one opening line and
@@ -241,13 +326,44 @@ These are edited in the pull request that implements this spec.
    and replies equal those from before this spec.
 7. Golden eval cases, demo tenant: a contact who asks how to pay, one who has
    chosen the store, and one who chose the transfer.
+8. Unit tests assert that a choice of a method with a `url` and a `chosen` text,
+   staged with no `send_flow`, stages the flow with `origin: "choice"` and its
+   `link_sent` follow-on and builds the `chosen` form: before `prepared`, with
+   declared steps still open, at the per-turn cap, and after a `send_flow`
+   refused as `not_prepared`.
+9. Unit tests assert that a choice stages no flow when: the method has no `url`
+   or no `chosen` text; the offering does not have it; the write was refused; it
+   was performed on an earlier turn; the reply escalates; the turn is a nudge;
+   the contact is `not_prospect`; the stage is `link_sent`; the flow was
+   performed before; the model sent or staged it, or its send failed; the
+   channel has no flow; or there is no `paymentMessage`.
+10. A unit test asserts that a choice with an unknown offering stages no flow,
+    does not escalate, leaves the reply as the model wrote it, and logs the
+    method id and no text.
+11. An integration test over the ManyChat HTTP boundary asserts the order of
+    requests: the reply, the turn's other staged actions, the flow, then
+    `link_sent`; and that `056` does not record the same link again.
+12. A unit test asserts what the model is told when a choice will send the link,
+    in place of the next step.
+13. A unit test asserts that the report of `059` counts a performed flow with
+    `origin: "choice"` in its "Link sent" line, and that the recorded entry
+    carries that origin and no `contactAsked`. The bypass rate and "sent from
+    the choice" are read from those entries by hand, as `056`'s figure is: no
+    code computes them, so no test proves them.
 
-What this misses: a model that writes the link and does not send the flow gets
-no built message, only `056`'s record. How often that happens is `056`'s
-"recorded from the reply" figure. A contact who asks something else in the
-message that asks to pay may lose the answer, if the model put it after its
-first message. The count in `payment_message_built` shows how often text is
-dropped, not whether it mattered. The server also cannot tell that a figure in
-the catalog is wrong: a typo there reaches every contact, in a message that
-looks certain. And a built message reads the same every time, which is accepted
-for this one.
+What this misses: a model that writes the link, on a turn where neither it nor a
+choice sends the flow, gets no built message, only `056`'s record. How often
+that happens is `056`'s "recorded from the reply" figure. A model that records
+neither the choice nor the flow gets nothing from this spec, as in 1 of the 17
+replies above. A choice recorded by mistake sends the link too early: `060`
+stops one that nobody named, not one that was named and not chosen. A choice
+made before the offering is known does not send the link later, unless the model
+records it again. A contact who chooses after the link went out gets the model's
+reply, with the link further up in the chat. And the opening line is the
+model's, so it may still offer another step: only reading replies shows that. A
+contact who asks something else in the message that asks to pay may lose the
+answer, if the model put it after its first message. The count in
+`payment_message_built` shows how often text is dropped, not whether it
+mattered. The server also cannot tell that a figure in the catalog is wrong: a
+typo there reaches every contact, in a message that looks certain. And a built
+message reads the same every time, which is accepted for this one.
