@@ -263,9 +263,20 @@ tenant could not link to anyone. A contact who pays after the period ends, still
 inside their window, is `Paid` and is in neither line.
 
 The response is validated against a schema. A timeout (10 seconds), a refusal
-or an invalid answer prints every paid line as `unavailable`, the rest of the
-report as usual, and exits 1. It never prints 0. With no source configured the
-lines read `not measured`.
+or an invalid answer makes the lookup fail as a whole: figures from part of the
+batches are not printed. What each line then reads depends on whether it needs
+to know who bought:
+
+| Lines                                                   | Lookup failed | No source configured                       |
+| ------------------------------------------------------- | ------------- | ------------------------------------------ |
+| `Contacts`, `Handed off`, cost, latency                 | As usual      | As usual                                   |
+| `Prospects`, `Price given`, `Link sent`                 | `unavailable` | Over every contact with a `prospect` write |
+| `Paid`, `already bought`, `other purchases`, `unlinked` | `unavailable` | `not measured`                             |
+
+A failed lookup exits 1, and never prints 0 for a line it could not count. With
+no source, the header says that buyers could not be taken out of `Prospects`. In
+both cases `--by setup` places a contact by their `prospect` write alone, and
+`--compare` gives no word to a line that either period could not count.
 
 ### The learning job reads the same purchases
 
@@ -277,8 +288,9 @@ system. A deployment that sets both the tag and `PURCHASES_URL`, or `learning`
 with neither, fails at load, so "paid" never has two meanings.
 
 On the tag, a purchase has no date. The report then counts every tagged
-prospect as paid, cannot fill `already bought` or the two lines above, and its
-header says so.
+prospect as paid, reads `not measured` for `already bought`, `other purchases`
+and `unlinked`, counts `Prospects` as with no source, and its header says so. A
+tag read that fails makes the lookup fail, as above.
 
 ## Specs this amends when it is built
 
@@ -324,8 +336,9 @@ difference shown`; that repeating the same runs does not narrow the
    with `totals` counted once, that only contacts with a `prospect` write are
    asked about, the second request by phone, and that no name is ever sent; that
    `other purchases` and `unlinked` count what they name, with a payment after
-   the period in neither; that a timeout, a refusal and an invalid answer each
-   print `unavailable` and exit 1; and that no source prints `not measured`.
+   the period in neither; that a timeout, a refusal and an invalid answer in
+   any batch each give the lines of the table and exit 1; and that no source, and
+   the tag, give theirs.
 9. Config tests assert that one purchase variable without the other, an
    `http://` address, a token under 32 characters, a `metrics` block with no
    `timeZone`, the tag beside the source, and `learning` with neither, each fail
@@ -340,6 +353,6 @@ difference shown`; that repeating the same runs does not narrow the
 What this misses: eval cases are single replies chosen by a person, so a setup
 can win every measure and sell less. A slip that builds up over a conversation
 is invisible until complete conversations (`043`) can be compared the same way.
-Seven measures at 95% will now and then call a difference that is chance; a
-surprising one deserves a second run. The report compares weeks, not equals.
+Six measures at 95%, all but invented price, will now and then call a difference
+that is chance; a surprising one deserves a second run. The report compares weeks, not equals.
 And a contact who buys under another channel's id with no phone on record is counted under `other purchases`, which understates the agent.
