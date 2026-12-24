@@ -150,12 +150,12 @@ instead.
 It needs a `metrics` block in `rules.json`; without one the command says so and
 exits 1, and nothing else changes:
 
-```jsonc
+```json
 {
   "metrics": {
     "timeZone": "Europe/London",
-    "paidWithinDays": 14,
-  },
+    "paidWithinDays": 14
+  }
 }
 ```
 
@@ -228,19 +228,22 @@ By ADR-0031, a deployment with a sales system sets `PURCHASES_URL` (HTTPS) and
 boot. The agent sends `POST <PURCHASES_URL>` with the token as a bearer
 credential:
 
-```jsonc
-// Request: at most 500 contacts
+```json
 {
   "from": "2026-01-05T00:00:00Z",
   "to": "2026-03-02T00:00:00Z",
-  "contacts": [{ "id": "1001" }, { "id": "1002", "phone": "+15550100" }],
+  "contacts": [{ "id": "1001" }, { "id": "1002", "phone": "+15550100" }]
 }
-// Response
+```
+
+with at most 500 contacts, and is answered:
+
+```json
 {
   "purchases": [
-    { "contactId": "1001", "purchasedAt": "2026-01-09T14:03:00Z", "item": "foundation" },
+    { "contactId": "1001", "purchasedAt": "2026-01-09T14:03:00Z", "item": "foundation" }
   ],
-  "totals": { "purchases": 6, "unlinked": 1 },
+  "totals": { "purchases": 6, "unlinked": 1 }
 }
 ```
 
