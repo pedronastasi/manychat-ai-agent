@@ -236,7 +236,7 @@ credential:
 }
 ```
 
-with at most 500 contacts, and is answered:
+with 0 to 500 contacts, and is answered:
 
 ```json
 {
@@ -265,7 +265,9 @@ number, when the channel's contact record has one, before anyone is counted.
 wrong match is a sale that did not happen.
 
 More than 500 contacts are asked about in several requests. `totals` does not
-depend on the contacts, so it is read from the first.
+depend on the contacts, so it is read from the first. A report period with no
+`prospect` write still sends one request, with an empty `contacts`: people may
+have bought without the agent, and `other purchases` and `unlinked` must say so.
 
 Two lines follow the funnel, so that no purchase disappears. `other purchases`
 is the period's total less the purchases made in the period that count a contact
@@ -349,7 +351,8 @@ difference shown`; that repeating the same runs does not narrow the
    the interval excludes zero.
 8. A test with a fake sales system asserts the bearer token, the batch limit
    with `totals` counted once, that only contacts with a `prospect` write are
-   asked about, the second request by phone, and that no name is ever sent; that
+   asked about, that a period with none still sends one request and prints its
+   `other purchases` and `unlinked`, the second request by phone, and that no name is ever sent; that
    `other purchases` and `unlinked` count what they name, with a payment after
    the period in neither; that a timeout, a refusal and an invalid answer in
    any batch each give the lines of the table and exit 1; and that no source, and
