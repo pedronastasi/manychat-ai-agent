@@ -25,13 +25,13 @@ days.
 honest test. At the volume of a small business it cannot answer. The table
 gives, for each starting rate, the rate the second of two equal groups has to
 reach for the difference to show, at 80% power and a 5% two-sided test
-(computed 2026-12-23, normal approximation):
+(computed 2026-12-24, normal approximation, rounded up to a whole percent):
 
 | Starting rate | 50 contacts a side | 200 a side | 500 a side | 1500 a side |
 | ------------- | ------------------ | ---------- | ---------- | ----------- |
 | 5%            | 25%                | 13%        | 10%        | 8%          |
-| 10%           | 33%                | 20%        | 16%        | 13%         |
-| 40%           | 68%                | 54%        | 49%        | 45%         |
+| 10%           | 33%                | 20%        | 16%        | 14%         |
+| 40%           | 68%                | 54%        | 49%        | 46%         |
 
 A deployment with a few dozen prospects a month would see a paid rate of 5% change only if it grew several times over, and would
 credit that to whatever else moved in those weeks.
@@ -296,8 +296,8 @@ both cases `--compare` gives no word to a line that either period could not coun
 `031`'s job labels its cohort from this source when it is configured:
 `converted` for a purchase after the contact's first message, `not_converted`
 otherwise. A failed request ends the run `failed`; no contact is labelled by
-default. `learning.convertedTag` becomes optional, for tenants with no sales
-system. A deployment that sets both the tag and `PURCHASES_URL`, or `learning`
+default. `learning.convertedTag` is left out when `PURCHASES_URL` is set, and
+stays required for a tenant with no sales system. A deployment that sets both the tag and `PURCHASES_URL`, or `learning`
 with neither, fails at load, so "paid" never has two meanings.
 
 On the tag, a purchase has no date. The report then counts every tagged
@@ -308,7 +308,7 @@ tag read that fails makes the lookup fail, as above.
 ## Specs this amends when it is built
 
 - `003`: the `metrics` block, `PURCHASES_URL`, `PURCHASES_TOKEN`, and
-  `convertedTag` optional.
+  `convertedTag` required only without them.
 - `009`: `--runs`, `--record` and `eval compare`.
 - `023 § Success is measured twice`: paid conversion's source, and that a
   baseline belongs in the tenant's repository (C1).
@@ -367,7 +367,7 @@ difference shown`; that repeating the same runs does not narrow the
     weeks by default, and says in its header when paid comes from the tag; and
     that `compare` exits 0 on a `worse`.
 11. A test captures the report's output and logs and asserts no contact id,
-    phone number or message appears in either.
+    name, phone number or message appears in either.
 
 What this misses: eval cases are single replies chosen by a person, so a setup
 can win every measure and sell less. A slip that builds up over a conversation
