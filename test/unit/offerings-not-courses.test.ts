@@ -258,6 +258,11 @@ function oldProject(): string {
       '',
     ].join('\n'),
   );
+  mkdirSync(join(root, 'evals', 'mine', 'cases'));
+  writeFileSync(
+    join(root, 'evals', 'mine', 'cases', 'split.jsonl'),
+    '{"id": "split", "contact": {"course": "advanced"}, "text": "hi", "expect": {"escalate": false}}\n',
+  );
   return root;
 }
 
@@ -303,6 +308,7 @@ describe('agent upgrade moves config/ and the eval suites (specs/042 V4)', () =>
         undefined,
         { funnel_stage: 'offered', offering: 'advanced', intent: 'prospect' },
         { advert_offering: 'foundation' },
+        { offering: 'advanced' },
       ]);
       // A case with nothing to rename keeps every byte.
       expect(readFileSync(join(root, 'evals', 'mine', 'cases.jsonl'), 'utf8')).toMatch(

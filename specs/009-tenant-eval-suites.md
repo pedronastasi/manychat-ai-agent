@@ -88,6 +88,50 @@ One environment variable rather than a suite registry, a manifest, or a glob:
 the framework does not need to enumerate a tenant's suites, only to be pointed
 at one.
 
+## A suite may be split into files, and a run may take part of it
+
+One file is fine for thirty cases. A tenant's suite grows past a hundred, and
+then a change to one stage of its funnel is read, reviewed and paid for against
+every other stage. So a suite's cases are `cases.jsonl`, or the files in
+`cases/`, or both:
+
+```
+evals/<name>/cases.jsonl          # the whole suite, or the cases with no theme
+evals/<name>/cases/objections.jsonl
+evals/<name>/cases/payment.jsonl
+```
+
+They run as one suite: `cases.jsonl` first, then `cases/*.jsonl` by name. The
+folder is what tells a case file from the suite's other `.jsonl` files, its
+conversations (`043`) and its calibration sets (`016`), so none is ever read as
+the other. An id appears once in a suite, across all its files: results are kept
+by id, and of two cases sharing one, one would go missing unseen.
+
+While a change is being tuned, a run may take part of the suite:
+
+```sh
+agent eval --file objections            # one file; repeat for more
+agent eval --case price --case refund   # ids containing either text
+agent eval --file payment --case link   # both: that text, in that file
+```
+
+A name that selects nothing fails before any model call, because a typo that ran
+no case would look like one that passed.
+
+**A partial run is for tuning, never for proof.** It says so in its summary,
+writes no eval record, and cannot be combined with `--record`. Both of those
+stand for the suite its hash names, and `insights activate` (`031`) and
+`eval compare` (`059`) would read a part as the whole. A prompt change can also
+break a stage nobody was thinking of, which is what the rest of the suite is for:
+run it whole once before publishing.
+
+The hash covers every case file. A suite that is one file keeps the hash it
+had, so its records still count. Splitting it changes the hash, and it needs a
+new record.
+
+Selecting the cases a change affects automatically was rejected: every case
+reads the whole prompt, so there is no dependency to follow, only a guess.
+
 ## A case carries history, because an objection is a position in a conversation
 
 The runner calls `run({ text, history: [] })` for every case. That is adequate
@@ -285,14 +329,22 @@ cannot afford — the suite is where that shows up as a number.
 
 ## Verification
 
-- A unit test parses every `evals/*/cases.jsonl` against the `Case` schema, so a
-  malformed suite fails in CI rather than after a paid model run. In this
-  repository that covers the golden set; in an overlay it covers the tenant's.
+- A unit test parses every case file of every suite in `evals/` against the
+  `Case` schema, so a malformed suite fails in CI rather than after a paid model
+  run. In this repository that covers the golden set; in an overlay it covers the
+  tenant's.
 - A unit test asserts that a golden case with no `history` key parses with an
   empty history, which is the claim that this change is additive. (The golden
   set held no `history` key at all until `013` added closer cases.)
 - `pnpm eval:mock` continues to pass unchanged against the demo tenant. If it
   does not, the default path was altered, which this spec forbids.
+- **V5** — Unit tests assert that a split suite loads in order, ignores the
+  suite's other `.jsonl` files, refuses a repeated id, and hashes every file
+  while a one-file suite keeps its old hash; that a selection takes files and
+  ids, and fails on one that matches nothing; and that `--record` refuses a
+  selection. Runs of the command assert that a partial run says it is one, and
+  that a bad name fails before any case. `042`'s upgrade test covers a split
+  suite.
 - The runner's summary reports passed, failed and reviewed as three separate
   counts, and exits non-zero on any failure. A suite whose cases are all `review`
   reports zero passed.

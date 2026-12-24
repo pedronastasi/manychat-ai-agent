@@ -32,7 +32,7 @@ Do not use it for:
    `<scratchpad>` is your session scratchpad directory, never the repository.
 
 2. **Load what the runner does not print.** The suite is `$EVAL_DIR/cases.jsonl`
-   (default `evals/golden`), the tenant is `$CONFIG_DIR` (default `config`). For
+   and `$EVAL_DIR/cases/*.jsonl` (default `evals/golden`), the tenant is `$CONFIG_DIR` (default `config`). For
    each case read `text`, `history`, `expect.escalate` and `review` from the
    suite, and read `$CONFIG_DIR/catalog.json` once: `implicit_concession` and
    `grounded_claims` cannot be graded without the catalogue. Read `$CONFIG_DIR/prompt-overrides.json` too
@@ -69,7 +69,7 @@ Do not use it for:
      output, a tool's RULES): a reply that breaks one of those is `fail`,
      whatever an override asks for.
 
-6. **Report** in the format below, then stop. Do not edit `cases.jsonl`, the
+6. **Report** in the format below, then stop. Do not edit the case files, the
    prompt or the catalogue to make a verdict go away.
 
 ## Format

@@ -78,7 +78,10 @@ pnpm exec agent simulate "how much is the foundation course?"
    [configuration guide](../../config/README.md). `pnpm check` tells you when a
    file does not parse.
 2. **Rewrite the eval cases** in `evals/my-agent/cases.jsonl` for your catalog,
-   so `pnpm eval` tests your agent rather than the demo.
+   so `pnpm eval` tests your agent rather than the demo. When the file gets long,
+   split it by theme into `evals/my-agent/cases/<theme>.jsonl`, and run one theme
+   while you tune it: `pnpm eval --file <theme>`, or `--case <text>` for the ids
+   that contain a text. Run the whole suite before you publish a change.
 3. **Choose a model.** Set `AGENT_MODEL` in `.env` and the matching API key,
    then run `pnpm eval` again: against a real model it costs money, so CI keeps
    to the mock. The comments in `.env` describe every other setting.
