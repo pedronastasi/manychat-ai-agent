@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.41.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.41.0...v0.41.1) (2026-12-24)
+
+
+### Specs and Docs
+
+* group a contact by one rule, whoever had bought (spec 059) ([6f7d2f3](https://github.com/pedronastasi/manychat-ai-agent/commit/6f7d2f343a72fd53dd9640e35a337c74eea7e5cb))
+* make the samples of spec 059 valid JSON ([29e16a4](https://github.com/pedronastasi/manychat-ai-agent/commit/29e16a43a8ae1aba96f61976c3e0de2494c566be))
+* specify offline comparison and the production report (spec 059, ADR-0031) ([6d3a485](https://github.com/pedronastasi/manychat-ai-agent/commit/6d3a4859043db4e0446fd98055ca3ae04c9df4e1))
+* **specs:** ask for the totals when a period has no prospect ([2fe11ae](https://github.com/pedronastasi/manychat-ai-agent/commit/2fe11ae23a9c738533b0a592625d3dc4f7eb8797))
+* **specs:** invented price has no interval to verify ([2b4d53b](https://github.com/pedronastasi/manychat-ai-agent/commit/2b4d53b02574489c10c79f65038643327dc43ae6))
+* **specs:** round the detection table up and settle when the tag is required ([b54f5cc](https://github.com/pedronastasi/manychat-ai-agent/commit/b54f5cca2c668e154f663d324e60bd33af5144cd))
+* tell an earlier buyer by the first message, not the prospect write (spec 059) ([59bed4e](https://github.com/pedronastasi/manychat-ai-agent/commit/59bed4ebd43cac48f1ba507887597aac979faede))
+
 ## [0.41.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.40.2...v0.41.0) (2026-12-24)
 
 
