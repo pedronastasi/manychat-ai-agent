@@ -165,14 +165,14 @@ rows. `paidWithinDays` defaults to 14, the settle time `031` chose.
 A contact belongs to the week of their first message, and every later event is
 counted in that week's row.
 
-| Line        | A contact counts when                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------------- |
-| Contacts    | Their first message is in the week                                                                            |
-| Prospects   | An intent write of `prospect` was performed (`034`), and they had not bought before it                        |
-| Price given | A prospect whose funnel reached `offered` or later (`023`)                                                    |
-| Link sent   | A prospect whose payment-link flow was performed, or recorded from the reply (`056`)                          |
-| Paid        | A prospect whose first purchase came after their first message, within `paidWithinDays` of the prospect write |
-| Handed off  | Any turn escalated, listed by `escalation_reason`                                                             |
+| Line        | A contact counts when                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| Contacts    | Their first message is in the week                                                                      |
+| Prospects   | An intent write of `prospect` was performed (`034`), and they had not bought before their first message |
+| Price given | A prospect whose funnel reached `offered` or later (`023`)                                              |
+| Link sent   | A prospect whose payment-link flow was performed, or recorded from the reply (`056`)                    |
+| Paid        | A prospect whose first purchase came no later than `paidWithinDays` after the prospect write            |
+| Handed off  | Any turn escalated, listed by `escalation_reason`                                                       |
 
 A contact counts once in a line, however often it happened to them, and their
 `prospect` write is the first one performed. Two breakdowns can add up to more
@@ -183,8 +183,9 @@ under each different reason they were handed off for, and `Paid` under each
 **A buyer is not a prospect.** A contact who writes after paying is asking
 about a course they own, and the model may still record `prospect`. Counting
 them would lower the paid rate for a sale that was already made, so they are
-printed on their own line, `already bought`: contacts with a `prospect` write
-who had bought before it. A buyer the model never recorded as a prospect is in
+printed on their own line, `already bought`: contacts with a `prospect` write whose first purchase came
+before their first message. One who buys between that message and the write is a
+prospect who paid: the conversation came first, and the write only came late. A buyer the model never recorded as a prospect is in
 `Contacts` alone: they enter no rate that a purchase could change.
 
 Beside the funnel, each row carries the cost per contact, and the median and
@@ -329,6 +330,7 @@ difference shown`; that repeating the same runs does not narrow the
    that the same files give the same output twice.
 5. An integration test against PGlite asserts each line of the funnel table on
    invented contacts, including one who bought before writing, one who bought
+   between their first message and the `prospect` write, one who bought
    after the window, one whose window is open, one who bought and was never recorded as a prospect,
    and one near midnight in the configured zone; the cost and
    latency of a row; and one handed off twice for one reason and once for
