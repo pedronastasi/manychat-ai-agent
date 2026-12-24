@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.42.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.0...v0.42.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* print the report's setup groups in a fixed order (spec 059) ([a3db49b](https://github.com/pedronastasi/manychat-ai-agent/commit/a3db49b75f1549766485e28d3541a07d8593741f))
+* print the report's setup groups in a fixed order (spec 059) ([9606447](https://github.com/pedronastasi/manychat-ai-agent/commit/9606447b5b428ff809d58e889a73089c2f9bebe0))
+
 ## [0.42.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.41.1...v0.42.0) (2026-12-24)
 
 
