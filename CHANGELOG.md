@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.44.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.43.0...v0.44.0) (2026-12-24)
+
+
+### Features
+
+* an eval suite can be split into files, and a run can take part of it ([1cbe691](https://github.com/pedronastasi/manychat-ai-agent/commit/1cbe69199ba005b62d4ade1bed3c84dedd928119))
+* an eval suite can be split into files, and a run can take part of it (specs/009) ([cb83672](https://github.com/pedronastasi/manychat-ai-agent/commit/cb83672d78c78c25dd7e558bec9835629183ef41))
+
+
+### Bug Fixes
+
+* a case file name is unique in its suite, and the eval header stays as it was ([81f948c](https://github.com/pedronastasi/manychat-ai-agent/commit/81f948c2d62e5be6a8ffc7f3fe93fbf7acd59b44))
+
 ## [0.43.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.2...v0.43.0) (2026-12-24)
 
 
