@@ -34,7 +34,9 @@ import {
   funnelField,
   intentField,
   openingFlow,
+  PAYMENT_NOTES,
   recordReplyLink,
+  sendChosenLink,
   silentPaymentLink,
   stepForModel,
   stagesProspect,
@@ -463,6 +465,11 @@ export abstract class PromptedRunner<
       namesStep,
       namingTexts: namingTexts(text, history, nudge !== undefined),
       logger,
+      // Read from the resolved config, so a reload cannot split a turn.
+      payment: config.rules.paymentMessage && {
+        catalog: config.catalog,
+        template: config.rules.paymentMessage,
+      },
     };
     const tools = withTools
       ? buildTools(tenantTools, stage, contact, reads, toolOptions)
@@ -497,6 +504,10 @@ export abstract class PromptedRunner<
       tools,
       replyNotice: () => {
         const step = sale.nextStep();
+        // Worked out here, last, from everything the turn staged. The payment
+        // message takes the place of the next step (specs/057).
+        const payment = sale.paymentOutlook();
+        const serverWrites = payment === 'choice' || payment === 'built';
         return new HumanMessage(
           stagedNotice(
             stage,
@@ -504,7 +515,8 @@ export abstract class PromptedRunner<
             opening && stagesProspect(stage, tenantTools) ? opening : undefined,
             pluginReads?.latest,
             tenantTools.flows,
-            step?.id === startStep?.id ? undefined : stepForModel(step),
+            serverWrites || step?.id === startStep?.id ? undefined : stepForModel(step),
+            serverWrites ? PAYMENT_NOTES[payment] : undefined,
           ),
         );
       },
@@ -630,10 +642,16 @@ export abstract class PromptedRunner<
       notes.push('working_notes_rewritten');
     }
 
+    const setup = sale.options.payment;
     const earlierReplies = history.filter(turn => turn.role === 'agent').map(turn => turn.text);
+    // Before the reply is guarded for good, since a flow staged here decides
+    // what it says, and only for a reply that is not a handoff (specs/057).
+    if (setup && !applyGuardrails(output, config.rules).reply.escalate) sendChosenLink(sale);
     const paymentLink = silentPaymentLink(tenantTools, config.catalog, stage, contact);
+    const built = sale.paymentMessage();
     let guarded = applyGuardrails(output, config.rules, earlierReplies, {
       paymentLink: paymentLink ?? undefined,
+      payment: setup && built ? { built, setup } : undefined,
     });
     if (notes.length > 0)
       guarded = { ...guarded, interventions: [...notes, ...guarded.interventions] };

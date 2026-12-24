@@ -115,6 +115,12 @@ Split across `messages` the way a person types in chat — several short message
 rather than one wall of text. `confidence` below the configured threshold forces
 `escalate: true` regardless of what the model set.
 
+The model writes the whole reply, with one exception. For a tenant with a
+`paymentMessage`, the server writes the message that asks for money (`057`): the
+reply is then the model's first message followed by the built ones, and the
+model's other messages and `closing_question` are dropped. It may hold three
+messages and a `closing_question` of the template's, as any reply may.
+
 ## Reply fields never reach the contact
 
 `messages` and `closing_question` are what the contact reads. The other fields

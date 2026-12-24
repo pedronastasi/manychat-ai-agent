@@ -6,6 +6,7 @@
 export * from './config/channels.ts';
 export * from './config/catalog.ts';
 export * from './config/rules.ts';
+export * from './config/payment-message.ts';
 export * from './config/funnel.ts';
 export * from './config/steps.ts';
 export * from './config/tools.ts';

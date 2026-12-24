@@ -419,6 +419,17 @@ const report = (over: Partial<ReportDeps> = {}, options: Partial<ReportOptions> 
 
 const later = (from: Date, days: number) => new Date(from.getTime() + days * DAY);
 
+describe('a payment link sent from the choice (specs/057 V13)', () => {
+  it('counts in the "Link sent" line, and only once performed', async () => {
+    const fromChoice: ActionRecord = { ...LINK, origin: 'choice' };
+    await contact('chose', WEEK_1, [{ actions: [PROSPECT, fromChoice] }]);
+    await contact('failed', WEEK_1, [{ actions: [PROSPECT, { ...fromChoice, status: 'failed' }] }]);
+    await contact('never', WEEK_1, [{ actions: [PROSPECT] }]);
+    const { rows } = await report();
+    expect(rows[0]!.row).toMatchObject({ linkSent: { count: 1, of: 3 } });
+  });
+});
+
 describe('each line of the funnel (specs/059 V5)', () => {
   it('counts each contact in the week of their first message, once a line', async () => {
     // Every lifecycle of the table, in the first week.

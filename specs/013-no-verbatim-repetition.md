@@ -90,7 +90,9 @@ outcome this section rules out.
 
 The check is skipped when the reply escalates: the tenant's escalation
 copy is the same on every handoff, and closing on it would undo the
-handoff.
+handoff. It is skipped for a payment message the server built (`057`) too: that
+message reads the same every time, and the closer in its place would leave a
+contact who asks again with no way to pay.
 
 ## Verification
 

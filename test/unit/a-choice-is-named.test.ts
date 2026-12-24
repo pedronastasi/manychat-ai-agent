@@ -102,7 +102,7 @@ async function run({ steps, tools = named(), plugins, ...input }: Turn) {
     history: [],
     contact: PROSPECT,
     stage,
-    logger: { info: (fields, message) => lines.push({ fields, message }) },
+    logger: { info: (fields, message) => lines.push({ fields, message }), warn: () => {} },
     ...input,
   });
   const answers = calls

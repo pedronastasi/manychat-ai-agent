@@ -42,6 +42,19 @@ export const silentResult = (role: string | undefined) =>
     ? 'The contact received nothing from this flow. Your reply must carry the link of the contact’s offering from the CATALOG.'
     : 'The contact received nothing from this flow. Write your reply in full, as if it had not been sent.';
 
+/** What the model still writes when the server builds the payment message (specs/057). */
+const OPENING_LINE =
+  'The server writes the payment message: the terms, the methods, the totals, the links and the question. Your reply is one line that opens it, in one message, with no link, no amount, and closing_question null. Anything else you write is not sent.';
+
+export type PaymentOutlook = 'choice' | 'built' | 'own';
+
+/** The payment message as the model is told of it, by who writes it (specs/057). */
+export const PAYMENT_NOTES: Record<PaymentOutlook, string> = {
+  choice: `The contact chose a method that has a link, so the server sends the payment link after your reply: do not call send_flow for it. ${OPENING_LINE} Offer no other step, whatever the NEXT STEP note says.`,
+  built: OPENING_LINE,
+  own: silentResult('payment_link'),
+};
+
 export const CONTACT_ASKED =
   'The payment link is refused before the stage is prepared. Pass contactAsked: true only when the contact’s message this turn asks for the link, the payment methods or how to pay; it is recorded.';
 

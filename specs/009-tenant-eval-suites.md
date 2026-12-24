@@ -130,7 +130,8 @@ object of field id to the value already written), `sent_flows` (flow ids sent
 within the history window) and `steps_proposed` (an object of step id to how
 many times it was proposed). `expect.next_step` then asserts the step the turn
 ends on, by id, or `null` for none. It needs no judge, and it fails when the
-model did a step and did not record it.
+model did a step and did not record it. For a tenant with a payment message
+(`057`), `contact` takes `payment_method`: the method the contact already chose.
 
 ## Two substring assertions replace four bespoke ones
 

@@ -43,6 +43,14 @@ tenant-language `description`. It defaults to empty. An option listed here is a
 catalog fact the agent may present; a payment arrangement it does not cover
 still escalates as `price_negotiation` (`023`).
 
+An offering may list its `paymentMethods`, one or two: each an `id`, unique
+within the offering, a `total`, an optional `url` and optional `parts` (`id` and
+`amount`). Each total is in the currency of the offering's `price`, and one of
+them equals it. The parts of a method add up to its total, and are never named
+`total` or `url`. At least one method has a `url`, and it is the offering's own.
+These hold with or without the template below, and an unknown key in a method is
+refused (`057`).
+
 The catalog is interpolated into the system prompt at boot. A price change is a
 JSON edit and a restart — no prompt editing, no deploy.
 
@@ -73,6 +81,15 @@ JSON edit and a restart — no prompt editing, no deploy.
 - `metrics` — optional: `timeZone`, an IANA zone, required within it, and
   `paidWithinDays`, default 14; what `agent metrics report` needs. It needs a
   `funnel` field, since without one no contact is ever a prospect (`059`)
+- `paymentMessage` — optional: the words of the message that asks for money,
+  which the server builds from the offerings' `paymentMethods` (`057`). `money`
+  (`prefix`, `thousands`, `decimal`), `intro`, `methods` (by method id: `option`,
+  and optionally `chosen`, `chosenClosing` and `parts`) and `question`. It needs
+  a `silent` `payment_link` flow, `paymentMethods` on every offering and an entry
+  for every method used. `option` and `chosen` hold `{{total}}`, and `{{url}}`
+  when the method has one; `parts` holds every part of the method; no text has a
+  placeholder an offering cannot fill, nor is longer than one message once
+  filled. An unknown key is refused
 
 ## `tools.json`
 
@@ -90,7 +107,8 @@ the agent is offered no tools and behaves as it did before `012`.
 - `tags[]` — `id`, `tag`, `description`
 - `fields[]` — `id`, `field`, `values` (at least one, unique), `description`,
   optional `funnel` (`023`), `offering` (`028`), `switchable` (`045`),
-  `intent` (`034`) and `namedBy`, a list of terms for each of the values (`060`)
+  `intent` (`034`), `paymentMethod` (`057`) and `namedBy`, a list of terms for
+  each of the values (`060`)
 - `readable` — `tags[]` and `fields[]` in the shapes above, which `get_contact`
   returns but no tool writes (`024`)
 - `notes[]` — `id`, `field`, `maxLength` (at most 500), `neverRendered` (must be
@@ -149,6 +167,10 @@ checked against `catalog.json` when both load, so a catalog edit that drops an
 offering fails the reload until `tools.json` drops it too. A field or flow that
 still carries `course`, or a `learning` block with `enrolledTag`, fails at load
 naming the key and `agent upgrade` (`042`).
+
+At most one field may be marked `paymentMethod`, not the `funnel`, `intent` or
+`offering` field, and its `values` must be exactly the payment method ids of all
+the catalog's offerings together, in any order (`057`).
 
 A field's `namedBy` has at least one term for every one of its values and no
 other key, no term is blank, and none names two values once case, accents,

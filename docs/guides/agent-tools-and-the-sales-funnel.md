@@ -170,6 +170,12 @@ stateDiagram-v2
   payment-link flow, a reply that carries an offering's `url` makes the server
   send the flow itself, after the reply, once per contact
   ([spec 056](../../specs/056-a-link-in-the-reply-is-recorded-by-the-server.md)).
+- **The server can write the payment message.** With `paymentMethods` in the
+  catalog and a `paymentMessage` template in `rules.json`, the terms, totals,
+  links and question come from configuration, and the model writes only the line
+  that opens them. When the agent records that the contact chose a method with a
+  link, the server sends that link even if the model forgot to
+  ([spec 057](../../specs/057-the-payment-message-is-built-from-the-catalog.md)).
 - **Objections are answered from the catalog.** "Too expensive" or "can I pay
   in parts?" gets the catalog's `paymentOptions`; "I don't have time" gets the
   content flow that addresses it. A discount request that no payment option

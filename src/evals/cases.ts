@@ -54,6 +54,8 @@ export const Case = z.object({
       advert_offering: z.string().optional(),
       /** Fields already written, by id, with the value each holds (specs/055). */
       fields: z.record(z.string(), z.string()).optional(),
+      /** The payment method the contact already chose, by id (specs/057). */
+      payment_method: z.string().optional(),
       /** Flows already sent within the history window, by id (specs/055). */
       sent_flows: z.array(z.string()).optional(),
       /** Times each step was already proposed, by step id (specs/055). */
@@ -105,6 +107,7 @@ export function caseContact({ contact }: Case): ContactActions | undefined {
     openingDue: contact.opening_due,
     advertOffering: contact.advert_offering,
     writtenFields: new Set(Object.keys(contact.fields ?? {})),
+    paymentMethod: contact.payment_method,
     stepsProposed: new Map(Object.entries(contact.steps_proposed ?? {})),
   };
 }

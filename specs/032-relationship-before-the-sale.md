@@ -201,6 +201,10 @@ tenant declares its steps, the gate also opens once the payment step is
 reached, and that link is not recorded as `contactAsked` (`055 § Reaching the
 payment step opens the payment link`).
 
+The gate judges the model's own call. It does not apply to a payment link the
+server sends because the contact's choice of a method that has a link was
+recorded (`057`): that contact has decided.
+
 The exception is a contact who asks to pay. `send_flow` takes an optional
 `contactAsked: true`, which lets the payment link through before `prepared`.
 The tool description tells the model to set it only when the contact's
@@ -214,8 +218,8 @@ opened the gate, the payment link sent before `prepared`, it is recorded on
 the link's `turns.actions` entry; a link at or after `prepared` records none,
 whatever the model passed, and the bypass rate,
 payment links sent with `contactAsked` over all payment links sent in a
-week, both without the entries that carry `origin: "reply"`, which this gate
-never judged (`056`), is reported beside `023`'s two measures. A model that
+week, both without the entries that carry `origin: "reply"` (`056`) or
+`origin: "choice"` (`057`), which this gate never judged, is reported beside `023`'s two measures. A model that
 claims the contact asked whenever it wants to close shows up as a bypass rate
 near one.
 
