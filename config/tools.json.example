@@ -112,7 +112,12 @@
       "field": "course",
       "values": ["foundation", "advanced", "weekend-intensive"],
       "description": "The course this contact is buying. Set it as soon as the contact chooses one, or the fit is clear.",
-      "offering": true
+      "offering": true,
+      "namedBy": {
+        "foundation": ["foundation", "beginners course"],
+        "advanced": ["advanced", "next level"],
+        "weekend-intensive": ["weekend intensive", "intensive", "/courses/two-days"]
+      }
     }
   ],
   "readable": {

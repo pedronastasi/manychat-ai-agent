@@ -405,6 +405,7 @@ type Tools = {
     funnel?: false | true | undefined
     id: string
     intent?: false | true | undefined
+    namedBy?: Record<string, string[]> | undefined
     offering?: false | true | undefined
     switchable?: false | true | undefined
     values: string[]
@@ -1092,7 +1093,13 @@ buildTools: {
         }[][]>
       }
     }
+    logger?: undefined | {
+      info: {
+        (fields: {}, message: string) => void
+      }
+    }
     namesStep?: false | true | undefined
+    namingTexts?: readonly string[] | undefined
     nudgeTurn?: false | true | undefined
     pluginReads?: undefined | {
       latest: readonly {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ToolDescription, ToolEntryId, uniqueIds } from './entries.ts';
 import { FUNNEL_STAGES, INTENT_VALUES } from './funnel.ts';
+import { namedByMistakes } from './named-by.ts';
 import { stepMistakes, Steps } from './steps.ts';
 
 /** The channels a flow may be authored for (specs/049). */
@@ -223,7 +224,7 @@ const Flows = z
     return new Set(tied).size === tied.length;
   }, 'at most one flow per "onStage"');
 
-/** The enum fields the agent may write, and the marks only one of them may carry (specs/023, 028, 034, 045). */
+/** The enum fields the agent may write, and the marks only one of them may carry (specs/023, 028, 034, 045, 060). */
 const Fields = z
   .array(
     EnumFieldEntry.extend({
@@ -245,6 +246,12 @@ const Fields = z
        * every sales tool refuses (specs/034).
        */
       intent: z.boolean().optional(),
+      /**
+       * For each value, the words and link fragments that name it. With it, a
+       * write needs one of them in the conversation (specs/060). Server-side:
+       * the model never sees the terms.
+       */
+      namedBy: z.record(z.string(), z.array(z.string())).optional(),
     }),
   )
   .default([])
@@ -294,7 +301,14 @@ const Fields = z
         .filter(field => field.funnel)
         .every(field => field.values.join() === FUNNEL_STAGES.join()),
     `a "funnel" field's values must be ${FUNNEL_STAGES.join(', ')}, in that order`,
-  );
+  )
+  .superRefine((fields, context) => {
+    for (const [index, field] of fields.entries()) {
+      for (const message of namedByMistakes(field)) {
+        context.addIssue({ code: 'custom', message, path: [index, 'namedBy'] });
+      }
+    }
+  });
 
 /**
  * The flows, tags and field values the agent may act with (specs/012). The

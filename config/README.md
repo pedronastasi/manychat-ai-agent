@@ -196,6 +196,15 @@ A list you leave empty or omit offers no tool for it. Each entry has:
   channel with no payment flow never reaches `link_sent` (specs/049).
 - **`values`** (fields only): the only values the agent may write. The model
   picks one of them and can never write free text.
+- **`namedBy`** (fields only, optional): for each value, the words and link
+  fragments that name it. With it, the agent may record a value only when the
+  contact wrote one of its terms, or the agent's message they are answering did.
+  Without it, any value may be recorded. List the short forms your contacts use,
+  and avoid a word that also means something else: a course named by `online` is
+  proved by a question about paying online. Case and accents are ignored, and a
+  term matches whole words only. The model never sees the terms. A refusal is
+  logged as `field value not named` with the field's `id` and the value: one
+  that is often logged and seldom recorded is missing a word (specs/060).
 - **`description`**: what the entry is and when to use it. This is the only
   guidance the model gets, so write it as a condition, for example "Send when
   the contact asks for details, a syllabus or something to read". It may be in
@@ -653,6 +662,10 @@ delivery:
 - a field whose `field` is `MANYCHAT_REPLY_FIELD` or `MANYCHAT_TOKEN_FIELD`;
 - a note whose `field` is either of those, a `fields` entry's `field`, or
   another note's.
+
+A `namedBy` is refused on the funnel or intent field, or if it leaves a value
+without a term, has a key that is not one of the field's values, has a blank
+term, or lists one term under two values.
 
 It is also refused if more than one field is marked `funnel`, if a funnel field's
 values are not the five stages in order, or if more than one flow has

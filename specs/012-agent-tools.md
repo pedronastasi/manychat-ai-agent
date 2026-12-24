@@ -78,6 +78,11 @@ that field and `write_note` may return `reason: "not_prospect"`: until the
 contact is a prospect, it is refused with no request and takes no slot of the
 turn's cap. `get_contact` is unaffected.
 
+When a field lists the words that name its values (`060`), a `set_field` on it
+may return `reason: "not_named"`: nothing the contact wrote, nor the agent's
+message they are answering, named the value. It too is refused with no request
+and takes no slot of the cap.
+
 When the tenant declares steps (`055`), the result of a `set_field` or
 `send_flow` call that changes the next step carries it as `nextStep`, an `id`
 and a `description`, or `null` when none is left.

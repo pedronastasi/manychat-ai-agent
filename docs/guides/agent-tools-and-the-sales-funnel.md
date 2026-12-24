@@ -61,6 +61,10 @@ flow has already gone out, and the outbox worker delivers the reply after it.
   only the flows its own channel has. A flow already sent on one channel is not
   sent again on another
   ([spec 049](../../specs/049-a-flow-is-authored-per-channel.md)).
+- **A value can need a name in the chat.** A field with `namedBy` lists the words
+  that name each of its values. A write is then refused as `not_named` unless the
+  contact wrote one of them, or the agent's message they are answering did
+  ([spec 060](../../specs/060-a-choice-is-recorded-only-when-the-chat-shows-it.md)).
 - **Every action is recorded** on its turn with what became of it, and the next
   turn's history tells the model what it already sent.
 

@@ -1,5 +1,6 @@
 import { LINK_SENT, PROSPECT } from '../../contracts/config.ts';
 import type { Step, Tools } from '../../contracts/config.ts';
+import { isNamed } from '../../contracts/config/named-by.ts';
 import type { StagedAction } from '../../contracts/agent.ts';
 import type { Plugins } from '../../plugins/plugins.ts';
 import type { PluginReads } from '../../plugins/reads.ts';
@@ -51,6 +52,18 @@ export interface BuildToolsOptions {
    * step).
    */
   namesStep?: boolean | undefined;
+  /**
+   * The texts that may name a field's value: the contact's messages the model
+   * was given, and the agent turn they answer (specs/060). Absent, nothing is
+   * named, so a field with `namedBy` accepts no new value.
+   */
+  namingTexts?: readonly string[] | undefined;
+  /** Where a write refused as `not_named` is logged, never with the contact's words (C5). */
+  logger?: RefusalLogger | undefined;
+}
+
+export interface RefusalLogger {
+  info: (fields: object, message: string) => void;
 }
 
 /** `CHANNEL`'s default (specs/003), which a string `flowNs` names when nothing says otherwise. */
@@ -58,6 +71,9 @@ export const DEFAULT_CHANNEL = 'whatsapp';
 
 /** What a sales tool returns while the contact is not a prospect (specs/034). */
 export const NOT_PROSPECT = { staged: false, reason: 'not_prospect' } as const;
+
+/** What `set_field` returns when nothing in the conversation named the value (specs/060). */
+export const NOT_NAMED = { staged: false, reason: 'not_named' } as const;
 
 /** Whether a flow serves the turn's offering: its own, or every one (specs/028). */
 export const fitsOffering = (
@@ -151,6 +167,18 @@ export class ToolTurn {
         action.tool === 'set_field' && action.offering === true,
     );
     return staged?.value ?? this.contact.offering;
+  }
+
+  /**
+   * Whether the conversation lets this value be recorded: always for a field
+   * without `namedBy`, and for the offering the contact already has, whose
+   * words may have left the window (specs/060 § A write is accepted when the
+   * contact, or the message they answer, named it).
+   */
+  valueNamed(field: Tools['fields'][number], value: string): boolean {
+    if (field.namedBy === undefined) return true;
+    if (field.id === this.offering?.id && value === this.turnOffering()) return true;
+    return isNamed(field.namedBy[value] ?? [], this.options.namingTexts ?? []);
   }
 
   /**

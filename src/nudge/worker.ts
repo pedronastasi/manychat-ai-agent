@@ -134,6 +134,7 @@ export class NudgeWorker {
         nudge: { since: lastInbound },
         // Its flows are the nudge channel's own (specs/049).
         channel: nudge.channel ?? undefined,
+        logger,
         trace,
       });
     } catch (error) {

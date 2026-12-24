@@ -41,7 +41,7 @@ import {
   NO_CONTACT_ACTIONS,
   ToolTurn,
 } from './tools.ts';
-import type { BuildToolsOptions, ContactActions } from './tools.ts';
+import type { BuildToolsOptions, ContactActions, RefusalLogger } from './tools.ts';
 import type { Plugins } from '../plugins/plugins.ts';
 import { renderPlaybook } from '../learning/playbook.ts';
 import type { ActivePlaybook } from '../learning/playbook.ts';
@@ -181,6 +181,8 @@ export interface AgentTurnInput {
   channel?: string | undefined;
   /** False on an unbound turn while tokens are enforced: no step is named (specs/055). */
   namesStep?: boolean | undefined;
+  /** Where a refused `set_field` is logged (specs/060); absent, it is not. */
+  logger?: RefusalLogger | undefined;
   /** The turn's trace, when tracing is on: its root run holds every model call (specs/052). */
   trace?: TurnTrace | undefined;
 }
@@ -201,6 +203,19 @@ function historyMessage(turn: HistoryTurn): BaseMessage {
       { type: 'text', text: note },
     ],
   });
+}
+
+/**
+ * The texts that may name a field's value: every message of the contact's the
+ * model was given, and the agent's last turn before the latest of them, which
+ * is what "yes" answers (specs/060). A nudge turn has no message, so an agent
+ * turn the contact has not answered proves nothing there.
+ */
+function namingTexts(text: string, history: HistoryTurn[], nudge: boolean): string[] {
+  const said = history.filter(turn => turn.role === 'user').map(turn => turn.text);
+  const end = nudge ? history.findLastIndex(turn => turn.role === 'user') : history.length;
+  const answered = history.slice(0, Math.max(end, 0)).findLast(turn => turn.role === 'agent');
+  return [...said, ...(nudge ? [] : [text]), ...(answered ? [answered.text] : [])];
 }
 
 /**
@@ -422,6 +437,7 @@ export abstract class PromptedRunner<
     builtInTools = true,
     channel,
     namesStep,
+    logger,
     trace,
   }: AgentTurnInput): Promise<AgentResult> {
     const started = Date.now();
@@ -445,6 +461,8 @@ export abstract class PromptedRunner<
       channel,
       defaultChannel: this.opts.defaultChannel,
       namesStep,
+      namingTexts: namingTexts(text, history, nudge !== undefined),
+      logger,
     };
     const tools = withTools
       ? buildTools(tenantTools, stage, contact, reads, toolOptions)
