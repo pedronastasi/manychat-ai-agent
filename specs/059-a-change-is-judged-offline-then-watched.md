@@ -3,6 +3,7 @@ status: implemented
 constitution: [C1, C5, C6, C7, C8, C9]
 adr: [0011, 0020, 0031]
 implemented: 2026-12-24
+pr: 369
 ---
 
 # 059 — A Change Is Judged Offline First, Then Watched in Production
