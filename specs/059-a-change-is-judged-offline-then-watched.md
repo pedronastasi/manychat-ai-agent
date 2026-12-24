@@ -117,7 +117,7 @@ takes each case's mean per setup, and the difference between the two, and
 resamples **cases** 10,000 times with a fixed seed. For latency the figure
 compared is the share of replies past the race deadline; the median and the 95th
 percentile are printed for each setup, with no word and no interval. Each
-measure but invented price gets one word:
+measure but invented price gets its word from the interval:
 
 - `better` or `worse`, when the 95% interval of the difference excludes zero;
 - `no difference shown`, otherwise, with the interval printed.
@@ -331,7 +331,8 @@ difference shown`; that repeating the same runs does not narrow the
    interval; that invented price gets the word of its table in each of the four rows, `worse`
    also when another case lost one; that latency's word comes from the share past
    the deadline alone; that each measure of the
-   table counts the replies it names, with the interval and counts printed; and
+   table counts the replies it names, with its counts and interval printed, or
+   the case ids and no interval for invented price; and
    that the same files give the same output twice.
 5. An integration test against PGlite asserts each line of the funnel table on
    invented contacts, including one who bought before writing, one who bought
