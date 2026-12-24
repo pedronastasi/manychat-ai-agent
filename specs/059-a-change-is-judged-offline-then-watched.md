@@ -171,8 +171,9 @@ Beside the funnel, each row carries the cost per contact, and the median and
 95th percentile latency of model turns. `023`'s and `034`'s own rates divide
 by contacts with a first turn in the week and are unchanged by this spec.
 
-Contacts whose window has not closed are counted, and the row is marked
-`open`: its paid figure can still rise.
+A contact's window closes `paidWithinDays` after their prospect write. A row is
+marked `open` while any prospect in it has a window that has not closed: its
+paid figure can still rise.
 
 ### By setup, a contact belongs to the one that made them a prospect
 
@@ -230,14 +231,17 @@ credential:
 - What counts as a purchase is the tenant's to decide. A cancelled or refunded
   one is not sent.
 
-Contacts are asked about by id first. A prospect that finds nothing is asked
-about once more with their phone number, when the channel's contact record has
-one. **Names are never sent and never matched**: two people share a name, and a
+Contacts are asked about by id first. Every contact with a `prospect` write and no purchase found is asked about once
+more with their phone number, when the channel's contact record has one. That is
+done before anyone is counted, so a buyer known only by phone still lands on
+`already bought`. Other contacts are not retried: no line depends on what they
+bought. **Names are never sent and never matched**: two people share a name, and a
 wrong match is a sale that did not happen.
 
-Two lines follow the funnel, so that no purchase disappears: `bought without a
-conversation first`, the period's purchases that are no contact's `Paid`, and
-`unlinked`, the part of those the tenant could not link to anyone.
+Two lines follow the funnel, so that no purchase disappears: `other purchases`,
+the period's purchases that are no contact's `Paid`, whether made before
+writing, after the window or by nobody the agent knows; and `unlinked`, the part
+of those the tenant could not link to anyone.
 
 The response is validated against a schema. A timeout (10 seconds), a refusal
 or an invalid answer prints every paid line as `unavailable`, the rest of the
@@ -298,7 +302,10 @@ difference shown`; that repeating the same runs does not narrow the
 9. Config tests assert one purchase variable without the other, the tag beside
    the source, and `learning` with neither, fail at load; an integration test
    asserts the job labels by purchase and ends `failed` on an unread one.
-10. A test captures the report's output and logs and asserts no contact id,
+10. A test asserts the report exits 1 without a `metrics` block, covers 8 full
+    weeks by default, and says in its header when paid comes from the tag; and
+    that `compare` exits 0 on a `worse`.
+11. A test captures the report's output and logs and asserts no contact id,
     phone number or message appears in either.
 
 What this misses: eval cases are single replies chosen by a person, so a setup
@@ -306,5 +313,4 @@ can win every measure and sell less. A slip that builds up over a conversation
 is invisible until complete conversations (`043`) can be compared the same way.
 Seven measures at 95% will now and then call a difference that is chance; a
 surprising one deserves a second run. The report compares weeks, not equals.
-And a contact who buys under another channel's id with no phone on record is
-counted as a sale without a conversation, which understates the agent.
+And a contact who buys under another channel's id with no phone on record is counted under `other purchases`, which understates the agent.
