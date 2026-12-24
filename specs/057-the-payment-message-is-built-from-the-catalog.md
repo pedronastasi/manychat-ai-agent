@@ -125,10 +125,11 @@ known. It does not matter whether the model or the server staged it (`§ Choosin
 a method with a link sends the link`). The gate on the model's own call does not
 change (`032`, `055`).
 
-`056` covers the opposite slip, a link in the reply and no flow sent. Without a
-recorded choice, it decides on the final reply, so it records that link and the
-message is not built: the contact reads what the model wrote. A built message
-always has its flow, so the two never record the same link twice.
+`056` covers the opposite slip, a link in the reply and no flow sent. Whenever
+the server staged no flow from a choice, `056` decides on the final reply as
+before, so it records that link and the message is not built: the contact reads
+what the model wrote. A built message always has its flow, so the two never
+record the same link twice.
 
 Which form it takes depends on whether the contact has chosen a method. An enum
 field in `tools.json` may carry `"paymentMethod": true`. Its values are
@@ -346,9 +347,9 @@ These are edited in the pull request that implements this spec.
     the choice" are read from those entries by hand, as `056`'s figure is: no
     code computes them, so no test proves them.
 
-What this misses: a model that writes the link, and neither sends the flow nor
-records a choice, gets no built message, only `056`'s record. How often that
-happens is `056`'s "recorded from the reply" figure. A model that records
+What this misses: a model that writes the link, on a turn where neither it nor a
+choice sends the flow, gets no built message, only `056`'s record. How often
+that happens is `056`'s "recorded from the reply" figure. A model that records
 neither the choice nor the flow gets nothing from this spec, as in 1 of the 17
 replies above. A choice recorded by mistake sends the link too early: `060`
 stops one that nobody named, not one that was named and not chosen. A choice
