@@ -217,10 +217,10 @@ tenant only (C1): no real course names, prices, flow names or flow ids.
 
 ## Success is measured twice
 
-| Measure         | Definition                                                                                         | Source                        |
-| --------------- | -------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Link-sent rate  | Contacts whose payment-link flow was `performed`, over contacts with a first turn in the same week | `turns.actions`, this service |
-| Paid conversion | Contacts the tenant tagged with `convertedTag`, over the same denominator                          | The tenant's ManyChat account |
+| Measure         | Definition                                                                                         | Source                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Link-sent rate  | Contacts whose payment-link flow was `performed`, over contacts with a first turn in the same week | `turns.actions`, this service                                            |
+| Paid conversion | Contacts who bought, over the same denominator                                                     | The tenant's sales system, or the `convertedTag` tag without one (`059`) |
 
 A third figure, the bypass rate, is reported beside them: payment links
 recorded with `contactAsked` over all payment links sent, those the server
@@ -239,15 +239,18 @@ week's prospects. The link-sent rate above is still reported, so the series
 before and after `034` stays comparable.
 
 Link-sent rate is the leading indicator: this service can compute it, daily.
-Paid conversion is the outcome, and this service cannot see it. They are
+Paid conversion is the outcome, and this service learns of it from the tenant
+alone. `agent metrics report` (`059`) follows contacts to a purchase with
+denominators of its own, and leaves these rates as they are. They are
 reported separately and never combined. A rising link-sent rate with a flat
 conversion rate means the agent is asking too early (ADR-0015's revisit
 trigger).
 
-**Baseline: not yet measured.** Before rollout, both rates are measured from
-production over the four weeks preceding it, and the figures and the dates
-they cover are written here. Without them, no claim that this spec improved
-anything can be made.
+**A baseline belongs in the tenant's repository.** Before rollout, a tenant
+measures both rates from production over the four weeks preceding it, and
+writes the figures and the dates they cover in its own specs: they are its
+business data, and never written here (C1). Without them, no claim that this
+spec improved anything can be made.
 
 ## Verification
 

@@ -80,6 +80,8 @@ export interface TurnDeps {
   defaultChannel?: string | undefined;
   /** Turn traces, when `TRACE_TURNS` names LangSmith (specs/052). Absent, none. */
   tracing?: Tracing | undefined;
+  /** The setup in force as the turn starts, which its reply is recorded with (specs/059). */
+  setupId?: string | undefined;
 }
 
 /**
@@ -144,6 +146,7 @@ export class TurnHandler {
       plugins: deps.plugins,
       channel,
       tracing: deps.tracing,
+      setupId: deps.setupId,
       logger,
     });
   }
@@ -353,7 +356,7 @@ export class TurnHandler {
     if (winner.kind === 'error') {
       logger.error({ err: String(winner.error) }, 'model call failed');
       const reply = escalationReply('low_confidence', rules.messages.escalation);
-      await recorder.failed(reply.messages[0]!, recorder.discard());
+      await recorder.failed(reply.messages[0]!, recorder.discard(), reply.escalation_reason);
       await recorder.escalated();
       return delivery.deliver({
         reply,

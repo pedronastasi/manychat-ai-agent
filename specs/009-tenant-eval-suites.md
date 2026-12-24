@@ -78,6 +78,12 @@ Nothing about the default path changes, so `pnpm eval:mock` in a fresh clone
 behaves exactly as it does today. A tenant adds `evals/<name>/cases.jsonl` and
 runs `EVAL_DIR=evals/<name> pnpm eval`.
 
+`agent eval --runs <n>` runs the suite `n` times, and `--record <file>` writes
+what each reply was measured at, three runs by default.
+`agent eval compare <before> <after>` compares two such files (`059`). Each run writes its own eval
+record, so `031`'s gate reads the last one, as after separate runs. The command
+exits non-zero when any run failed a case.
+
 One environment variable rather than a suite registry, a manifest, or a glob:
 the framework does not need to enumerate a tenant's suites, only to be pointed
 at one.

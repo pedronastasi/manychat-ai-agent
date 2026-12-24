@@ -108,6 +108,7 @@ export default tseslint.config(
       'src/backfill.ts',
       'src/insights.ts',
       'src/learning/commands.ts',
+      'src/metrics/command.ts',
       'src/cli.ts',
       'src/cli/**/*.ts',
       'src/evals/**/*.ts',

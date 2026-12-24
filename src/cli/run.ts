@@ -6,8 +6,9 @@ import type { Plugins } from '../plugins/plugins.ts';
 export const COMMANDS: Record<string, string> = {
   serve: 'Start the server (applies migrations at boot)',
   worker: 'Run the outbox and nudge workers',
-  eval: 'Run the eval suite at EVAL_DIR against CONFIG_DIR',
+  eval: 'Run the eval suite at EVAL_DIR against CONFIG_DIR (--runs <n>, --record <file>)',
   'eval conversations': 'Run the scripted conversations at EVAL_DIR twice (--validate: check only)',
+  'eval compare': 'Compare two files `agent eval --record` wrote (specs/059)',
   simulate: 'Send a Dynamic Block request to a running server',
   'config check': 'Validate config/ and environment, then exit',
   upgrade: 'Migrate config/ and eval suites to the installed version',
@@ -16,6 +17,7 @@ export const COMMANDS: Record<string, string> = {
   'insights review': 'Approve, edit, reject or retire playbook insights',
   'insights activate': 'Put a playbook version live once its eval passes',
   'insights report': 'Conversion rate by playbook version',
+  'metrics report': 'Contacts from first message to purchase, by week or by setup (specs/059)',
   'plugin new': 'Start a plugin from the agent’s example (--read or --write)',
 };
 
@@ -80,8 +82,9 @@ export async function run(argv: string[]): Promise<number | undefined> {
   // `upgrade` exists to rewrite a config the installed version cannot parse
   // yet, so it checks after migrating rather than before. `plugin new` reads
   // no config but `plugins.json`, and ends by printing the full check
-  // (specs/041).
-  if (cmd !== 'upgrade' && cmd !== 'plugin new' && !configIsValid(configDir)) return 1;
+  // (specs/041). `eval compare` reads two results files and no config (specs/059).
+  const checksItself = cmd === 'upgrade' || cmd === 'plugin new' || cmd === 'eval compare';
+  if (!checksItself && !configIsValid(configDir)) return 1;
 
   switch (cmd) {
     case 'serve': {
@@ -97,8 +100,18 @@ export async function run(argv: string[]): Promise<number | undefined> {
 
     case 'eval': {
       const { runEval } = await import('../evals/runner.ts');
-      await runEval();
+      await runEval(rest);
       return undefined;
+    }
+
+    case 'eval compare': {
+      const { runCompare } = await import('../evals/compare.ts');
+      return runCompare(rest);
+    }
+
+    case 'metrics report': {
+      const { runMetricsReport } = await import('../metrics/command.ts');
+      return runMetricsReport(rest);
     }
 
     case 'eval conversations': {
@@ -225,6 +238,7 @@ async function startWorkers(configDir: string) {
   const { createLogger } = await import('../observability/logger.ts');
   const { loadPlugins } = await import('../plugins/loader.ts');
   const { playbookSource, startLearning } = await import('../learning/wiring.ts');
+  const { Setups } = await import('../metrics/setup.ts');
 
   const env = loadEnv();
   const logger = createLogger(env.LOG_LEVEL);
@@ -241,6 +255,9 @@ async function startWorkers(configDir: string) {
 
   const migrated = await runMigrations(db);
   if (migrated.length > 0) logger.info({ migrations: migrated }, 'migrations applied');
+
+  const setups = new Setups({ db, env, files: () => configStore.files(), logger });
+  void setups.save();
 
   const manychat = manychatClientFor(env);
   const playbook = playbookSource(db, env, configStore.get(), logger);
@@ -264,6 +281,7 @@ async function startWorkers(configDir: string) {
     contacts: manychat,
     logger,
     modelAbortMs: env.MODEL_ABORT_MS,
+    setups,
   }).start();
 
   const stopLearning = await startLearning({
@@ -277,12 +295,15 @@ async function startWorkers(configDir: string) {
 
   process.on('SIGHUP', () => {
     const result = configStore.reload();
-    if (result.ok) logger.info('config reloaded');
-    else logger.error({ error: result.error }, 'config reload failed; keeping previous config');
+    if (result.ok) {
+      logger.info('config reloaded');
+      void setups.save();
+    } else logger.error({ error: result.error }, 'config reload failed; keeping previous config');
   });
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'shutting down');
+    setups.stop();
     await stopLearning();
     await stopNudges();
     await stopOutbox();

@@ -11,6 +11,7 @@ import { ContactOutbox } from '../turn/delivery.ts';
 import { withConversation } from '../turn/logger.ts';
 import { TurnRecorder } from '../turn/recorder.ts';
 import type { Tracing } from '../observability/tracing.ts';
+import type { Setups } from '../metrics/setup.ts';
 import { NudgeChecks } from './checks.ts';
 import { NudgeStore } from './store.ts';
 import type { CancelReason, ClaimedNudge } from './store.ts';
@@ -33,6 +34,8 @@ export interface NudgeWorkerOptions {
   modelAbortMs: number;
   /** Turn traces, when `TRACE_TURNS` names LangSmith (specs/052). */
   tracing?: Tracing | undefined;
+  /** The setup in force, read as each nudge starts (specs/059). */
+  setups?: Pick<Setups, 'current'> | undefined;
   batchSize?: number;
   pollIntervalMs?: number;
 }
@@ -86,6 +89,7 @@ export class NudgeWorker {
 
   private async runOne(nudge: ClaimedNudge, now: Date): Promise<NudgeResult> {
     const { rules, tools = NO_TOOLS } = this.opts.config();
+    const setupId = this.opts.setups?.current().id;
     const conversation = await this.store.byId(nudge.conversationId);
     if (!conversation) {
       await this.nudges.finish(nudge.id, 'skipped');
@@ -151,6 +155,7 @@ export class NudgeWorker {
         logger,
         stage,
         trace,
+        setupId,
       },
     );
     // Spent whether or not anything is sent: the call was made.

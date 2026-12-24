@@ -66,8 +66,13 @@ JSON edit and a restart — no prompt editing, no deploy.
 - `rate_limit` — per-subscriber turns per window
 - `historyDays` — how far back the model's history reaches, default 30
 - `idleResetHours` — hours of silence after which the turn cap resets, default 24 (`018`)
-- `learning` — optional: `language`, `convertedTag` and `maxRunCostUsd`, all required
-  within it; turns on learning from outcomes and needs a `funnel` field (`031`)
+- `learning` — optional: `language` and `maxRunCostUsd`, both required within
+  it, and `convertedTag`, required unless `PURCHASES_URL` is set and refused
+  when it is (`059`); turns on learning from outcomes and needs a `funnel` field
+  (`031`)
+- `metrics` — optional: `timeZone`, an IANA zone, required within it, and
+  `paidWithinDays`, default 14; what `agent metrics report` needs. It needs a
+  `funnel` field, since without one no contact is ever a prospect (`059`)
 
 ## `tools.json`
 
@@ -165,21 +170,23 @@ framework's. The contract is `044-tenant-prompt-section-overrides.md`.
 
 ## `.env`
 
-| Variable                  | Purpose                                                            |
-| ------------------------- | ------------------------------------------------------------------ |
-| `AGENT_MODEL`             | `provider:model`, e.g. `anthropic:claude-haiku-4-5`                |
-| `ANTHROPIC_API_KEY` etc.  | Only the active provider's key is required                         |
-| `MANYCHAT_SHARED_SECRET`  | Validates inbound Dynamic Block requests                           |
-| `MANYCHAT_API_TOKEN`      | Deferred delivery, for both calls in `002`                         |
-| `MANYCHAT_REPLY_FIELD`    | Custom field the reply text is written to                          |
-| `MANYCHAT_REPLY_FLOW_NS`  | Flow triggered to render that field                                |
-| `PUBLIC_BASE_URL`         | HTTPS base for `external_message_callback`; boot refuses `http://` |
-| `MANYCHAT_TOKEN_FIELD`    | Contact field holding the token (`019`)                            |
-| `CONTACT_TOKENS_ENFORCED` | Rollout flag for contact tokens (`019`); default `true`            |
-| `TRANSCRIPTION_MODEL`     | `provider:model` for voice notes and video soundtracks (`020`)     |
-| `TRUST_PROXY`             | Proxies whose `X-Forwarded-For` is believed (`017`)                |
-| `DATABASE_URL`            | Postgres                                                           |
-| `CHANNEL`                 | Capability profile, e.g. `whatsapp`                                |
+| Variable                  | Purpose                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `AGENT_MODEL`             | `provider:model`, e.g. `anthropic:claude-haiku-4-5`                                  |
+| `ANTHROPIC_API_KEY` etc.  | Only the active provider's key is required                                           |
+| `MANYCHAT_SHARED_SECRET`  | Validates inbound Dynamic Block requests                                             |
+| `MANYCHAT_API_TOKEN`      | Deferred delivery, for both calls in `002`                                           |
+| `PURCHASES_URL`           | The tenant's sales system, over HTTPS; which contacts bought and when (`059`)        |
+| `PURCHASES_TOKEN`         | Its bearer credential, 32 characters or more; set with the URL or not at all (`059`) |
+| `MANYCHAT_REPLY_FIELD`    | Custom field the reply text is written to                                            |
+| `MANYCHAT_REPLY_FLOW_NS`  | Flow triggered to render that field                                                  |
+| `PUBLIC_BASE_URL`         | HTTPS base for `external_message_callback`; boot refuses `http://`                   |
+| `MANYCHAT_TOKEN_FIELD`    | Contact field holding the token (`019`)                                              |
+| `CONTACT_TOKENS_ENFORCED` | Rollout flag for contact tokens (`019`); default `true`                              |
+| `TRANSCRIPTION_MODEL`     | `provider:model` for voice notes and video soundtracks (`020`)                       |
+| `TRUST_PROXY`             | Proxies whose `X-Forwarded-For` is believed (`017`)                                  |
+| `DATABASE_URL`            | Postgres                                                                             |
+| `CHANNEL`                 | Capability profile, e.g. `whatsapp`                                                  |
 
 `AGENT_MODEL` is the whole model-agnosticism story: changing provider is an env
 edit and a restart, with no code change (Constitution C2). Model IDs carry no

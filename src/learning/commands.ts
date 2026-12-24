@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline/promises';
 import { loadEnv, loadTenantConfig, reservedNames } from '../config/loader.ts';
 import { evalDir, suiteHash } from '../evals/cases.ts';
 import { manychatClientFor } from '../channels/manychat/client.ts';
+import { purchaseLookupFor } from '../metrics/purchases.ts';
 import { resolveChatModelOnUse } from '../agent/registry.ts';
 import { openDatabase } from './database.ts';
 import { Analyst, ANALYST_SETTINGS } from './analyst.ts';
@@ -51,6 +52,8 @@ export async function runInsights(args: readonly string[]): Promise<number> {
   }
   const db = await openDatabase(env);
   const tenantId = env.TENANT_ID;
+  const contacts = manychatClientFor(env);
+  const purchases = purchaseLookupFor(env, contacts);
 
   switch (command) {
     case 'run': {
@@ -62,7 +65,8 @@ export async function runInsights(args: readonly string[]): Promise<number> {
         db,
         tenantId,
         config: () => config,
-        contacts: manychatClientFor(env),
+        contacts,
+        purchases,
         analyst: new Analyst({
           model: resolveChatModelOnUse(env.INSIGHT_MODEL, ANALYST_SETTINGS, 'INSIGHT_MODEL'),
           modelSpec: env.INSIGHT_MODEL,
@@ -103,7 +107,7 @@ export async function runInsights(args: readonly string[]): Promise<number> {
     }
     default: {
       console.log(REPORT_HEADER);
-      const rates = await report(db, tenantId, config, manychatClientFor(env));
+      const rates = await report(db, tenantId, config, { contacts, purchases });
       for (const line of formatReport(rates)) console.log(line);
       return 0;
     }

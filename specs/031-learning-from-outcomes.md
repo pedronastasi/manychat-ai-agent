@@ -55,7 +55,9 @@ conversion only, `042`'s word for a sale a person has confirmed.
 ```
 
 - `convertedTag` (`enrolledTag` before `042`) is the ManyChat tag name a person sets when they see a
-  payment (`023`). It stays server-side; the model never sees it.
+  payment (`023`). It stays server-side; the model never sees it. It is
+  required unless `PURCHASES_URL` names the tenant's sales system, and refused
+  when it does, so "paid" has one meaning (`059`).
 - `language` is what the analyst writes proposals in: the reviewer's language,
   normally that of `config/prompt.md`. Proposals live in Postgres, outside the
   repository, under the same carve-out as tenant config (C9, `005`).
@@ -79,7 +81,10 @@ A contact is in a run's cohort when:
 The job then reads each cohort contact's tags through `ContactReader` and
 labels them `converted` if they carry `convertedTag`, `not_converted`
 otherwise. A read that fails drops the contact from the run; it is never
-labelled `not_converted` by default. Reads are paced at **one per second**, below the
+labelled `not_converted` by default. With `PURCHASES_URL` set, no tag is read:
+the sales system is asked who bought (`059`), and a contact is `converted` for
+a purchase after their first message. A request that fails ends the run
+`failed`, since an unread purchase is not a lost sale. Tag reads are paced at **one per second**, below the
 limiter's burst, so the job never takes capacity from live turns.
 
 With fewer than **20** contacts on either side, the run makes no analyst call
@@ -233,9 +238,10 @@ prompt produced, records null. It holds a version id, not insight text.
 
 `pnpm insights:report` reports, per version, the conversion rate of contacts
 whose first `offered` write was performed on a turn that ran with that
-version, read with the same 14-day settle and the same tag read as the
-cohort. It is read beside `023`'s two rates and never combined with them; no command
-computes those yet, so the report's header says so.
+version, read with the same 14-day settle and the same source of who paid as
+the cohort. It is read beside the link-sent and paid rates of
+`agent metrics report` (`059`), which its header names, and never combined with
+them.
 
 This is a before-and-after reading, not a controlled one. A version activated
 the week an ad campaign changed is credited with the campaign's effect, and
