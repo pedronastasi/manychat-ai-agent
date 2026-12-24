@@ -284,7 +284,7 @@ describe('English is a note where the tenant does not write it (specs/001 V7 V8 
   it('V9: is off with no languages, or with English among them', () => {
     const draft = plainReply([`${PLAIN}. (${NOTE})`]);
     expect(carriesWorkingNotes(draft)).toBe(false);
-    for (const replyLanguages of [[], ['en'], ['es', 'en-GB'], ['EN']]) {
+    for (const replyLanguages of [[], ['en'], ['es', 'en-GB'], ['EN'], ['eng']]) {
       expect(carriesWorkingNotes(draft, [], { ...spanishTenant, replyLanguages })).toBe(false);
     }
   });
