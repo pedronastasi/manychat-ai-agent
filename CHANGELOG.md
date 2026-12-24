@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.41.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.40.2...v0.41.0) (2026-12-24)
+
+
+### Features
+
+* treat English as a working note where the tenant does not write it (spec 001) ([84014b5](https://github.com/pedronastasi/manychat-ai-agent/commit/84014b5f11aa343184138d5e7bc46488388b4d09))
+* treat English as a working note where the tenant does not write it (spec 001) ([0411ab2](https://github.com/pedronastasi/manychat-ai-agent/commit/0411ab2101471784f3a2b7745bedac6d036c8025))
+
+
+### Specs and Docs
+
+* treat English as a working note where the tenant does not write it (spec 001) ([a277602](https://github.com/pedronastasi/manychat-ai-agent/commit/a277602cc628c7bf5d7764ab2456c9fa971d8f65))
+
 ## [0.40.2](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.40.1...v0.40.2) (2026-12-23)
 
 
