@@ -83,6 +83,12 @@ short answer to a qualification question preserves the previously requested
 offering. Only an unknown choice calls for an offering question; the flow gate
 and the lock after `offered` are unchanged.
 
+When the offering field lists the words that name each offering (`060`), a
+choice or a clear fit is not enough by itself: the contact, or the agent's
+message they are answering, must also have named the offering, or the write
+returns `not_named`. Recording the offering the contact already has needs no
+such word.
+
 ### The server learns the offering from the inbound request
 
 Filtering flows needs the offering before the model runs, and `get_contact` runs

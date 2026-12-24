@@ -289,6 +289,7 @@ export class TurnHandler {
       channel: inbound.channel,
       // Unbound, it has no facts of this contact to read (specs/055, specs/019).
       namesStep: bound,
+      logger,
       trace,
     };
     const answered: Promise<Completion> = media

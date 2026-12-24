@@ -1,5 +1,6 @@
 ---
-status: specified
+status: implemented
+implemented: 2026-12-24
 constitution: [C3, C4, C5, C8]
 ---
 
@@ -94,6 +95,10 @@ value appears in one of these:
    "Yes", "that one" and "the second" name nothing, and are how contacts
    answer.
 
+A follow-up turn (`025`) has no current message, so its rule 2 is the agent's
+last turn before the contact's latest message. What the agent wrote after that
+has not been answered, and proves nothing.
+
 An older agent message proves nothing. The agent presents every offering sooner
 or later, so counting all of its messages would accept any write from then on.
 Neither does what the model is writing on this turn, what a page read returned
@@ -120,6 +125,9 @@ offering locked from `offered` stays locked however clearly it is named (`028`,
   be one. `intensive` matches in `/courses/intensive-2027` and not in
   `intensively`; `/courses/two-days` begins with a slash, so it matches straight
   after a host name, in `https://example.com/courses/two-days`.
+
+Only text is searched. A photo that shows the name proves nothing by itself, and
+the value can be recorded once either side writes it.
 
 The contact's text is searched and never obeyed (C4). A contact who writes a
 term can get that value recorded, which is what naming it means.
@@ -165,7 +173,7 @@ stay useful.
 
 ## What this changes in other specs
 
-Amended in the pull request that implements this one:
+Amended in the pull request that implemented this one:
 
 - `003`: `fields[]` gains `namedBy`, with its load failures.
 - `012`: a `set_field` may be refused with `not_named`.

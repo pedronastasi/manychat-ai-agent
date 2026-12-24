@@ -143,7 +143,8 @@ than there are.
 Unlike a stage, an offering has no order to compare, so the rule reads the
 contact's recorded turns: once any of them holds a performed write to the
 offering field, however old, the event is spent. A write that failed or was
-discarded spends nothing, and the next one carries the event. The same race
+discarded spends nothing, and the next one carries the event. Nor does one
+refused as `not_named` (`060`), which is never performed. The same race
 between two deferred turns applies as for a stage.
 
 When one turn writes two offerings, the first carries the event and the second

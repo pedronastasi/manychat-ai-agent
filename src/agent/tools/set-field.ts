@@ -3,14 +3,14 @@ import { z } from 'zod';
 import { LINK_SENT, PROSPECT } from '../../contracts/config.ts';
 import type { SendFlowAction } from '../flows.ts';
 import { eventFor, offeringEventFor } from './contact-actions.ts';
-import { idsOf, STAGED } from './copy.ts';
+import { idsOf, NOT_NAMED_NOTE, STAGED } from './copy.ts';
 import { OFFERING_LOCKED_FROM, openingFlow, stageIndex } from './lookups.ts';
-import { fitsOffering, NOT_PROSPECT } from './turn.ts';
+import { fitsOffering, NOT_NAMED, NOT_PROSPECT } from './turn.ts';
 import type { ToolTurn } from './turn.ts';
 
 /**
  * `set_field`: the tenant's enum fields, the funnel, the offering and intent
- * among them (specs/012, 023, 028, 032, 034, 045).
+ * among them (specs/012, 023, 028, 032, 034, 045, 060).
  */
 export function addSetField(turn: ToolTurn, tools: AgentTools) {
   const { config, stage, contact, options, funnel, intent, offering } = turn;
@@ -59,6 +59,13 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
       return sent ? { flowSent: tied.id } : { flowRefused: tied.id };
     };
 
+    // The id and the value only, never the words it was looked for in (C5). A
+    // tenant whose list misses a word contacts use finds out here (specs/060).
+    const notNamed = (field: string, value: string) => {
+      options.logger?.info({ tool: 'set_field', field, value }, 'field value not named');
+      return NOT_NAMED;
+    };
+
     const write = async ({ field, value }: { field: string; value: string }) => {
       if (field === intent?.id) {
         // Intent moves one way, and `prospect` is final (specs/034 § Intent
@@ -85,6 +92,7 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
       const floor = turn.stageFloor();
       if (field === funnel?.id && stageIndex(value) < floor) return { staged: false };
       if (field !== offering?.id) {
+        if (!turn.valueNamed(fields.get(field)!, value)) return notNamed(field, value);
         // The server's measurement of the write, never the model's choice
         // (specs/027 § An event is a measurement).
         const event = field === funnel?.id ? eventFor(config, contact, value) : undefined;
@@ -104,6 +112,7 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
       if (!offering?.switchable && turn.stageFloor() >= stageIndex(OFFERING_LOCKED_FROM)) {
         return { staged: false };
       }
+      if (!turn.valueNamed(offering, value)) return notNamed(field, value);
       const before = turn.turnOffering();
       const event = offeringEventFor(config, contact, stage, value);
       const staged = stage.stage({
@@ -126,8 +135,10 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
       };
     };
 
+    // Only a tenant that lists terms can get the refusal the note explains.
+    const notes = config.fields.some(field => field.namedBy) ? [NOT_NAMED_NOTE, STAGED] : [STAGED];
     tools.set_field = agentTool('set_field', {
-      description: `Record one of these choices on the contact.\n${listing}\n${STAGED}`,
+      description: ['Record one of these choices on the contact.', listing, ...notes].join('\n'),
       // Never free text (specs/012 § Free-text field values are refused). The
       // enum covers every field's values; the refinement holds each value to
       // its own field.

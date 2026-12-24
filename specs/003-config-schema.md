@@ -89,8 +89,8 @@ the agent is offered no tools and behaves as it did before `012`.
   the server sends the flow (`032`)
 - `tags[]` — `id`, `tag`, `description`
 - `fields[]` — `id`, `field`, `values` (at least one, unique), `description`,
-  optional `funnel` (`023`), `offering` (`028`), `switchable` (`045`) and
-  `intent` (`034`)
+  optional `funnel` (`023`), `offering` (`028`), `switchable` (`045`),
+  `intent` (`034`) and `namedBy`, a list of terms for each of the values (`060`)
 - `readable` — `tags[]` and `fields[]` in the shapes above, which `get_contact`
   returns but no tool writes (`024`)
 - `notes[]` — `id`, `field`, `maxLength` (at most 500), `neverRendered` (must be
@@ -149,6 +149,11 @@ checked against `catalog.json` when both load, so a catalog edit that drops an
 offering fails the reload until `tools.json` drops it too. A field or flow that
 still carries `course`, or a `learning` block with `enrolledTag`, fails at load
 naming the key and `agent upgrade` (`042`).
+
+A field's `namedBy` has at least one term for every one of its values and no
+other key, no term is blank, and none names two values once case, accents,
+percent-encoding and white space are ignored. The `funnel` and `intent` fields
+may not carry it. The terms are never shown to the model (`060`).
 
 Loading also refuses a flow or event whose `flowNs`, or any value of its map,
 is `MANYCHAT_REPLY_FLOW_NS` or a channel's own reply flow (`048`), a

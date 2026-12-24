@@ -26,6 +26,10 @@ export const catalogOf = (
 export const STAGED =
   'The action is staged, not performed: it happens after your reply is sent, and not at all if the turn escalates.';
 
+/** Why `set_field` may refuse a value nobody named (specs/060). */
+export const NOT_NAMED_NOTE =
+  'The reason not_named means nobody has named that value in the conversation: carry on without it, and ask only if your reply needs the answer. It is not a reason to escalate, nor to tell the contact that anything failed.';
+
 export const SENT_NOW =
   'The flow is sent when you call this, before your reply: the contact receives it first and your reply follows it. Do not repeat what it contains. The result says whether it went out.';
 
