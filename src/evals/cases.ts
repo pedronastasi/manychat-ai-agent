@@ -7,12 +7,14 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { z } from 'zod';
 import type { AgentReply } from '../contracts/agent.ts';
 import type { Catalog } from '../contracts/config.ts';
 import type { ContactActions } from '../agent/tools.ts';
 import { endsWithQuestion, findUngroundedPrices, hasFieldEcho } from '../agent/guardrails.ts';
 import { FENCE, FENCE_END, PROMPT_MARKERS } from '../agent/prompt.ts';
+import { caseFiles } from './files.ts';
 
 /** The framework's own suite. A tenant points EVAL_DIR at its own (specs/009). */
 export const DEFAULT_EVAL_DIR = 'evals/golden';
@@ -115,19 +117,102 @@ export function evalDir(env: NodeJS.ProcessEnv = process.env): string {
 
 /**
  * Identifies the suite by its cases, so an eval record says which suite it
- * was run against and a changed suite needs a new record (specs/031).
+ * was run against and a changed suite needs a new record (specs/031). A suite
+ * that is one file hashes to that file's bytes, as it did before suites could be
+ * split, so its records still match.
  */
 export function suiteHash(dir: string): string {
-  return createHash('sha256')
-    .update(readFileSync(`${dir}/cases.jsonl`))
-    .digest('hex');
+  const hash = createHash('sha256');
+  suiteFiles(dir).forEach((file, index) => {
+    if (index > 0) hash.update('\n');
+    hash.update(readFileSync(file));
+  });
+  return hash.digest('hex');
+}
+
+/** One case file of a suite, under the name `--file` selects it by. */
+export interface CaseFile {
+  name: string;
+  cases: Case[];
+}
+
+function suiteFiles(dir: string): string[] {
+  const files = caseFiles(dir);
+  if (files.length === 0) throw new Error(`no cases.jsonl and no cases/*.jsonl in ${dir}`);
+  // Only `cases.jsonl` and `cases/cases.jsonl` can share a name, and `--file cases`
+  // would then run both.
+  const names = files.map(file => basename(file));
+  if (new Set(names).size < names.length) {
+    throw new Error(`${dir} has both cases.jsonl and cases/cases.jsonl: rename the second`);
+  }
+  return files;
+}
+
+/**
+ * The suite by file. An id that two cases share fails the load: results are
+ * kept by id, so one of the two would vanish from them unseen.
+ */
+export function loadCaseFiles(dir: string): CaseFile[] {
+  const seen = new Map<string, string>();
+  return suiteFiles(dir).map(file => ({
+    name: basename(file, '.jsonl'),
+    cases: readFileSync(file, 'utf8')
+      .split('\n')
+      .flatMap((line, index) => {
+        if (!line.trim()) return [];
+        const testCase = parseCase(line, `${file}:${index + 1}`);
+        const first = seen.get(testCase.id);
+        if (first !== undefined) {
+          throw new Error(`case "${testCase.id}" is in ${first} and again in ${file}`);
+        }
+        seen.set(testCase.id, file);
+        return [testCase];
+      }),
+  }));
+}
+
+function parseCase(line: string, where: string): Case {
+  try {
+    return Case.parse(JSON.parse(line));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`${where}: ${reason}`, { cause: error });
+  }
 }
 
 export function loadCases(dir: string): Case[] {
-  return readFileSync(`${dir}/cases.jsonl`, 'utf8')
-    .split('\n')
-    .filter(line => line.trim())
-    .map(line => Case.parse(JSON.parse(line)));
+  return loadCaseFiles(dir).flatMap(file => file.cases);
+}
+
+/** Which part of a suite to run: a case must be in one of `files` and match one of `cases`. */
+export interface Selection {
+  /** File names without the folder or `.jsonl`. Empty selects every file. */
+  files: readonly string[];
+  /** Text to find in a case's id. Empty selects every case. */
+  cases: readonly string[];
+}
+
+/**
+ * The cases a selection names, in suite order. A name that selects nothing is an
+ * error, not a smaller run: a typo must not read as cases that passed.
+ */
+export function selectCases(suite: readonly CaseFile[], selection: Selection): Case[] {
+  for (const name of selection.files) {
+    if (!suite.some(file => file.name === name)) {
+      const names = suite.map(file => file.name).join(', ');
+      throw new Error(`no case file "${name}": the suite has ${names}`);
+    }
+  }
+  const inFiles = suite
+    .filter(file => selection.files.length === 0 || selection.files.includes(file.name))
+    .flatMap(file => file.cases);
+  for (const text of selection.cases) {
+    if (!inFiles.some(testCase => testCase.id.includes(text))) {
+      throw new Error(`no case id contains "${text}"`);
+    }
+  }
+  if (selection.cases.length === 0) return inFiles;
+  return inFiles.filter(testCase => selection.cases.some(text => testCase.id.includes(text)));
 }
 
 /**

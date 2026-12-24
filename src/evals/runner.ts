@@ -13,8 +13,9 @@ import {
   classify,
   evalDir,
   findFailures,
-  loadCases,
+  loadCaseFiles,
   reviewCriteria,
+  selectCases,
   suiteHash,
 } from './cases.ts';
 import {
@@ -30,7 +31,7 @@ import type { Grade, GroupCalibration } from './judge.ts';
 import { resolveChatModelOnUse } from '../agent/registry.ts';
 import { isRealModel, NO_PLAYBOOK } from '../learning/gate.ts';
 import type { ActivePlaybook } from '../learning/playbook.ts';
-import type { Status } from './cases.ts';
+import type { Selection, Status } from './cases.ts';
 import { measure, ResultsFile } from './results.ts';
 import type { Results } from './results.ts';
 import { hashConfigFiles } from '../config/files.ts';
@@ -84,21 +85,34 @@ export interface EvalOptions {
   runs: number;
   /** Where the results are written, for `agent eval compare` (specs/059). */
   record?: string | undefined;
+  /** The part of the suite to run; the whole suite when absent (specs/009). */
+  only?: Selection | undefined;
 }
+
+const USAGE =
+  'Usage: agent eval [--runs <n>] [--record <file> | [--file <name>]... [--case <text>]...]';
 
 /** The command's options, or undefined when they are not ones it has. */
 export function evalOptions(args: readonly string[]): EvalOptions | undefined {
   try {
     const { values } = parseArgs({
       args: [...args],
-      options: { runs: { type: 'string' }, record: { type: 'string' } },
+      options: {
+        runs: { type: 'string' },
+        record: { type: 'string' },
+        file: { type: 'string', multiple: true },
+        case: { type: 'string', multiple: true },
+      },
     });
-    const { runs, record } = values;
-    if (record === '') return undefined;
+    const { runs, record, file: files = [], case: ids = [] } = values;
+    if (record === '' || files.includes('') || ids.includes('')) return undefined;
+    const only = files.length + ids.length > 0 ? { files, cases: ids } : undefined;
+    // A results file stands for the suite its hash names, not a part of it.
+    if (record !== undefined && only) return undefined;
     const count =
       runs === undefined ? (record === undefined ? 1 : DEFAULT_RECORDED_RUNS) : Number(runs);
     if (!Number.isInteger(count) || count < 1) return undefined;
-    return { runs: count, record };
+    return { runs: count, record, only };
   } catch {
     return undefined;
   }
@@ -107,7 +121,7 @@ export function evalOptions(args: readonly string[]): EvalOptions | undefined {
 export async function runEval(args: readonly string[] = []): Promise<void> {
   const options = evalOptions(args);
   if (!options) {
-    console.error('Usage: agent eval [--runs <n>] [--record <file>]');
+    console.error(USAGE);
     process.exit(2);
   }
   const env = loadEnv();
@@ -119,7 +133,9 @@ export async function runEval(args: readonly string[] = []): Promise<void> {
   // Offered as in production, so a suite can assert a plugin tool is chosen.
   // Nothing staged here is performed (specs/036).
   const plugins = await loadPlugins(configDir);
-  const cases = loadCases(suiteDir);
+  const suite = loadCaseFiles(suiteDir);
+  const suiteSize = suite.reduce((total, file) => total + file.cases.length, 0);
+  const cases = options.only ? selectCases(suite, options.only) : suite.flatMap(file => file.cases);
 
   // A playbook version rendered into the prompt, to be evaluated before it
   // goes live (specs/031 § A version goes live only after a real-model eval).
@@ -351,12 +367,19 @@ export async function runEval(args: readonly string[] = []): Promise<void> {
     const summary = `${count('passed')} passed   ${failed} failed   ${reviewed} to review`;
     console.log(`\n  ${summary}   p95 ${p95}ms   cost $${cost.toFixed(4)}\n`);
   }
-  await recordEvals(env, {
-    playbookHash: playbook?.contentHash ?? NO_PLAYBOOK,
-    suiteHash: suiteHash(suiteDir),
-    model: env.AGENT_MODEL,
-    runs,
-  });
+  if (options.only) {
+    // `insights activate` reads a record as the whole suite's (specs/031).
+    console.log(
+      `  ${YELLOW}part of the suite: ${cases.length} of ${suiteSize} cases, no eval record written${RESET}\n`,
+    );
+  } else {
+    await recordEvals(env, {
+      playbookHash: playbook?.contentHash ?? NO_PLAYBOOK,
+      suiteHash: suiteHash(suiteDir),
+      model: env.AGENT_MODEL,
+      runs,
+    });
+  }
   if (options.record !== undefined) {
     console.log(`  results written to ${options.record}, for agent eval compare\n`);
   }

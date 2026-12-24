@@ -169,8 +169,8 @@ this spec:
 An eval case's `contact.course` and `contact.advert_course` (`009`) become
 `contact.offering` and `contact.advert_offering`. A renamed eval case field is
 breaking by the same `033` definition, and a tenant's suite lives in its
-project beside `config/`, so `agent upgrade` rewrites every
-`evals/*/cases.jsonl` under the working directory, and the one under `EVAL_DIR`
+project beside `config/`, so `agent upgrade` rewrites every case file of the
+suites in `evals/*/` under the working directory, and of the one at `EVAL_DIR`
 when it is set elsewhere, with the same migration. It cannot rely on `EVAL_DIR`
 alone: a project scaffolded by `035` sets it only inside its `eval` script, so
 a bare `agent upgrade` would fall back to `evals/golden`, which a tenant project

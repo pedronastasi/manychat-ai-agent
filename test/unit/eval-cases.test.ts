@@ -4,8 +4,11 @@
  * The assertions themselves, not a model call: these run against a reply built
  * in the test, which is the whole reason `cases.ts` is separate from `run.ts`.
  */
-import { describe, it, expect } from 'vitest';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import {
   Case,
   DEFAULT_EVAL_DIR,
@@ -15,6 +18,9 @@ import {
   evalDir,
   loadCases,
 } from '../../evals/cases.ts';
+import { loadCaseFiles, selectCases, suiteHash } from '../../src/evals/cases.ts';
+import { caseFiles } from '../../src/evals/files.ts';
+import { evalOptions } from '../../src/evals/runner.ts';
 import { loadTenantConfig } from '../../src/config/loader.ts';
 import type { AgentReply } from '../../src/contracts/agent.ts';
 
@@ -37,7 +43,7 @@ const base = { id: 'test', text: 'hello', expect: { escalate: false } };
 describe('suite loading (specs/009 § A suite is selected the way the config already is)', () => {
   it('parses every committed suite', () => {
     const suites = readdirSync('evals', { withFileTypes: true })
-      .filter(entry => entry.isDirectory() && existsSync(`evals/${entry.name}/cases.jsonl`))
+      .filter(entry => entry.isDirectory() && caseFiles(`evals/${entry.name}`).length > 0)
       .map(entry => `evals/${entry.name}`);
 
     expect(suites.length).toBeGreaterThan(0);
@@ -47,6 +53,105 @@ describe('suite loading (specs/009 § A suite is selected the way the config alr
   it('defaults to the golden set and honours EVAL_DIR', () => {
     expect(evalDir({})).toBe(DEFAULT_EVAL_DIR);
     expect(evalDir({ EVAL_DIR: 'evals/tenant' })).toBe('evals/tenant');
+  });
+});
+
+describe('a suite split into files (specs/009 V5)', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'agent-suite-'));
+  });
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const line = (id: string) => `${JSON.stringify({ ...base, id })}\n`;
+  const write = (file: string, text: string) => {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  };
+  const ids = (cases: Case[]) => cases.map(testCase => testCase.id);
+
+  it('runs cases.jsonl first, then cases/ by name, and reads no other file', () => {
+    write('cases/payment.jsonl', line('pay-link'));
+    write('cases/objections.jsonl', line('too-dear') + line('refund'));
+    write('cases.jsonl', line('hello'));
+    write('conversations.jsonl', 'not a case\n');
+    write('calibration.jsonl', 'not a case\n');
+    write('cases/notes.md', 'not a case\n');
+
+    expect(loadCaseFiles(dir).map(file => file.name)).toEqual(['cases', 'objections', 'payment']);
+    expect(ids(loadCases(dir))).toEqual(['hello', 'too-dear', 'refund', 'pay-link']);
+  });
+
+  it('needs no cases.jsonl, but does need a case file', () => {
+    expect(() => loadCases(dir)).toThrow('no cases.jsonl and no cases/*.jsonl');
+    expect(() => suiteHash(dir)).toThrow('no cases.jsonl and no cases/*.jsonl');
+    write('cases/payment.jsonl', line('pay-link'));
+    expect(ids(loadCases(dir))).toEqual(['pay-link']);
+  });
+
+  it('refuses cases/cases.jsonl beside cases.jsonl, which --file could not tell apart', () => {
+    write('cases/cases.jsonl', line('second'));
+    expect(ids(loadCases(dir))).toEqual(['second']);
+    write('cases.jsonl', line('first'));
+    expect(() => loadCases(dir)).toThrow('rename the second');
+  });
+
+  it('refuses an id two files share, naming both', () => {
+    write('cases/a.jsonl', line('same'));
+    write('cases/b.jsonl', line('same'));
+    expect(() => loadCases(dir)).toThrow(/"same" is in .*a\.jsonl and again in .*b\.jsonl/);
+  });
+
+  it('names the file and line of a case that does not parse', () => {
+    write('cases/a.jsonl', `${line('fine')}\n{"id":"broken"}\n`);
+    expect(() => loadCases(dir)).toThrow(/a\.jsonl:3: /);
+  });
+
+  it('hashes every file, and a one-file suite to the bytes of that file', () => {
+    write('cases.jsonl', line('hello'));
+    const single = createHash('sha256').update(line('hello')).digest('hex');
+    expect(suiteHash(dir)).toBe(single);
+
+    write('cases/payment.jsonl', line('pay-link'));
+    const split = suiteHash(dir);
+    expect(split).not.toBe(single);
+    write('cases/payment.jsonl', line('pay-other'));
+    expect(suiteHash(dir)).not.toBe(split);
+  });
+
+  it('selects by file, by text in the id, and by both', () => {
+    write('cases/objections.jsonl', line('price-too-dear') + line('refund'));
+    write('cases/payment.jsonl', line('price-link') + line('transfer'));
+    const select = (files: string[], cases: string[]) =>
+      ids(selectCases(loadCaseFiles(dir), { files, cases }));
+
+    expect(select(['payment'], [])).toEqual(['price-link', 'transfer']);
+    expect(select([], ['price', 'refund'])).toEqual(['price-too-dear', 'refund', 'price-link']);
+    expect(select(['payment'], ['price'])).toEqual(['price-link']);
+    expect(() => select(['paymnt'], [])).toThrow(
+      'no case file "paymnt": the suite has objections, payment',
+    );
+    // Each text has to match, so one good name cannot hide a typo beside it.
+    expect(() => select([], ['price', 'refnud'])).toThrow('no case id contains "refnud"');
+    expect(() => select(['payment'], ['refund'])).toThrow('no case id contains "refund"');
+  });
+
+  it('takes the selection from the command, and never with --record', () => {
+    expect(evalOptions(['--file', 'a', '--file', 'b', '--case', 'x', '--runs', '2'])).toEqual({
+      runs: 2,
+      only: { files: ['a', 'b'], cases: ['x'] },
+    });
+    expect(evalOptions([])?.only).toBeUndefined();
+    for (const bad of [
+      ['--file', ''],
+      ['--case', ''],
+      ['--record', 'x.json', '--file', 'a'],
+      ['--record', 'x.json', '--case', 'x'],
+    ]) {
+      expect(evalOptions(bad)).toBeUndefined();
+    }
   });
 });
 

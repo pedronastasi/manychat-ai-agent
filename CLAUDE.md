@@ -44,15 +44,16 @@ Runs with no API key and no database (mock model + embedded PGlite).
 | `pnpm docs:build`                    | Build the docs site (specs/014); fails on dead links       |
 | `pnpm docs:dev`                      | Docs site dev server                                       |
 
-`EVAL_DIR` selects the eval suite (default `evals/golden`) and `CONFIG_DIR` the
-tenant it runs against — see `specs/009-tenant-eval-suites.md`. `PLAYBOOK_VERSION`
-runs it with a playbook version that is not live yet, which `insights:activate`
-needs a real-model record of — see `specs/031-learning-from-outcomes.md`.
-`EVAL_JUDGE_MODEL` names a judge that grades `review` criteria and the rubric,
-only in the groups that pass calibration on that run — see
-`specs/016-model-graded-evals.md`. `pnpm eval --record <file>` runs it three times
-and keeps the measures `eval:compare` reads — see
-`specs/059-a-change-is-judged-offline-then-watched.md`.
+`pnpm eval --file <name>` or `--case <text>` runs part of a suite while tuning;
+only a whole run writes a record. `EVAL_DIR` selects the eval suite (default
+`evals/golden`) and `CONFIG_DIR` the tenant it runs against — see
+`specs/009-tenant-eval-suites.md`. `PLAYBOOK_VERSION` runs it with a playbook
+version that is not live yet, which `insights:activate` needs a real-model record
+of — see `specs/031-learning-from-outcomes.md`. `EVAL_JUDGE_MODEL` names a judge
+that grades `review` criteria and the rubric, only in the groups that pass
+calibration on that run — see `specs/016-model-graded-evals.md`. `pnpm eval
+--record <file>` runs it three times and keeps the measures `eval:compare` reads —
+see `specs/059-a-change-is-judged-offline-then-watched.md`.
 
 ## Tech stack
 
