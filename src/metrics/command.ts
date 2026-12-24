@@ -10,7 +10,7 @@ import type { Database } from '../db/client.ts';
 import { setups } from '../db/schema.ts';
 import { readTags } from '../learning/cohort.ts';
 import { openDatabase } from '../learning/database.ts';
-import { contactsOf, funnelRow, unaccounted } from './funnel.ts';
+import { contactsOf, funnelRow, NO_AGENT_TURN, unaccounted, UNRECORDED } from './funnel.ts';
 import type { ContactFacts, FunnelRules, Paid } from './funnel.ts';
 import { purchaseLookupFor, PurchasesUnavailable } from './purchases.ts';
 import type { ContactRecords, PurchaseLookup } from './purchases.ts';
@@ -172,9 +172,12 @@ async function setupRows(
       groups.get(id)!,
     ),
   );
-  // A setup whose row was not written yet is still a group of its own.
+  // A setup whose row was not written yet is still a group of its own. The
+  // contacts come from the database in no order, so the rest are given one.
+  const place = (id: string) => [UNRECORDED, NO_AGENT_TURN].indexOf(id);
   const rest = [...groups]
     .filter(([id]) => !recorded.has(id))
+    .sort(([first], [second]) => place(first) - place(second) || first.localeCompare(second, 'en'))
     .map(([id, members]) =>
       row(/^[0-9a-f]{64}$/.test(id) ? `Setup ${id.slice(0, 8)}` : `Setup: ${id}`, members),
     );

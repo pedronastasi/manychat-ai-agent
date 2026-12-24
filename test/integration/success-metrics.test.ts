@@ -535,14 +535,16 @@ describe('by setup (specs/059 V6)', () => {
       { after: 1, setup: SETUP_B, actions: [PROSPECT] },
     ]);
     await contact('stayed', WEEK_1, [{ setup: SETUP_A }, { after: 1, setup: SETUP_B }]);
-    await contact('old', WEEK_1, [{ setup: null, outcome: 'escalated_model' }]);
     await contact('unanswered', WEEK_1, []);
+    await contact('old', WEEK_1, [{ setup: null, outcome: 'escalated_model' }]);
+    await contact('unwritten', WEEK_1, [{ setup: 'c'.repeat(64) }]);
     const system = salesSystem([{ id: 'buyer', at: later(WEEK_1, -5) }]);
     const built = await report({ purchases: lookup(system) }, { bySetup: true });
 
     expect(built.rows.map(({ title, row }) => [title, row.contacts, row.otherSetup])).toEqual([
       [expect.stringMatching(/^Setup aaaaaaaa {3}agent 1\.0\.0, mock:demo/), 1, 1],
       [expect.stringMatching(/^Setup bbbbbbbb {3}agent 1\.1\.0/), 2, 0],
+      ['Setup cccccccc', 1, 0],
       ['Setup: unrecorded', 1, 0],
       ['Setup: no agent turn', 1, 0],
     ]);
