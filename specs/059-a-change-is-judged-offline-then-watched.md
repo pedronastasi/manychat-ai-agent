@@ -197,10 +197,11 @@ paid figure can still rise.
 
 ### By setup, a contact belongs to the one that made them a prospect
 
-Config changes while people are talking. With `--by setup`, a contact is
-counted under the setup of the turn that recorded `prospect`. One who never
-became a prospect, or had already bought, is counted under the setup of the
-first agent turn they got, so the groups add up to the total. The group also
+Config changes while people are talking. With `--by setup`, a contact with
+a `prospect` write is counted under the setup of the turn that made it, whether
+or not they had already bought. One without is counted under the setup of the
+first agent turn they got. The groups so add up to the total, and do not depend
+on knowing who bought. The group also
 prints how many of its contacts were later answered under another setup, since
 those say less about it.
 
@@ -282,8 +283,7 @@ to know who bought:
 
 A failed lookup exits 1, and never prints 0 for a line it could not count. With
 no source, the header says that buyers could not be taken out of `Prospects`. In
-both cases `--by setup` places a contact by their `prospect` write alone, and
-`--compare` gives no word to a line that either period could not count.
+both cases `--compare` gives no word to a line that either period could not count.
 
 ### The learning job reads the same purchases
 
@@ -334,8 +334,9 @@ difference shown`; that repeating the same runs does not narrow the
    latency of a row; and one handed off twice for one reason and once for
    another, one with two `prospect` writes and one who bought two items at once,
    each counted once in the line and once under each reason or item.
-6. An integration test asserts `--by setup` counts a contact once, under the setup of the
-   prospect write, or of the first agent turn without one;
+6. An integration test asserts `--by setup` counts a contact once, under the
+   setup of the `prospect` write, also for one who had already bought, and under
+   that of the first agent turn for one with no such write;
    that the groups add
    up to the total; that turns from before this spec are `unrecorded`; and that
    contacts answered under another setup are reported.
