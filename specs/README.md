@@ -71,6 +71,7 @@ test fails the check.
 | [056 — A Link in the Reply Is Recorded by the Server](056-a-link-in-the-reply-is-recorded-by-the-server.md)                                    | implemented | 2026-12-22  | #359 | 3     | C1, C6, C8                         | [0015]                                                                                                         |
 | [057 — The Payment Message Is Built From the Catalog](057-the-payment-message-is-built-from-the-catalog.md)                                    | specified   | —           | —    | —     | C1, C3, C6, C9                     | [0015]                                                                                                         |
 | [058 — Nothing Competes With the Opening's Question](058-nothing-competes-with-the-openings-question.md)                                       | specified   | —           | —    | —     | C3, C8                             | —                                                                                                              |
+| [059 — A Change Is Judged Offline First, Then Watched in Production](059-a-change-is-judged-offline-then-watched.md)                           | specified   | —           | —    | —     | C1, C5, C6, C8, C9                 | [0011], [0020], [0031]                                                                                         |
 
 [0001]: ../docs/adr/0001-hybrid-race-reply-path.md
 [0004]: ../docs/adr/0004-postgres-outbox-over-redis.md
@@ -94,3 +95,4 @@ test fails the check.
 [0028]: ../docs/adr/0028-langsmith-traces-the-shape-of-a-turn-never-its-text.md
 [0029]: ../docs/adr/0029-traces-upload-through-the-langsmith-client-behind-our-projection.md
 [0030]: ../docs/adr/0030-the-ai-sdk-leaves-the-typescript-service.md
+[0031]: ../docs/adr/0031-purchases-come-from-the-tenants-sales-system-not-a-tag.md
