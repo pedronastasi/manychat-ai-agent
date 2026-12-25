@@ -258,7 +258,9 @@ These fail at load, and on reload keep the previous config (C6):
   has no `paymentMethods`;
 - an offering with no methods, more than two, or a repeated method id. Two is
   what fits in a reply;
-- a method id with no entry in `paymentMessage.methods`;
+- a method id with no entry in `paymentMessage.methods`, an entry for a method no
+  offering has, or a `parts` text for one that no offering splits: no offering
+  would fill it, so nothing could check it;
 - an `option` or `chosen` without `{{total}}`, or without `{{url}}` when a
   method that uses it has a `url`;
 - a placeholder that some offering using that text cannot fill, or `parts` on a

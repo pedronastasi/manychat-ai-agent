@@ -203,5 +203,15 @@ export function paymentMessageMistakes(
       );
     }
   }
+  // A text no offering uses was never filled above, so nothing has checked it.
+  const used = catalog.offerings.flatMap(offering => offering.paymentMethods ?? []);
+  for (const [id, { parts }] of Object.entries(template.methods)) {
+    const uses = used.filter(method => method.id === id);
+    if (uses.length === 0) {
+      mistakes.push(`method '${id}' is in "methods", but no offering has it`);
+    } else if (parts !== undefined && !uses.some(method => method.parts)) {
+      mistakes.push(`method '${id}' has a "parts" text, but no offering splits it`);
+    }
+  }
   return mistakes.map(mistake => `paymentMessage: ${mistake}`);
 }

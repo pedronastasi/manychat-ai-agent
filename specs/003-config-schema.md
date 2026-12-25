@@ -86,8 +86,9 @@ JSON edit and a restart — no prompt editing, no deploy.
   (`prefix`, `thousands`, `decimal`), `intro`, `methods` (by method id: `option`,
   and optionally `chosen`, `chosenClosing` and `parts`) and `question`. It needs
   a `silent` `payment_link` flow, `paymentMethods` on every offering and an entry
-  for every method used. `option` and `chosen` hold `{{total}}`, and `{{url}}`
-  when the method has one; `parts` holds every part of the method; no text has a
+  for every method used, and for no other. `option` and `chosen` hold
+  `{{total}}`, and `{{url}}` when the method has one; `parts` holds every part
+  of the method, and is absent when no offering splits it; no text has a
   placeholder an offering cannot fill, nor is longer than one message once
   filled. An unknown key is refused
 

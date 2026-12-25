@@ -182,6 +182,18 @@ describe('a payment message with a hole in it fails at load (specs/057 V1)', () 
       '"parts" leaves out {{balance}}',
     ],
     [
+      'a parts text belongs to a method no offering splits',
+      'rules',
+      raw => (store(raw).parts = 'Start with {{nope}}.'),
+      `method 'online_store' has a "parts" text, but no offering splits it`,
+    ],
+    [
+      'the texts are for a method no offering has',
+      'rules',
+      raw => (raw.paymentMessage.methods.cash = { option: 'Cash: {{nope}}' }),
+      `method 'cash' is in "methods", but no offering has it`,
+    ],
+    [
       'the parts do not add up',
       'catalog',
       raw => (methods(raw)[1]!.parts[0].amount = 1),
