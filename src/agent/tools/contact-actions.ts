@@ -26,8 +26,8 @@ export interface ContactActions {
   /** The offering the conversation held before the request changed it, if it did. */
   offeringChangedFrom?: string | undefined;
   /**
-   * The contact's intent as the server knows it: the last performed write,
-   * or `prospect` by the rollout rule. Absent is unknown (specs/034).
+   * The contact's intent as the server knows it: the last write performed
+   * or still staged, or `prospect` by the rollout rule. Absent is unknown (specs/034).
    */
   intent?: Intent | undefined;
   /**
@@ -100,11 +100,20 @@ export function contactActionsFrom(
       ) {
         openingSpent = true;
       }
+      // The gate opens on a write still waiting behind its reply too: the reply
+      // can wait for the opening to play, and a message that arrives meanwhile
+      // must not find the sale closed (specs/034).
+      if (
+        action.tool === 'set_field' &&
+        action.id === intentId &&
+        (action.status === 'performed' || action.status === 'staged')
+      ) {
+        intent = action.value as Intent;
+      }
       if (action.status !== 'performed') continue;
       if (action.tool === 'send_flow' && turn.createdAt >= since) sentFlows.add(action.id);
       if (action.tool === 'set_field') writtenFields.add(action.id);
       if (action.tool === 'set_field' && action.id === funnel?.id) funnelStage = action.value;
-      if (action.tool === 'set_field' && action.id === intentId) intent = action.value as Intent;
       if (action.tool === 'set_field' && action.id === offeringId) offeringWritten = true;
     }
   }

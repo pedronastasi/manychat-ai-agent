@@ -242,10 +242,18 @@ const write = (id: string, value: string, status: ActionRecord['status'] = 'perf
   ({ tool: 'set_field', id, value, status }) as ActionRecord;
 const since = new Date(0);
 
-describe('the INTENT notice follows the last performed write (specs/034 V3)', () => {
+describe('the INTENT notice follows the last write performed or still staged (specs/034 V3)', () => {
   it('reads the last performed intent write', () => {
     const turns = [...at([write('intent', 'not_prospect')]), ...at([write('intent', 'prospect')])];
     expect(contactActionsFrom(turns, tools, since).intent).toBe('prospect');
+  });
+
+  it('reads a write still waiting for its reply to be delivered', () => {
+    const turns = at([write('intent', 'prospect', 'staged')]);
+    expect(contactActionsFrom(turns, tools, since).intent).toBe('prospect');
+    // Only the intent: every other field counts once ManyChat accepted it.
+    const stage = at([write('funnel_stage', 'nurturing', 'staged')]);
+    expect(contactActionsFrom(stage, tools, since).funnelStage).toBeUndefined();
   });
 
   it('ignores a write that was discarded or failed', () => {
