@@ -73,8 +73,8 @@ export interface BuildToolsOptions {
 
 export interface RefusalLogger {
   info: (fields: object, message: string) => void;
-  /** A payment method chosen with no offering known, so no link was sent (specs/057). */
-  warn: (fields: object, message: string) => void;
+  /** A payment method chosen with no offering known, so no link was sent (specs/057). Optional, so a logger with only `info` still fits. */
+  warn?: ((fields: object, message: string) => void) | undefined;
 }
 
 /** `CHANNEL`'s default (specs/003), which a string `flowNs` names when nothing says otherwise. */

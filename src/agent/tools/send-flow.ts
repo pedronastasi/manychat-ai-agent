@@ -63,7 +63,7 @@ export function sendChosenLink(turn: ToolTurn): void {
   const outcome = turn.choiceOutcome();
   if (outcome.action === 'send') stageLink(turn, 'choice');
   if (outcome.action === 'unknown') {
-    turn.options.logger?.warn(
+    turn.options.logger?.warn?.(
       { method: outcome.method },
       'payment method chosen with no offering known, link not sent',
     );

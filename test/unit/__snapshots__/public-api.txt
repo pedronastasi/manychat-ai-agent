@@ -1126,7 +1126,7 @@ buildTools: {
       info: {
         (fields: {}, message: string) => void
       }
-      warn: {
+      warn?: undefined | {
         (fields: {}, message: string) => void
       }
     }
