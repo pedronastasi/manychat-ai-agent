@@ -144,6 +144,11 @@ evals, tests and `config check` in CI. Both come from the same tag and carry
 the same version. The image contains no `config/` and no `.env`; the same
 allowlist reasoning applies to its build context.
 
+Its `node_modules` is a production install made in a stage of its own, never a
+full install cut down afterwards: `pnpm install --prod` over a full install
+removes the links to the dev packages and leaves the packages themselves in
+`node_modules/.pnpm`. Up to 0.45.0 the image shipped them that way.
+
 This is not the test-service image of `015`, which stays tagged by commit SHA
 and never by version.
 
@@ -303,6 +308,11 @@ made here first and the contract table above records it.
   `dist`, `package.json` and `db/migrations`. Every published npm version's
   file list contains neither, including the two published by hand before
   trusted publishing worked.
+- `ci.yml`'s `image` job builds the image on every pull request and runs
+  `scripts/check-image.sh` on it. It fails when a dev package such as `vitest`
+  is anywhere in `node_modules`, when ffmpeg does not run, or when the image,
+  given a Postgres, an invented `config/` and a plugin, does not apply its
+  migrations and answer `/health`.
 - The fork's migration is checked against the list above by reading the
   deployment repository. That repository is private, and no test here can see
   it. So the pull request that implements the package leaves this spec

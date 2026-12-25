@@ -173,7 +173,7 @@ Nine non-negotiable clauses:
 
 ## CI
 
-GitHub Actions (`ci.yml`): `standard` calls dev-standards' `node-ci.yml`, which runs typecheck → lint → format:check → test:coverage → build (with ffmpeg), the spec metadata check, the Renovate config validator, Gitleaks, Semgrep and CodeQL; `evals` runs the mock evals and the conversation suite validation, and `docs` runs docs:build, beside it. `docs.yml` deploys the docs site to GitHub Pages on every push to `main`.
+GitHub Actions (`ci.yml`): `standard` calls dev-standards' `node-ci.yml`, which runs typecheck → lint → format:check → test:coverage → build (with ffmpeg), the spec metadata check, the Renovate config validator, Gitleaks, Semgrep and CodeQL; `evals` runs the mock evals and the conversation suite validation, `image` builds the runtime image and runs `scripts/check-image.sh` on it (no dev package, and it boots; specs/033), and `docs` runs docs:build, beside it. `docs.yml` deploys the docs site to GitHub Pages on every push to `main`.
 
 ## Environment
 
