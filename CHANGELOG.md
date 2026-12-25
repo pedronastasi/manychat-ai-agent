@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.45.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.45.0...v0.45.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* log a tool call the server refuses ([f1d014e](https://github.com/pedronastasi/manychat-ai-agent/commit/f1d014e301b52e99eebf3d2cd39eed58fabe5b55))
+
+
+### Specs and Docs
+
+* say why a failed stage rewrite is not a handoff (spec 061) ([c5906f4](https://github.com/pedronastasi/manychat-ai-agent/commit/c5906f4f287b97b5a59bab09520cf9865ec3b058))
+* specify that a stage is recorded only when the chat shows it (spec 061) ([9e3ffb1](https://github.com/pedronastasi/manychat-ai-agent/commit/9e3ffb14a9014d9c9b33b90fa61ce87a8c253071))
+* specify that a stage is recorded only when the chat shows it (spec 061) ([73a2790](https://github.com/pedronastasi/manychat-ai-agent/commit/73a27900d4b9d494710a4321c74c7bc626ef9e6c))
+
 ## [0.45.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.44.1...v0.45.0) (2026-12-25)
 
 
