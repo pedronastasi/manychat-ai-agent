@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.44.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.44.0...v0.44.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* a contact who writes before the prospect write lands can be sent a flow ([976fe91](https://github.com/pedronastasi/manychat-ai-agent/commit/976fe912759182a5e13fac626ffef918db79bc92))
+* open the sale as soon as the agent marks a contact as interested ([ce11a46](https://github.com/pedronastasi/manychat-ai-agent/commit/ce11a46a399ab6a7ef4243f772b8eb265122b1a0))
+
+
+### Specs and Docs
+
+* say a staged intent write counts everywhere the rule is stated ([3bb9e3c](https://github.com/pedronastasi/manychat-ai-agent/commit/3bb9e3cbda9279f2070f569f828a9bdda3f31735))
+
 ## [0.44.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.43.0...v0.44.0) (2026-12-24)
 
 
