@@ -73,6 +73,7 @@ test fails the check.
 | [058 — Nothing Competes With the Opening's Question](058-nothing-competes-with-the-openings-question.md)                                       | specified   | —           | —    | —     | C3, C8                             | —                                                                                                              |
 | [059 — A Change Is Judged Offline First, Then Watched in Production](059-a-change-is-judged-offline-then-watched.md)                           | implemented | 2026-12-24  | #369 | 3     | C1, C5, C6, C7, C8, C9             | [0011], [0020], [0031]                                                                                         |
 | [060 — A Choice Is Recorded Only When the Chat Shows It](060-a-choice-is-recorded-only-when-the-chat-shows-it.md)                              | implemented | 2026-12-24  | #376 | 3     | C3, C4, C5, C8                     | —                                                                                                              |
+| [061 — A Stage Is Recorded Only When the Chat Shows It](061-a-stage-is-recorded-only-when-the-chat-shows-it.md)                                | specified   | —           | —    | —     | C3, C4, C5, C6, C7                 | —                                                                                                              |
 
 [0001]: ../docs/adr/0001-hybrid-race-reply-path.md
 [0004]: ../docs/adr/0004-postgres-outbox-over-redis.md
