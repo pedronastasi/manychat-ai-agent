@@ -69,10 +69,12 @@ a write staged earlier in the same turn. A write is performed after its turn's
 reply, and the reply waits for the opening to play (`030`), so a contact who
 answers the opening at once writes before it is performed. The model has
 already judged them a prospect, and the gate must not refuse the flow that
-answers them. A write that then fails counts no more. It never reads intent from the inbound request or
-from the contact's ManyChat fields. What the channel sends can inform the
-model's judgement, as an advert's offering does below, but only the model's own
-write opens the sale (C4). Each turn the model is told the result in an
+answers them. A write that then fails counts no more.
+
+The server never reads intent from the inbound request or from the contact's
+ManyChat fields. What the channel sends can inform the model's judgement, as an
+advert's offering does below, but only the model's own write opens the sale
+(C4). Each turn the model is told the result in an
 `INTENT:` notice, beside `FUNNEL:` and outside the fence.
 
 At most one field may carry `intent`, a field may not be both `intent` and
@@ -270,9 +272,8 @@ file fails at load.
    are unaffected; that each is accepted after `prospect` is performed or
    staged earlier in the turn; and that a write from `prospect` to
    `not_prospect` is refused.
-3. A unit test asserts the `INTENT:` notice follows the last performed write,
-   or one still staged,
-   ignores an intent value in the inbound request, and reads a contact whose
+3. A unit test asserts the `INTENT:` notice follows the last write performed
+   or still staged, ignores an intent value in the inbound request, and reads a contact whose
    funnel stage is past `new` and who has no intent write as `prospect`.
 4. An integration test over the ManyChat HTTP boundary asserts that on the
    prospect turn, a first turn or a later one, the opening is sent just

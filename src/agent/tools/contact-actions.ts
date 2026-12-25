@@ -26,8 +26,8 @@ export interface ContactActions {
   /** The offering the conversation held before the request changed it, if it did. */
   offeringChangedFrom?: string | undefined;
   /**
-   * The contact's intent as the server knows it: the last performed write,
-   * or `prospect` by the rollout rule. Absent is unknown (specs/034).
+   * The contact's intent as the server knows it: the last write performed
+   * or still staged, or `prospect` by the rollout rule. Absent is unknown (specs/034).
    */
   intent?: Intent | undefined;
   /**
