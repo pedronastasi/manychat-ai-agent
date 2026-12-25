@@ -306,6 +306,24 @@ describe('the opening goes out on the prospect turn (specs/034 V4)', () => {
     });
   });
 
+  it('leaves the sale open to a message that arrives before the write is performed', async () => {
+    // The reply waits for the opening to play, and its writes wait for the
+    // reply: `afterResponse` has not run when the contact writes again.
+    await handler(runner([PROSPECT])).handle(inbound('how much is it?'));
+    expect((await agentTurns())[0]!.actions).toContainEqual({
+      tool: 'set_field',
+      id: 'intent',
+      value: 'prospect',
+      status: 'staged',
+    });
+
+    const seen = newSeen();
+    await turn(runner([flow('student_results')], {}, seen), inbound('from scratch'));
+    expect(seen.contacts[0]).toMatchObject({ intent: 'prospect', openingDue: false });
+    expect(seen.results[0]).toEqual({ sent: true });
+    expect(sentFlows()).toEqual([OPENING_NS, flowNs('student_results')]);
+  });
+
   it('to each contact once, independently', async () => {
     await turn(runner([PROSPECT]), inbound('how much?', { subscriberId: 's1' }));
     await turn(runner([PROSPECT]), inbound('how much?', { subscriberId: 's2' }));

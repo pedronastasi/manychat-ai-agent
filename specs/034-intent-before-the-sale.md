@@ -63,9 +63,13 @@ Intent moves one way: unknown to `not_prospect` to `prospect`, and unknown to
 `prospect` back to `not_prospect`, is refused with `{ staged: false }`, as
 `023` refuses a backward stage.
 
-The server knows a contact's intent from its own records: the last
-`performed` write to the intent field in `turns.actions`, or a write staged
-earlier in the same turn. It never reads intent from the inbound request or
+The server knows a contact's intent from its own records: the last write to
+the intent field in `turns.actions` that is `performed`, or still `staged`, or
+a write staged earlier in the same turn. A write is performed after its turn's
+reply, and the reply waits for the opening to play (`030`), so a contact who
+answers the opening at once writes before it is performed. The model has
+already judged them a prospect, and the gate must not refuse the flow that
+answers them. A write that then fails counts no more. It never reads intent from the inbound request or
 from the contact's ManyChat fields. What the channel sends can inform the
 model's judgement, as an advert's offering does below, but only the model's own
 write opens the sale (C4). Each turn the model is told the result in an
@@ -267,6 +271,7 @@ file fails at load.
    staged earlier in the turn; and that a write from `prospect` to
    `not_prospect` is refused.
 3. A unit test asserts the `INTENT:` notice follows the last performed write,
+   or one still staged,
    ignores an intent value in the inbound request, and reads a contact whose
    funnel stage is past `new` and who has no intent write as `prospect`.
 4. An integration test over the ManyChat HTTP boundary asserts that on the
@@ -275,7 +280,9 @@ file fails at load.
    escalates; that with no flow it is sent before a non-escalating reply; and
    that it is not sent on an unknown or `not_prospect` turn, on an escalated
    prospect turn with no flow or on any turn after one, to a prospect by the
-   rollout rule, or a second time.
+   rollout rule, or a second time. It also asserts that a contact who writes
+   again before the prospect turn's write is performed is sent the flow the
+   model calls.
 5. An integration test asserts that an offering stored from a bound request
    reaches the model as an advert's offering, and an offering on an unbound
    request, or one the agent wrote, does not. It runs the turn handler, which
