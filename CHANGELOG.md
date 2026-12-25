@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.45.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.44.1...v0.45.0) (2026-12-25)
+
+
+### Features
+
+* build the payment message from the catalog (spec 057) ([2c0ce7d](https://github.com/pedronastasi/manychat-ai-agent/commit/2c0ce7dbfa37ce8da7098a1a1cf3d0c952bb06e7))
+
+
+### Bug Fixes
+
+* keep warn optional on the tools' logger (spec 057) ([a5eb9c9](https://github.com/pedronastasi/manychat-ai-agent/commit/a5eb9c953674f242b9fdbabe3a8563602b6c89f4))
+* refuse a payment text no offering would fill (spec 057) ([21b099b](https://github.com/pedronastasi/manychat-ai-agent/commit/21b099b00cae269aadd28e6d5e993798ce6343f9))
+
+
+### Specs and Docs
+
+* record PR 382 in spec 057 ([15c202f](https://github.com/pedronastasi/manychat-ai-agent/commit/15c202f117d605c0cefb16d82a1742ea52e1093e))
+
 ## [0.44.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.44.0...v0.44.1) (2026-12-25)
 
 
