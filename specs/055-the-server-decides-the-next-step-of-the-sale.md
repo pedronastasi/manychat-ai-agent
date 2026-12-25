@@ -149,6 +149,11 @@ reply must then propose the one after it. So:
   carries the new one as `nextStep`, or `null` when none is left;
 - the notice the reply step reads in place of the tool results carries it too.
 
+On a turn where the contact's choice of payment method sends the link, neither
+names a step: they say that the server writes the payment message, and that the
+reply is the line that opens it (`057`). The reply step's notice names none
+either once the payment flow is sent and the server writes that message.
+
 With steps declared, the SALES RULES gain what to do with it:
 
 - If the contact accepts the step or asks for it, do it now, record it, and
@@ -237,6 +242,9 @@ before that point, and so does `prepared`: a contact recorded at `prepared` can
 be sent the link even if an earlier step is next, as when the tenant adds a
 step after they got there. The step order decides what is proposed; it never
 takes back a link the contact could already have.
+
+Open steps do not hold back a link the server sends from a recorded choice of
+payment method (`057`).
 
 ## Without steps, nothing changes
 

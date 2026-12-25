@@ -70,6 +70,10 @@ server records the link when all of these hold:
   `not_prepared` or over the per-turn limit, made no request and does not count
   as a try.
 
+The check runs after the server has decided on a payment method chosen on this
+turn (`057`). A flow it staged from that choice counts as one the turn already
+staged, so the link in the built message is not recorded twice.
+
 A `repeatable` flow is held to the same rule. The model may send it again; the
 server records a link by itself once.
 

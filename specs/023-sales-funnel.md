@@ -193,7 +193,11 @@ The other half is repaired too. A reply that carries an offering's link, on a
 turn that did not send the flow, leaves the contact able to pay with nothing
 recorded, so the server sends the flow itself after the reply (`056`).
 
-To a reply without the link, the server adds the link and nothing else. Terms,
+For a tenant with no `paymentMessage` template, the server adds the link to a
+reply without it, and nothing else. With one, it writes the terms, the methods,
+the totals, the links and the question too, and this repair applies only to a
+reply that stays the model's: the contact chose a method with no `chosen` text
+(`057`). Terms,
 prices and the wording around the link stay the tenant's prompt's: an added link
 with no amount above it is a worse message than the one the tenant asked for,
 but it is one the contact can pay from.
@@ -224,13 +228,18 @@ tenant only (C1): no real course names, prices, flow names or flow ids.
 
 A third figure, the bypass rate, is reported beside them: payment links
 recorded with `contactAsked` over all payment links sent, those the server
-recorded from the reply left out of both (`032`).
+recorded from the reply or sent from a choice left out of both (`032`).
 
 A fourth, recorded from the reply, is how often the model forgets the flow:
 payment links recorded with `origin: "reply"` over all payment links recorded
 in the week (`056`). The link-sent rate counts them, so it rises when `056`
 ships with no change in how many contacts get a link. Note that date beside the
 series.
+
+A fifth, sent from the choice, is how often the model saved the contact's choice
+of payment method and forgot the link: payment links recorded with
+`origin: "choice"` over all payment links recorded in the week (`057`). The
+link-sent rate counts them too.
 
 `034` adds two more: the prospect share, contacts with an intent write of
 `prospect` over contacts with a first turn the same week, and the prospect

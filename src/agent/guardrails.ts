@@ -6,6 +6,8 @@ import {
   MAX_MESSAGES_PER_REPLY,
 } from '../contracts/agent.ts';
 import type { Catalog, Rules } from '../contracts/config.ts';
+import { openedBy } from './payment-message.ts';
+import type { PaymentMessage, PaymentSetup } from './payment-message.ts';
 import { ACTION_NOTE_LINE, FENCE, FENCE_END, PROMPT_MARKERS } from './prompt.ts';
 
 /**
@@ -298,12 +300,18 @@ export function escalationReply(reason: EscalationReason, message: string): Agen
  * `paymentLink` is the link the reply must carry because the turn sent a
  * silent payment-link flow (specs/023 § A silent payment flow leaves the link
  * to the reply).
+ *
+ * `payment` is the message the server built from the catalog: it takes the
+ * place of everything the model wrote but its first message (specs/057).
  */
 export function applyGuardrails(
   raw: unknown,
   rules: Rules,
   earlierReplies: readonly string[] = [],
-  options: { paymentLink?: string | undefined } = {},
+  options: {
+    paymentLink?: string | undefined;
+    payment?: { built: PaymentMessage; setup: PaymentSetup } | undefined;
+  } = {},
 ): GuardedReply {
   const interventions: string[] = [];
 
@@ -372,6 +380,20 @@ export function applyGuardrails(
     escalatedBy = 'confidence';
   }
 
+  // Built once the model's own text has passed the checks for what a model
+  // leaks: the template is the tenant's, checked at load, and a line of it that
+  // looks like a reply field must not be cut out. Everything below applies to
+  // it as to any reply (C3).
+  const payment = reply.escalate ? undefined : options.payment;
+  if (payment) {
+    const [first, ...rest] = reply.messages;
+    const { messages, opened } = openedBy(first, payment.built, payment.setup);
+    const dropped = rest.length + (reply.closing_question === null ? 0 : 1) + (opened ? 0 : 1);
+    // A count, never the text (C5).
+    interventions.push(`payment_message_built: ${dropped} dropped`);
+    reply = { ...reply, messages, closing_question: payment.built.question };
+  }
+
   // Defensive clamps. The schema already bounds these, so reaching them means
   // something upstream changed; record it rather than failing the turn.
   if (reply.messages.length > MAX_MESSAGES_PER_REPLY) {
@@ -424,8 +446,14 @@ export function applyGuardrails(
   // before as a whole reply is not an answer repeated.
   //
   // Skipped on an escalation: the tenant's handoff copy is the same every time,
-  // and a second handoff is not a repetition to close on.
-  if (!reply.escalate && repeatsEarlierReply(bodyMessages, reply.messages, earlierReplies)) {
+  // and a second handoff is not a repetition to close on. Skipped for the
+  // payment message, which reads the same every time (specs/057): the closer in
+  // its place would leave a contact who asks again with no way to pay.
+  if (
+    !reply.escalate &&
+    !payment &&
+    repeatsEarlierReply(bodyMessages, reply.messages, earlierReplies)
+  ) {
     const closer = rules.messages.closer;
     if (closer === undefined) {
       // No closer configured: the repetition is recorded and goes out as it
@@ -446,9 +474,10 @@ export function applyGuardrails(
   // § A silent payment flow leaves the link to the reply). Checked last, on
   // what would be delivered. The link goes on its own line at the end of the
   // body, so the turn still ends on its one question. Skipped on an
-  // escalation: the person taking over sends it.
+  // escalation: the person taking over sends it. The payment message already
+  // carries the links it should, and none beside a chosen method without one.
   const link = options.paymentLink;
-  if (link !== undefined && !reply.escalate && !carriesLink(reply.messages, link)) {
+  if (link !== undefined && !payment && !reply.escalate && !carriesLink(reply.messages, link)) {
     interventions.push('payment_link_added');
     reply = { ...reply, messages: withLink(reply.messages, link, questionAppended) };
   }
@@ -521,10 +550,18 @@ const digits = (value: string) => value.replace(/[.,]/g, '');
 export function findUngroundedPrices(messages: string[], catalog: Catalog): string[] {
   const allowed = new Set<string>();
 
-  for (const offering of catalog.offerings) {
-    const major = offering.price.amount / 100;
+  // What each payment method charges is a catalog price too (specs/057).
+  const amounts = catalog.offerings.flatMap(({ price, paymentMethods = [] }) => [
+    price.amount,
+    ...paymentMethods.flatMap(({ total, parts = [] }) => [
+      total.amount,
+      ...parts.map(part => part.amount),
+    ]),
+  ]);
+  for (const amount of amounts) {
+    const major = amount / 100;
     allowed.add(digits(String(major)));
-    allowed.add(digits(String(offering.price.amount)));
+    allowed.add(digits(String(amount)));
     allowed.add(digits(major.toLocaleString('es-AR')));
     allowed.add(digits(major.toLocaleString('en-US')));
   }

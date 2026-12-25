@@ -175,14 +175,14 @@ rows. `paidWithinDays` defaults to 14, the settle time `031` chose.
 A contact belongs to the week of their first message, and every later event is
 counted in that week's row.
 
-| Line        | A contact counts when                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------- |
-| Contacts    | Their first message is in the week                                                                      |
-| Prospects   | An intent write of `prospect` was performed (`034`), and they had not bought before their first message |
-| Price given | A prospect whose funnel reached `offered` or later (`023`)                                              |
-| Link sent   | A prospect whose payment-link flow was performed, or recorded from the reply (`056`)                    |
-| Paid        | A prospect whose first purchase came no later than `paidWithinDays` after the prospect write            |
-| Handed off  | Any turn escalated, listed by `escalation_reason`                                                       |
+| Line        | A contact counts when                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| Contacts    | Their first message is in the week                                                                              |
+| Prospects   | An intent write of `prospect` was performed (`034`), and they had not bought before their first message         |
+| Price given | A prospect whose funnel reached `offered` or later (`023`)                                                      |
+| Link sent   | A prospect whose payment-link flow was performed, recorded from the reply (`056`) or sent from a choice (`057`) |
+| Paid        | A prospect whose first purchase came no later than `paidWithinDays` after the prospect write                    |
+| Handed off  | Any turn escalated, listed by `escalation_reason`                                                               |
 
 A contact counts once in a line, however often it happened to them, and their
 `prospect` write is the first one performed. Two breakdowns can add up to more

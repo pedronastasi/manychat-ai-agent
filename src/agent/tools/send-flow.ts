@@ -8,6 +8,7 @@ import {
   CONTACT_ASKED,
   CONTACT_ASKED_STEPS,
   idsOf,
+  PAYMENT_NOTES,
   SENT_NOW,
   SILENT,
   silentResult,
@@ -49,20 +50,33 @@ function linkSentWrite({ config, contact, funnel }: ToolTurn): SendFlowAction['f
  * last stage written.
  */
 export function recordReplyLink(turn: ToolTurn): void {
-  const { config, stage, contact } = turn;
-  const link = paymentLinkFlow(config);
+  if (turn.linkUnsent()) stageLink(turn, 'reply');
+}
+
+/**
+ * Stages it for a contact who chose a method that has a link, whether or not
+ * the model did (specs/057 § Choosing a method with a link sends the link).
+ * The caller has checked that the reply does not escalate. Neither `prepared`
+ * nor the tenant's steps are checked: this contact has decided.
+ */
+export function sendChosenLink(turn: ToolTurn): void {
+  const outcome = turn.choiceOutcome();
+  if (outcome.action === 'send') stageLink(turn, 'choice');
+  if (outcome.action === 'unknown') {
+    turn.options.logger?.warn?.(
+      { method: outcome.method },
+      'payment method chosen with no offering known, link not sent',
+    );
+  }
+}
+
+/** The payment-link flow with its follow-on, staged last and outside the cap. */
+function stageLink(turn: ToolTurn, origin: 'reply' | 'choice'): void {
+  const link = paymentLinkFlow(turn.config);
   const followOn = linkSentWrite(turn);
-  if (!link?.silent || !followOn || turn.closed()) return;
-  // Once by itself, a `repeatable` flow included: only the model repeats it.
-  if (contact.funnelStage === LINK_SENT || contact.sentFlows.has(link.id)) return;
-  // Sent, failed or staged by the model. A refused or dropped call is in
-  // neither list: it made no request, so it was not a try.
-  const tried = [...stage.sent.map(sent => sent.action), ...stage.staged].some(
-    action => action.tool === 'send_flow' && action.id === link.id,
-  );
-  if (tried) return;
-  stage.stage(
-    { tool: 'send_flow', id: link.id, flowNs: link.flowNs, followOn, origin: 'reply' },
+  if (!link || !followOn) return;
+  turn.stage.stage(
+    { tool: 'send_flow', id: link.id, flowNs: link.flowNs, followOn, origin },
     { uncapped: true },
   );
 }
@@ -113,9 +127,12 @@ export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
       const asked = early && input.contactAsked === true;
       if (early && !asked) {
         turn.refused({ tool: 'send_flow', id: flow }, 'not_prepared');
+        // Refused, and still on its way: the choice sends it (specs/057).
+        const chosen =
+          turn.paymentOutlook() === 'choice' ? { paymentMessage: PAYMENT_NOTES.choice } : {};
         return sends
-          ? { sent: false, reason: 'not_prepared' }
-          : { staged: false, reason: 'not_prepared' };
+          ? { sent: false, reason: 'not_prepared', ...chosen }
+          : { staged: false, reason: 'not_prepared', ...chosen };
       }
       const followOn = entry.role === 'payment_link' ? linkSentWrite(turn) : undefined;
       const action: SendFlowAction = {
@@ -128,10 +145,15 @@ export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
       // What a silent flow leaves to the reply, said where the model reads
       // the outcome (specs/023 § A silent payment flow leaves the link to
       // the reply).
-      const silent = entry.silent ? { silent: silentResult(entry.role) } : {};
+      const silentNote = () =>
+        // With a payment message, who writes it is said by `withNextStep`,
+        // which reads the turn as this call left it (specs/057).
+        entry.silent && !(entry.role === 'payment_link' && options.payment)
+          ? { silent: silentResult(entry.role) }
+          : {};
       if (!sends) {
         const staged = stage.stage(action);
-        return staged ? { staged, ...silent } : { staged };
+        return staged ? { staged, ...silentNote() } : { staged };
       }
       // The opening goes first on the prospect turn (specs/034). A payment
       // link is counted at link_sent before the await, so a funnel or offering
@@ -153,7 +175,7 @@ export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
           : [];
       const sent = await stage.send(action, sends, first);
       if (sent === undefined) return { sent: false, reason: 'over the per-turn limit' };
-      return sent ? { sent, ...silent } : { sent };
+      return sent ? { sent, ...silentNote() } : { sent };
     };
 
     tools.send_flow = agentTool('send_flow', {

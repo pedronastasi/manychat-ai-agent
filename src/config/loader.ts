@@ -6,6 +6,8 @@ import {
   namespacesOf,
   NO_PROMPT_OVERRIDES,
   ownReplyFlows,
+  paymentMessageMistakes,
+  paymentMethodIds,
   NO_TOOLS,
   PromptOverridesSchema,
   RulesSchema,
@@ -218,6 +220,21 @@ function refuseLegacy(file: string, raw: unknown): void {
 }
 
 /**
+ * A choice that names no method of any offering could never select a message,
+ * and a method the field leaves out could never be recorded (specs/057).
+ */
+function paymentFieldMismatches(tools: Tools, catalog: Catalog): string[] {
+  const field = tools.fields.find(entry => entry.paymentMethod);
+  if (!field) return [];
+  const ids = paymentMethodIds(catalog);
+  return ids.length === field.values.length && ids.every(id => field.values.includes(id))
+    ? []
+    : [
+        `field '${field.id}' must list exactly the catalog's payment method ids: ${ids.join(', ') || 'none'}`,
+      ];
+}
+
+/**
  * `tools.json` is optional: a deployment without it is offered no tools and
  * behaves exactly as before specs/012.
  */
@@ -269,10 +286,13 @@ function loadTools(dir: string, reserved: ReservedNames, catalog: Catalog): Tool
     );
   }
 
-  const mismatches = offeringMismatches(tools.data, catalog);
+  const mismatches = [
+    ...offeringMismatches(tools.data, catalog),
+    ...paymentFieldMismatches(tools.data, catalog),
+  ];
   if (mismatches.length > 0) {
     throw new ConfigError(
-      `Invalid tools.json: its offerings do not match catalog.json:\n` +
+      `Invalid tools.json: it does not match catalog.json:\n` +
         mismatches.map(mismatch => `  ${mismatch}`).join('\n'),
     );
   }
@@ -368,7 +388,10 @@ export function loadTenantConfig(dir = 'config', reserved: ReservedNames = {}): 
   }
 
   const tools = loadTools(dir, reserved, catalog.data);
-  const mistakes = rulesMistakes(rules.data, tools, reserved.salesSystem);
+  const mistakes = [
+    ...rulesMistakes(rules.data, tools, reserved.salesSystem),
+    ...paymentMessageMistakes(rules.data.paymentMessage, catalog.data, tools.flows),
+  ];
   if (mistakes.length > 0) {
     throw new ConfigError(
       `Invalid rules.json:\n${mistakes.map(mistake => `  ${mistake}`).join('\n')}`,

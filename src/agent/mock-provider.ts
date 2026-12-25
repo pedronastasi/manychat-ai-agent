@@ -435,7 +435,9 @@ type MockAction = { toolName: string; input: Record<string, string | boolean> };
 function paymentLinkOf(options: ModelRequest): string | undefined {
   for (const entry of options.prompt) {
     if (entry.role !== 'system') continue;
-    const match = /The payment link is the flow ([a-z0-9_-]+)\./.exec(entry.content);
+    const match = /The payment link is (?:the|recorded by the) flow ([a-z0-9_-]+)[.,]/.exec(
+      entry.content,
+    );
     if (match) return match[1];
   }
   return undefined;
@@ -468,6 +470,15 @@ function saleActions(options: ModelRequest, text: string): MockAction[] {
     const course = namedCourse(lower) ?? current;
     if (course === undefined) return [];
     return [...(course === current ? [] : setOffering(course)), ...flow(BROCHURES[course])];
+  }
+  // A way to pay is a choice to record; the server sends its link (specs/057).
+  const method = /transfer/.test(lower)
+    ? 'bank_transfer'
+    : /online store/.test(lower)
+      ? 'online_store'
+      : undefined;
+  if (method !== undefined && offered(options, 'set_field', 'value').includes(method)) {
+    return [{ toolName: 'set_field', input: { field: 'payment_method', value: method } }];
   }
   // A contact who asks for the link, or how to pay, gets it, qualified or not,
   // and says so: before prepared the link is refused otherwise (specs/032).
@@ -685,6 +696,18 @@ function stagedReply(note: string, link: string | undefined): string {
       'Would you like me to send you its brochure?',
     );
   }
+  if (note.includes('payment_method=bank_transfer')) {
+    return reply(
+      ['Of course, by transfer then.'],
+      false,
+      null,
+      0.9,
+      'Shall I send you the bank details?',
+    );
+  }
+  if (note.includes('payment_method=')) {
+    return reply(['Perfect, here it is.'], false, null, 0.9, null);
+  }
   if (note.includes('funnel_stage=qualifying')) {
     return reply(
       ['Great - happy to help you find the right course.'],
@@ -852,7 +875,7 @@ async function answer(
   const note =
     staged !== undefined &&
     !staged.includes('intent=not_prospect') &&
-    !/(send_flow|course=|funnel_stage=(?!offered))/.test(staged)
+    !/(send_flow|course=|payment_method=|funnel_stage=(?!offered))/.test(staged)
       ? undefined
       : staged;
   const read = readOutcome(options);

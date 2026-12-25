@@ -87,6 +87,10 @@ When the tenant declares steps (`055`), the result of a `set_field` or
 `send_flow` call that changes the next step carries it as `nextStep`, an `id`
 and a `description`, or `null` when none is left.
 
+When the tenant has a `paymentMessage` (`057`), the result of a call that changes
+who writes that message says so in `paymentMessage`. On a turn whose choice sends
+the link, it takes the place of `nextStep`.
+
 Each parameter is a `z.enum` built from `config/tools.json` at load, so the
 model can only name something the tenant configured (C3). `send_flow`'s enum
 holds only the flows authored for the turn's channel, so it is built per turn
@@ -177,7 +181,9 @@ fails closed exactly as a schema failure does today.
 A turn stages at most **8** actions. A call past that returns
 `{ staged: false }` and is dropped. Identical staged actions are de-duplicated.
 A flow sent during an inbound turn (`029`) counts against the same 8; one past
-the limit is not sent and returns `{ sent: false }` with the reason.
+the limit is not sent and returns `{ sent: false }` with the reason. The payment
+link the server stages from the reply (`056`) or from a recorded choice (`057`)
+does not count.
 A turn reads at most twice (`024`).
 
 Both numbers were chosen, not measured, and replace this spec's original two
@@ -283,8 +289,10 @@ A server-performed follow-on is recorded beside the action that carried it:
 the `link_sent` write after the payment-link flow (`023`), and a
 `{ "tool": "send_event", "id": … }` entry after a funnel or offering write that
 fired a conversion event (`027`). `send_event` is a record kind, not a tool. A flow the server sent without the
-model calling it carries `origin`: `opening` or `stage` (`032`), or `reply` for
-a payment link the reply carried and the model did not record (`056`). A payment
+model calling it carries `origin`: `opening` or `stage` (`032`), `reply` for
+a payment link the reply carried and the model did not record (`056`), or
+`choice` for one the server sent because the contact chose a method that has a
+link (`057`). A payment
 link the model sent before `prepared` carries `contactAsked: true` (`032`).
 
 ## A refused call is logged, and is not an action
@@ -306,6 +314,9 @@ field, the `value` it named, and one `reason`:
 | `offering_locked` | The offering may no longer change (`028`)                                 |
 | `empty_note`      | Nothing was left of a note once cleaned (`024`, `036`)                    |
 
+- A `not_prepared` line says the model's call was refused, not that no link went
+  out: a recorded choice of payment method may still send it (`057`), and
+  `turns.actions` then holds that flow with `origin: "choice"`.
 - A plugin tool's line carries its `plugin` and no parameter, since one may
   hold text. No line carries a note's or a contact's text (C5).
 - `not_named` keeps the line `060` gives it, `field value not named`.

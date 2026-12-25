@@ -1,6 +1,13 @@
 import { isPaymentStep, NO_TOOLS, offersTools } from '../contracts/config.ts';
 import { FENCE, FENCE_END, fenceUserText } from './fence.ts';
-import type { Catalog, PromptOverrides, PromptSection, Rules, Tools } from '../contracts/config.ts';
+import type {
+  Catalog,
+  PaymentMethod,
+  PromptOverrides,
+  PromptSection,
+  Rules,
+  Tools,
+} from '../contracts/config.ts';
 import { MAX_MESSAGES_PER_REPLY, NOTES_DESCRIPTION } from '../contracts/agent.ts';
 import type { ActionRecord, StagedAction } from '../contracts/agent.ts';
 import {
@@ -27,6 +34,16 @@ export function formatMoney(amount: number, currency: string): string {
   return `${(amount / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })} ${currency}`;
 }
 
+/** What the contact pays in all by one method, its parts inside that total (specs/057). */
+function renderPaymentMethod({ id, total, url, parts }: PaymentMethod): string {
+  const split = parts?.map(part => `${part.id} ${formatMoney(part.amount, total.currency)}`);
+  return [
+    `  - ${id}: ${formatMoney(total.amount, total.currency)} in all`,
+    ...(split ? [`, which can be split into ${split.join(' and ')}`] : []),
+    ...(url === undefined ? [] : [`, at ${url}`]),
+  ].join('');
+}
+
 function renderCatalog(catalog: Catalog): string {
   const offerings = catalog.offerings
     .map(offering => {
@@ -41,6 +58,9 @@ function renderCatalog(catalog: Catalog): string {
       }
       if (offering.schedule) parts.push(`  schedule: ${offering.schedule}`);
       if (offering.url) parts.push(`  url: ${offering.url}`);
+      if (offering.paymentMethods) {
+        parts.push('  payment_methods:', ...offering.paymentMethods.map(renderPaymentMethod));
+      }
       return parts.join('\n');
     })
     .join('\n');
@@ -146,7 +166,7 @@ export function buildSystemPrompt(
     { key: 'closing', defaults: CLOSING_DEFAULT },
     ...(withTools ? [actionsSection(options)] : []),
     ...intentSection(tools),
-    ...salesSection(tools),
+    ...salesSection(tools, rules),
     ...offeringsSection(tools),
     ...(tools.nudge ? [FOLLOW_UP_SECTION] : []),
   ];
@@ -492,12 +512,19 @@ const STEP_LINES = [
   'where CLOSING QUESTION says so.',
 ];
 
+/** Only with a payment message, which takes the link and the figures out of the model's hands (specs/057). */
+const PAYMENT_MESSAGE_LINES = [
+  'The payment message is the exception to writing the link yourself. When the result of a call',
+  'carries paymentMessage, or the note before your reply says who writes it, do what the last of',
+  'them says.',
+];
+
 /**
  * How the model moves a lead through the sale (specs/023). Only present when
  * the tenant marks a funnel field. System instructions, the same for every
  * tenant; how the agent sounds while following them is the persona's.
  */
-function salesSection(tools: Tools): Section[] {
+function salesSection(tools: Tools, rules: Rules): Section[] {
   const funnel = funnelField(tools);
   if (!funnel) return [];
   const link = paymentLinkFlow(tools);
@@ -534,6 +561,7 @@ function salesSection(tools: Tools): Section[] {
                     ]),
                 'asks for it: a contact whose message asks for the link, the payment methods or how to pay',
                 'gets it, qualified or not, and you pass contactAsked true. Never pass it otherwise.',
+                ...(link.silent && rules.paymentMessage ? PAYMENT_MESSAGE_LINES : []),
               ]
             : []),
           ...(tools.steps.length > 0 ? STEP_LINES : []),
@@ -684,6 +712,8 @@ export function stagedNotice(
   flows: readonly { id: string; role?: string | undefined; silent?: boolean | undefined }[] = [],
   /** The next step, when the turn changed it: null when none is left (specs/055). */
   step?: StepNote | null,
+  /** Who writes the payment message, when it is the server (specs/057). */
+  payment?: string,
 ): string {
   // Flows only: a stage write sent ahead of a payment link is not news to the contact.
   const sent = (stage.sent ?? []).filter(entry => entry.action.tool === 'send_flow');
@@ -707,8 +737,9 @@ export function stagedNotice(
       ? `SENT: Already sent to the contact, who receives it before your reply: ${went.map(entry => describeAction(entry.action)).join(', ')}. Your reply follows it; do not repeat what it contains.`
       : null,
     recorded.length > 0
-      ? `RECORDED: ${recorded.map(entry => describeAction(entry.action)).join(', ')}. Silent: the contact received nothing from it. Write your reply in full, as if it had not been sent.` +
-        (link
+      ? `RECORDED: ${recorded.map(entry => describeAction(entry.action)).join(', ')}. Silent: the contact received nothing from it.` +
+        (payment === undefined ? ' Write your reply in full, as if it had not been sent.' : '') +
+        (link && payment === undefined
           ? ' The payment link is yours to write: put the link of the contact’s offering from the CATALOG in this reply.'
           : '')
       : null,
@@ -720,7 +751,8 @@ export function stagedNotice(
       : sent.length > 0
         ? null
         : 'ACTIONS: None of your tool calls were staged.',
-    stagedLink
+    payment ?? null,
+    stagedLink && payment === undefined
       ? 'The payment link flow is silent and sends the contact nothing: put the link of the contact’s offering from the CATALOG in this reply.'
       : null,
     stage.dropped.length > 0

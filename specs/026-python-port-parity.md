@@ -211,7 +211,9 @@ revisit trigger counts from the first release. The specs it claims:
 It does not claim the sales layer (`023`, `027`, `028`, `032`, `034`, `042`,
 `045`), nudges (`025`), learning (`031`), model-graded and conversation evals
 (`016`, `043`, `051`), prompt section overrides (`044`), plugins (`036`, `038`, `039`,
-`041`), or the tenant package, CLI and scaffolder (`033`, `035`). Each later
+`041`), the payment message built from the catalog (`057`: `paymentMethods`,
+`paymentMessage` and the `paymentMethod` field), or the tenant package, CLI and
+scaffolder (`033`, `035`). Each later
 release names the specs it adds, and adds their rows to the tables above.
 
 A tenant config is the same files either way, so the Python service will be
