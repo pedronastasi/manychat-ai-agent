@@ -1,5 +1,5 @@
 import { FUNNEL_STAGES, PROSPECT } from '../../contracts/config.ts';
-import type { Catalog, Tools, INTENT_VALUES } from '../../contracts/config.ts';
+import type { Catalog, Offering, Tools, INTENT_VALUES } from '../../contracts/config.ts';
 import type { StagedAction } from '../../contracts/agent.ts';
 import type { ActionStage } from './stage.ts';
 
@@ -46,12 +46,14 @@ export function silentPaymentLink(
     (action): action is Extract<StagedAction, { tool: 'set_field' }> =>
       action.tool === 'set_field' && action.offering === true,
   );
-  const id =
-    written?.value ??
-    contact?.offering ??
-    (catalog.offerings.length === 1 ? catalog.offerings[0]!.id : undefined);
-  return catalog.offerings.find(offering => offering.id === id)?.url ?? null;
+  return catalogOffering(catalog, written?.value ?? contact?.offering)?.url ?? null;
 }
+
+/** The catalog's entry for the turn's offering, which a catalog of one always knows. */
+export const catalogOffering = (catalog: Catalog, id: string | undefined): Offering | undefined =>
+  catalog.offerings.length === 1 && id === undefined
+    ? catalog.offerings[0]
+    : catalog.offerings.find(offering => offering.id === id);
 
 /** The flow the server sends on a contact's prospect turn, if the tenant marked one (specs/034). */
 export function openingFlow<T extends Pick<Tools, 'flows'>>(
@@ -68,6 +70,11 @@ export function offeringField(config: Tools) {
 /** The field the contact's intent is kept in, if the tenant marked one (specs/034). */
 export function intentField(config: Tools) {
   return config.fields.find(field => field.intent);
+}
+
+/** The field the contact's choice of payment method is kept in, if the tenant marked one (specs/057). */
+export function paymentMethodField(config: Tools) {
+  return config.fields.find(field => field.paymentMethod);
 }
 
 export type Intent = (typeof INTENT_VALUES)[number];

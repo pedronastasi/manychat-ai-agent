@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PaymentMessageSchema } from './payment-message.ts';
 
 /**
  * Copy a contact actually receives. Required, with no default in source: a
@@ -152,5 +153,10 @@ export const RulesSchema = z.object({
   learning: LearningSchema.optional(),
   /** Reporting from first message to purchase (specs/059). Absent, only the report is off. */
   metrics: MetricsSchema.optional(),
+  /**
+   * The words of the message that asks for money, which the server builds from
+   * the catalog (specs/057). Absent, the model writes that message.
+   */
+  paymentMessage: PaymentMessageSchema.optional(),
 });
 export type Rules = z.infer<typeof RulesSchema>;

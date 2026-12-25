@@ -1,16 +1,23 @@
 import { LINK_SENT, PROSPECT } from '../../contracts/config.ts';
-import type { Step, Tools } from '../../contracts/config.ts';
+import type { Catalog, Step, Tools } from '../../contracts/config.ts';
 import { isNamed } from '../../contracts/config/named-by.ts';
 import type { StagedAction } from '../../contracts/agent.ts';
+import { buildPaymentMessage, methodOf } from '../payment-message.ts';
+import type { PaymentMessage, PaymentSetup } from '../payment-message.ts';
 import type { Plugins } from '../../plugins/plugins.ts';
 import type { PluginReads } from '../../plugins/reads.ts';
 import type { FlowSends } from '../flows.ts';
 import type { ContactActions } from './contact-actions.ts';
+import { PAYMENT_NOTES } from './copy.ts';
+import type { PaymentOutlook } from './copy.ts';
 import {
+  catalogOffering,
   funnelField,
   intentField,
   offeringField,
   openingFlow,
+  paymentLinkFlow,
+  paymentMethodField,
   stageIndex,
   stagesProspect,
 } from './lookups.ts';
@@ -60,10 +67,14 @@ export interface BuildToolsOptions {
   namingTexts?: readonly string[] | undefined;
   /** Where a write refused as `not_named` is logged, never with the contact's words (C5). */
   logger?: RefusalLogger | undefined;
+  /** What the payment message is built from. Absent, the model writes it (specs/057). */
+  payment?: PaymentSetup | undefined;
 }
 
 export interface RefusalLogger {
   info: (fields: object, message: string) => void;
+  /** A payment method chosen with no offering known, so no link was sent (specs/057). Optional, so a logger with only `info` still fits. */
+  warn?: ((fields: object, message: string) => void) | undefined;
 }
 
 /** `CHANNEL`'s default (specs/003), which a string `flowNs` names when nothing says otherwise. */
@@ -181,6 +192,89 @@ export class ToolTurn {
     return isNamed(field.namedBy[value] ?? [], this.options.namingTexts ?? []);
   }
 
+  /** The payment method staged on this turn, if one was (specs/057). */
+  private stagedChoice(): string | undefined {
+    const id = paymentMethodField(this.config)?.id;
+    const staged = this.stage.staged.findLast(
+      (action): action is Extract<StagedAction, { tool: 'set_field' }> =>
+        action.tool === 'set_field' && action.id === id,
+    );
+    return staged?.value;
+  }
+
+  /**
+   * Whether the server may still send the payment link by itself: the flow is
+   * silent, on this channel, and neither the contact nor the turn has had it
+   * (specs/056 § The reply that would be delivered is what counts). A
+   * `repeatable` flow is held to it too: only the model repeats it.
+   */
+  linkUnsent(): boolean {
+    const { contact, stage } = this;
+    const link = paymentLinkFlow(this.config);
+    if (!link?.silent || !this.funnel || this.closed()) return false;
+    if (contact.funnelStage === LINK_SENT || contact.sentFlows.has(link.id)) return false;
+    // Sent, failed or staged. A refused or dropped call is in neither list: it
+    // made no request, so it was not a try.
+    return ![...stage.sent.map(sent => sent.action), ...stage.staged].some(
+      action => action.tool === 'send_flow' && action.id === link.id,
+    );
+  }
+
+  /**
+   * What the choice staged on this turn does about the link: `send` it,
+   * nothing, or `unknown` when only the offering is missing to say which link
+   * (specs/057 § Choosing a method with a link sends the link).
+   */
+  choiceOutcome(): { action: 'send' | 'none' } | { action: 'unknown'; method: string } {
+    const { payment, nudgeTurn } = this.options;
+    const chosen = this.stagedChoice();
+    if (!payment || nudgeTurn || chosen === undefined || !this.linkUnsent()) {
+      return { action: 'none' };
+    }
+    const { catalog, template } = payment;
+    const hasLink = (offering: Catalog['offerings'][number]) =>
+      methodOf(offering, chosen)?.url !== undefined &&
+      template.methods[chosen]?.chosen !== undefined;
+    const offering = catalogOffering(catalog, this.turnOffering());
+    if (offering) return { action: hasLink(offering) ? 'send' : 'none' };
+    return catalog.offerings.some(hasLink)
+      ? { action: 'unknown', method: chosen }
+      : { action: 'none' };
+  }
+
+  /** Whether the turn sent the payment link's silent flow, or staged it for after the reply. */
+  private linkOut(): boolean {
+    const link = paymentLinkFlow(this.config);
+    if (!link?.silent) return false;
+    const isLink = (action: StagedAction) => action.tool === 'send_flow' && action.id === link.id;
+    return (
+      this.stage.staged.some(isLink) ||
+      this.stage.sent.some(
+        ({ action, records }) => isLink(action) && records[0]?.status === 'performed',
+      )
+    );
+  }
+
+  /**
+   * The payment message this turn delivers if its reply does not escalate, or
+   * undefined when the reply is the model's own (specs/057 § The server writes
+   * it when the payment link is recorded).
+   */
+  paymentMessage(): PaymentMessage | undefined {
+    const { payment } = this.options;
+    if (!payment || !this.linkOut()) return undefined;
+    const offering = catalogOffering(payment.catalog, this.turnOffering());
+    const chosen = this.stagedChoice() ?? this.contact.paymentMethod;
+    return offering && buildPaymentMessage(payment, offering, chosen);
+  }
+
+  /** Who writes the payment message as things stand now, if the turn has one. */
+  paymentOutlook(): PaymentOutlook | undefined {
+    if (!this.options.payment) return undefined;
+    if (this.linkOut()) return this.paymentMessage() ? 'built' : 'own';
+    return this.choiceOutcome().action === 'send' ? 'choice' : undefined;
+  }
+
   /**
    * Whether the turn names a step at all: never to a contact who is not a
    * prospect, over an opening's own question, or once the link went out
@@ -252,13 +346,26 @@ export class ToolTurn {
   /**
    * Runs a call and, when it changed the next step, adds the new one to its
    * result, or null when none is left (specs/055 § The model is told one step,
-   * and told again when the turn finishes it).
+   * and told again when the turn finishes it). A choice that sends the payment
+   * link takes its place, and is said when the call brought it about; so is any
+   * other change in who writes the payment message (specs/057 § The model's
+   * first message opens it).
    */
   async withNextStep(call: () => Promise<object>): Promise<object> {
-    const before = this.nextStep();
+    const before = { step: this.nextStep(), payment: this.paymentOutlook() };
     const result = await call();
-    const after = this.nextStep();
-    return after?.id === before?.id ? result : { ...result, nextStep: stepForModel(after) };
+    const step = this.nextStep();
+    const payment = this.paymentOutlook();
+    const told =
+      payment === undefined || payment === before.payment
+        ? result
+        : { ...result, paymentMessage: PAYMENT_NOTES[payment] };
+    if (payment === 'choice') return told;
+    // A choice that no longer sends the link gives the step its place back.
+    const freed = before.payment === 'choice' && payment === undefined;
+    return step?.id === before.step?.id && !freed
+      ? told
+      : { ...told, nextStep: stepForModel(step) };
   }
 
   /**

@@ -303,6 +303,18 @@ type Offering = {
   durationHours: null | number
   id: string
   name: string
+  paymentMethods?: undefined | {
+    id: string
+    parts?: undefined | {
+      amount: number
+      id: string
+    }[]
+    total: {
+      amount: number
+      currency: string
+    }
+    url?: string | undefined
+  }[]
   price: {
     amount: number
     currency: string
@@ -371,6 +383,21 @@ type Rules = {
     keywords: string[]
     message: string
   }
+  paymentMessage?: undefined | {
+    intro: string
+    methods: Record<string, {
+      chosen?: string | undefined
+      chosenClosing?: string | undefined
+      option: string
+      parts?: string | undefined
+    }>
+    money: {
+      decimal: string
+      prefix: string
+      thousands: string
+    }
+    question: string
+  }
   rateLimit: {
     turnsPerSubscriberPerHour: number
   }
@@ -407,6 +434,7 @@ type Tools = {
     intent?: false | true | undefined
     namedBy?: Record<string, string[]> | undefined
     offering?: false | true | undefined
+    paymentMethod?: false | true | undefined
     switchable?: false | true | undefined
     values: string[]
   }[]
@@ -489,7 +517,7 @@ type ActionStage = {
       value: string
     }
     id: string
-    origin?: "opening" | "reply" | "stage" | undefined
+    origin?: "choice" | "opening" | "reply" | "stage" | undefined
     tool: "send_flow"
   } | {
     field: string
@@ -544,7 +572,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -586,7 +614,7 @@ type ActionStage = {
       error?: string | undefined
       id: string
       length?: number | undefined
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
       tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
       value?: string | undefined
@@ -609,7 +637,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     }, sends: {
       playsUntil: number
@@ -630,7 +658,7 @@ type ActionStage = {
             value: string
           }
           id: string
-          origin?: "opening" | "reply" | "stage" | undefined
+          origin?: "choice" | "opening" | "reply" | "stage" | undefined
           tool: "send_flow"
         } | {
           field: string
@@ -672,7 +700,7 @@ type ActionStage = {
           error?: string | undefined
           id: string
           length?: number | undefined
-          origin?: "opening" | "reply" | "stage" | undefined
+          origin?: "choice" | "opening" | "reply" | "stage" | undefined
           status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
           tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
           value?: string | undefined
@@ -694,7 +722,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -752,7 +780,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -796,7 +824,7 @@ type ActionStage = {
       error?: string | undefined
       id: string
       length?: number | undefined
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
       tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
       value?: string | undefined
@@ -822,7 +850,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -879,7 +907,7 @@ type ActionStage = {
       value: string
     }
     id: string
-    origin?: "opening" | "reply" | "stage" | undefined
+    origin?: "choice" | "opening" | "reply" | "stage" | undefined
     tool: "send_flow"
   } | {
     field: string
@@ -934,7 +962,7 @@ type ActionStage = {
         value: string
       }
       id: string
-      origin?: "opening" | "reply" | "stage" | undefined
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     } | {
       field: string
@@ -1000,6 +1028,7 @@ buildTools: {
     offeringWritten?: false | true | undefined
     openingDue?: false | true | undefined
     openingSpent?: false | true | undefined
+    paymentMethod?: string | undefined
     sentFlows: ReadonlySet<string>
     stepsProposed?: ReadonlyMap<string, number> | undefined
     writtenFields?: ReadonlySet<string> | undefined
@@ -1044,7 +1073,7 @@ buildTools: {
             value: string
           }
           id: string
-          origin?: "opening" | "reply" | "stage" | undefined
+          origin?: "choice" | "opening" | "reply" | "stage" | undefined
           tool: "send_flow"
         } | {
           field: string
@@ -1086,7 +1115,7 @@ buildTools: {
           error?: string | undefined
           id: string
           length?: number | undefined
-          origin?: "opening" | "reply" | "stage" | undefined
+          origin?: "choice" | "opening" | "reply" | "stage" | undefined
           status: "dead_lettered" | "discarded" | "dropped_over_cap" | "failed" | "performed" | "staged"
           tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
           value?: string | undefined
@@ -1097,10 +1126,31 @@ buildTools: {
       info: {
         (fields: {}, message: string) => void
       }
+      warn?: undefined | {
+        (fields: {}, message: string) => void
+      }
     }
     namesStep?: false | true | undefined
     namingTexts?: readonly string[] | undefined
     nudgeTurn?: false | true | undefined
+    payment?: undefined | {
+      catalog: Catalog
+      template: {
+        intro: string
+        methods: Record<string, {
+          chosen?: string | undefined
+          chosenClosing?: string | undefined
+          option: string
+          parts?: string | undefined
+        }>
+        money: {
+          decimal: string
+          prefix: string
+          thousands: string
+        }
+        question: string
+      }
+    }
     pluginReads?: undefined | {
       latest: readonly {
         result: {
@@ -1192,7 +1242,7 @@ buildTools: {
                 value: string
               }
               id: string
-              origin?: "opening" | "reply" | "stage" | undefined
+              origin?: "choice" | "opening" | "reply" | "stage" | undefined
               tool: "send_flow"
             } | {
               field: string
@@ -1263,7 +1313,7 @@ buildTools: {
                 value: string
               }
               id: string
-              origin?: "opening" | "reply" | "stage" | undefined
+              origin?: "choice" | "opening" | "reply" | "stage" | undefined
               tool: "send_flow"
             } | {
               field: string

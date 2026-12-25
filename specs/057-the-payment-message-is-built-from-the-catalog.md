@@ -1,5 +1,7 @@
 ---
-status: specified
+status: implemented
+implemented: 2026-12-24
+pr: 382
 constitution: [C1, C3, C6, C9]
 adr: [0015]
 ---
@@ -240,8 +242,13 @@ in `messages`, so it is sent after them as a fourth, as any closing question is
   may be recorded after the flow is sent, so the notice is worked out last, from
   everything the turn staged, and is the one that holds.
 
-The built message goes through the same checks as any reply (C3). It is made
-from configuration that was validated at load, so it cannot fail the schema.
+The built message goes through the same checks as any reply (C3), with three
+differences. The checks for what a model leaks (`001`) read the model's text
+before the message is built: a template line such as `Notes: …` is the tenant's
+and is not removed. The repetition check (`013`) is skipped, since the closer in
+its place would leave a contact who asks again with no way to pay. And `023` adds
+no link, since a method chosen without a `url` has none to give. The message is
+made from configuration that was validated at load, so it cannot fail the schema.
 
 ## A payment message with a hole in it fails at load
 
@@ -251,7 +258,9 @@ These fail at load, and on reload keep the previous config (C6):
   has no `paymentMethods`;
 - an offering with no methods, more than two, or a repeated method id. Two is
   what fits in a reply;
-- a method id with no entry in `paymentMessage.methods`;
+- a method id with no entry in `paymentMessage.methods`, an entry for a method no
+  offering has, or a `parts` text for one that no offering splits: no offering
+  would fill it, so nothing could check it;
 - an `option` or `chosen` without `{{total}}`, or without `{{url}}` when a
   method that uses it has a `url`;
 - a placeholder that some offering using that text cannot fill, or `parts` on a
@@ -263,7 +272,14 @@ These fail at load, and on reload keep the previous config (C6):
   the offering's own `url`, which is the link `023` and `056` look for;
 - more than one field marked `paymentMethod`, or one whose values are not
   exactly the method ids of all the offerings together;
-- a text that, once filled, is longer than one message.
+- a text that, once filled, is longer than one message, or a blank one;
+- a placeholder in `intro` or `question`, which belong to no method, or one that
+  is not closed;
+- an unknown key in a method or in `paymentMessage`: a mistyped `parts` would
+  otherwise be dropped, and the split with it.
+
+The checks on `paymentMethods` alone run without a template too, since the model
+answers from those figures.
 
 ## Without a template, nothing changes
 
@@ -297,6 +313,10 @@ from `config/prompt.md`. They would ask the model for text the server drops.
   choice counts as one the turn already staged.
 - `059`: the "Link sent" line also counts a flow sent from the choice.
 - `026`: the Python port does not build the message yet.
+- `009 § A case carries history`: a case's `contact` takes
+  `payment_method`, the method already chosen.
+- `013 § A caught duplicate becomes a natural closer`: a built message is not
+  checked for repetition.
 
 These are edited in the pull request that implements this spec.
 
@@ -324,7 +344,8 @@ These are edited in the pull request that implements this spec.
    flow is sent.
 6. A unit test asserts that, without `paymentMessage`, the prompt, tool results
    and replies equal those from before this spec.
-7. Golden eval cases, demo tenant: a contact who asks how to pay, one who has
+7. Eval cases, demo tenant with payment methods (`evals/payment`, a suite of its
+   own, since the golden set runs on a tenant without them): a contact who asks how to pay, one who has
    chosen the store, and one who chose the transfer.
 8. Unit tests assert that a choice of a method with a `url` and a `chosen` text,
    staged with no `send_flow`, stages the flow with `origin: "choice"` and its

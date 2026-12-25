@@ -41,6 +41,7 @@ here plus `kill -HUP <pid>`, with no prompt editing and no deploy.
 | `offerings[].durationHours`    | number \| null         | Optional                                                |
 | `offerings[].schedule`         | string \| null         | Optional                                                |
 | `offerings[].url`              | URL \| null            | Optional                                                |
+| `offerings[].paymentMethods[]` | array (1 or 2)         | Optional; see "The payment message" below               |
 | `faq[]`                        | array                  | Optional (defaults to `[]`)                             |
 | `faq[].question`               | string                 |                                                         |
 | `faq[].answer`                 | string                 |                                                         |
@@ -73,6 +74,75 @@ with `escalation` instead of asking the contact to type.
 
 `closer` is optional too: without it, a reply that repeats an earlier one is
 recorded as `duplicate_detected` and sent as it is.
+
+### `paymentMessage` (optional)
+
+The words of the message that asks for money. With it, the server writes that
+message from your catalog, and the agent writes only the line that opens it, so
+no total, link or condition can go missing
+(`specs/057-the-payment-message-is-built-from-the-catalog.md`). It needs three
+things:
+
+1. In `catalog.json`, `paymentMethods` on **every** offering, one or two each.
+   `total` is all the contact pays by that method, `url` is the offering's own
+   `url` when the method has a page, and `parts` are inside the total. One of the
+   totals equals the offering's `price`.
+
+   ```json
+   "paymentMethods": [
+     {
+       "id": "online_store",
+       "total": { "amount": 16000, "currency": "USD" },
+       "url": "https://shop.example.com/foundation"
+     },
+     {
+       "id": "bank_transfer",
+       "total": { "amount": 20000, "currency": "USD" },
+       "parts": [
+         { "id": "deposit", "amount": 5000 },
+         { "id": "balance", "amount": 15000 }
+       ]
+     }
+   ]
+   ```
+
+2. In `rules.json`, the template. `{{total}}` and `{{url}}` come from the method,
+   and any other placeholder is the `id` of one of its parts.
+
+   ```json
+   "paymentMessage": {
+     "money": { "prefix": "$", "thousands": ",", "decimal": "." },
+     "intro": "Please read the terms first:\nhttps://shop.example.com/terms",
+     "methods": {
+       "online_store": {
+         "option": "1. *Online store: {{total}}*, in one payment.\n{{url}}",
+         "chosen": "At the online store it is *{{total}}*, in one payment.\n{{url}}",
+         "chosenClosing": "I'm here if you need anything."
+       },
+       "bank_transfer": {
+         "option": "2. *Bank transfer: {{total}}*.",
+         "parts": "You can start with {{deposit}} (non-refundable), and {{balance}} later."
+       }
+     },
+     "question": "Which one suits you?"
+   }
+   ```
+
+   A contact who has not chosen gets `intro`, every `option` and `question`. One
+   who chose gets `intro`, `chosen` and `chosenClosing`. Leave `chosen` out for a
+   method whose next step is not a link: the agent then writes that reply itself.
+
+3. In `tools.json`, a `silent` payment-link flow, and a field marked
+   `"paymentMethod": true` whose `values` are every method id your offerings use.
+   Without the field, the contact always gets every method. When the agent
+   records a method that has a `url` and a `chosen` text, the server sends the
+   payment link even if the agent did not, whatever the stage of the sale. Give
+   the field `namedBy` so a method nobody named is not recorded.
+
+Then remove your own instructions for this message from `prompt.md`: the server
+drops whatever the agent writes after its first line. You may add
+`paymentMethods` first, for the figures, and the template later. A template with
+a hole in it, such as a total it leaves out, fails at load.
 
 ### Thresholds and limits
 
@@ -662,6 +732,10 @@ delivery:
 - a field whose `field` is `MANYCHAT_REPLY_FIELD` or `MANYCHAT_TOKEN_FIELD`;
 - a note whose `field` is either of those, a `fields` entry's `field`, or
   another note's.
+
+With payment methods, it is refused if more than one field is marked
+`paymentMethod`, if that field is also the funnel, intent or offering field, or
+if its values are not exactly the method ids your offerings use.
 
 A `namedBy` is refused on the funnel or intent field, or if it leaves a value
 without a term, has a key that is not one of the field's values, has a blank

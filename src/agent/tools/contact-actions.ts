@@ -1,7 +1,13 @@
 import { PROSPECT } from '../../contracts/config.ts';
 import type { Tools } from '../../contracts/config.ts';
 import type { ActionRecord, SendEventAction } from '../../contracts/agent.ts';
-import { funnelField, intentField, offeringField, stageIndex } from './lookups.ts';
+import {
+  funnelField,
+  intentField,
+  offeringField,
+  paymentMethodField,
+  stageIndex,
+} from './lookups.ts';
 import type { Intent } from './lookups.ts';
 import type { ChannelTools } from './channel.ts';
 import type { ActionStage } from './stage.ts';
@@ -51,6 +57,8 @@ export interface ContactActions {
   writtenFields?: ReadonlySet<string> | undefined;
   /** Times each step was proposed within the history window (specs/055). */
   stepsProposed?: ReadonlyMap<string, number> | undefined;
+  /** The payment method last recorded as performed for the contact, however long ago (specs/057). */
+  paymentMethod?: string | undefined;
 }
 
 export const NO_CONTACT_ACTIONS: ContactActions = { sentFlows: new Set() };
@@ -61,7 +69,7 @@ export const NO_CONTACT_ACTIONS: ContactActions = { sentFlows: new Set() };
  * Flows count only inside the history window (specs/018): a contact back
  * after it starts clean, as their history does. The stage counts however old,
  * because it only ever moves forward, and so do intent, the opening, the
- * first offering write and the fields written. A step's proposals count inside
+ * first offering write, the fields written and the payment method. A step's proposals count inside
  * the window, as flows do (specs/055).
  */
 export function contactActionsFrom(
@@ -76,6 +84,8 @@ export function contactActionsFrom(
   const funnel = funnelField(config);
   const intentId = intentField(config)?.id;
   const offeringId = offeringField(config)?.id;
+  const paymentMethodId = paymentMethodField(config)?.id;
+  let paymentMethod: string | undefined;
   const sentFlows = new Set<string>();
   let funnelStage: string | undefined;
   let intent: Intent | undefined;
@@ -115,6 +125,9 @@ export function contactActionsFrom(
       if (action.tool === 'set_field') writtenFields.add(action.id);
       if (action.tool === 'set_field' && action.id === funnel?.id) funnelStage = action.value;
       if (action.tool === 'set_field' && action.id === offeringId) offeringWritten = true;
+      if (action.tool === 'set_field' && action.id === paymentMethodId) {
+        paymentMethod = action.value;
+      }
     }
   }
   // A contact already being sold to before the gate counts as a prospect
@@ -128,6 +141,7 @@ export function contactActionsFrom(
     ...(intent === undefined ? {} : { intent }),
     ...(openingSpent ? { openingSpent } : {}),
     ...(offeringWritten ? { offeringWritten } : {}),
+    ...(paymentMethod === undefined ? {} : { paymentMethod }),
     // Read by the steps alone, so left out of a tenant's facts without them.
     ...(config.steps.length > 0 ? { writtenFields, stepsProposed } : {}),
   };

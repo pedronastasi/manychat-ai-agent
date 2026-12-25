@@ -224,7 +224,7 @@ const Flows = z
     return new Set(tied).size === tied.length;
   }, 'at most one flow per "onStage"');
 
-/** The enum fields the agent may write, and the marks only one of them may carry (specs/023, 028, 034, 045, 060). */
+/** The enum fields the agent may write, and the marks only one of them may carry (specs/023, 028, 034, 045, 057, 060). */
 const Fields = z
   .array(
     EnumFieldEntry.extend({
@@ -252,6 +252,12 @@ const Fields = z
        * the model never sees the terms.
        */
       namedBy: z.record(z.string(), z.array(z.string())).optional(),
+      /**
+       * The field the contact's choice of payment method is kept in. Its values
+       * must be the catalog's payment method ids, checked beside the catalog
+       * (specs/057).
+       */
+      paymentMethod: z.boolean().optional(),
     }),
   )
   .default([])
@@ -284,6 +290,17 @@ const Fields = z
   .refine(
     fields => fields.filter(field => field.offering).length <= 1,
     'only one field may be marked "offering"',
+  )
+  .refine(
+    fields => fields.filter(field => field.paymentMethod).length <= 1,
+    'only one field may be marked "paymentMethod"',
+  )
+  .refine(
+    fields =>
+      !fields.some(
+        field => field.paymentMethod && (field.funnel || field.intent || field.offering),
+      ),
+    'a field may not be marked both "paymentMethod" and "funnel", "intent" or "offering"',
   )
   .refine(
     fields => !fields.some(field => field.funnel && field.offering),
