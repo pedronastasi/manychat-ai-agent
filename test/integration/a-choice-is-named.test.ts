@@ -67,15 +67,15 @@ const inbound = (text: string): InboundMessage => ({
   receivedAt: new Date(),
 });
 
-/** A turn whose model records the contact as a prospect and `value` as their course. */
-async function turn(text: string, value: string, reply: string) {
+/** A turn whose model records the contact's intent, a prospect by default, and `value` as their course. */
+async function turn(text: string, value: string, reply: string, intent = 'prospect') {
   let step = 0;
   const model = fakeChatModel(() => {
     step += 1;
     const content: FakeContent[] =
       step === 1
         ? [
-            ['intent', 'prospect'],
+            ['intent', intent],
             ['course', value],
           ].map(([field, chosen], index) => ({
             type: 'tool-call',
@@ -163,5 +163,25 @@ describe('a live turn logs the refusal (specs/060 V9)', () => {
     );
     const lines = JSON.stringify([logger.info, logger.warn, logger.error].map(fn => fn.mock.calls));
     expect(lines).not.toContain('an invented sentence');
+  });
+});
+
+describe('a live turn logs a call the gate refused (specs/012 V11)', () => {
+  it('names the conversation, the call and the reason, never the contact’s text', async () => {
+    const out = await turn('an invented sentence', 'advanced', 'Hello.', 'not_prospect');
+    expect(logger.info).toHaveBeenCalledWith(
+      {
+        conversation: out.conversationId,
+        tool: 'set_field',
+        id: 'course',
+        value: 'advanced',
+        reason: 'not_prospect',
+      },
+      'tool call refused',
+    );
+    const lines = JSON.stringify([logger.info, logger.warn, logger.error].map(fn => fn.mock.calls));
+    expect(lines).not.toContain('an invented sentence');
+    const rows = await db.query.turns.findMany();
+    expect(JSON.stringify(rows.map(row => row.actions))).not.toContain('course');
   });
 });

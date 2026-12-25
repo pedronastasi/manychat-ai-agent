@@ -4,6 +4,7 @@ import type { PerformableAction } from '../contracts/agent.ts';
 import type { ActionPerformer } from '../channels/manychat/client.ts';
 import { cleanNote } from '../agent/contact.ts';
 import type { ActionStage } from '../agent/tools.ts';
+import type { RefusalReason, RefusedCall } from '../agent/tools/turn.ts';
 import { redactText } from '../observability/redact.ts';
 import type {
   PluginChannel,
@@ -207,6 +208,8 @@ export class Plugins {
     stage: ActionStage,
     closed: () => boolean,
     describe: (description: string) => string,
+    /** Logs a refused call, by tool and plugin only: a parameter may hold text (C5). */
+    refused: (call: RefusedCall, reason: RefusalReason) => void = () => {},
   ): void {
     for (const { plugin, tool: declared } of this.byName.values()) {
       const parameters = Object.entries(declared.parameters);
@@ -219,7 +222,11 @@ export class Plugins {
           Object.fromEntries(parameters.map(([key, parameter]) => [key, schemaOf(parameter)])),
         ),
         execute: (input: Record<string, unknown>) => {
-          if (closed()) return { staged: false, reason: 'not_prospect' };
+          const call = { tool: declared.name, plugin };
+          if (closed()) {
+            refused(call, 'not_prospect');
+            return { staged: false, reason: 'not_prospect' };
+          }
           const params: PluginParams = {};
           const notes: Record<string, string> = {};
           for (const [key, parameter] of parameters) {
@@ -233,7 +240,10 @@ export class Plugins {
             // never holds what the plugin will not be given (specs/024).
             const cleaned = cleanNote(value as string, parameter.maxLength);
             if (cleaned.length > 0) notes[key] = cleaned;
-            else if (!parameter.optional) return { staged: false };
+            else if (!parameter.optional) {
+              refused(call, 'empty_note');
+              return { staged: false };
+            }
           }
           return {
             staged: stage.stage({

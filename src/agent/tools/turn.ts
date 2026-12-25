@@ -65,7 +65,7 @@ export interface BuildToolsOptions {
    * named, so a field with `namedBy` accepts no new value.
    */
   namingTexts?: readonly string[] | undefined;
-  /** Where a write refused as `not_named` is logged, never with the contact's words (C5). */
+  /** Where a refused call is logged, never with the contact's words (specs/012, 060; C5). */
   logger?: RefusalLogger | undefined;
   /** What the payment message is built from. Absent, the model writes it (specs/057). */
   payment?: PaymentSetup | undefined;
@@ -79,6 +79,27 @@ export interface RefusalLogger {
 
 /** `CHANNEL`'s default (specs/003), which a string `flowNs` names when nothing says otherwise. */
 export const DEFAULT_CHANNEL = 'whatsapp';
+
+/**
+ * Why a call was refused, for the log only: the model is told less
+ * (specs/012 § A refused call is logged).
+ */
+export type RefusalReason =
+  | 'not_prospect'
+  | 'other_offering'
+  | 'not_prepared'
+  | 'intent_final'
+  | 'stage_backward'
+  | 'offering_locked'
+  | 'empty_note';
+
+/** The call that was refused: configured ids and values, never text (C5). */
+export interface RefusedCall {
+  tool: string;
+  id?: string | undefined;
+  value?: string | undefined;
+  plugin?: string | undefined;
+}
 
 /** What a sales tool returns while the contact is not a prospect (specs/034). */
 export const NOT_PROSPECT = { staged: false, reason: 'not_prospect' } as const;
@@ -165,6 +186,15 @@ export class ToolTurn {
    */
   closed(): boolean {
     return this.intent !== undefined && this.turnIntent() !== PROSPECT;
+  }
+
+  /**
+   * Logs a call the server refused, which leaves no other trace: it is not an
+   * action, so `turns.actions` does not hold it (specs/012 § A refused call is
+   * logged).
+   */
+  refused(call: RefusedCall, reason: RefusalReason): void {
+    this.options.logger?.info({ ...call, reason }, 'tool call refused');
   }
 
   /**

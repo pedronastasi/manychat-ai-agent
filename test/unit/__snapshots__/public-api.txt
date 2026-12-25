@@ -1217,6 +1217,13 @@ buildTools: {
           () => false | true
         }, describe: {
           (description: string) => string
+        }, refused?: {
+          (call: {
+            id?: string | undefined
+            plugin?: string | undefined
+            tool: string
+            value?: string | undefined
+          }, reason: "empty_note" | "intent_final" | "not_prepared" | "not_prospect" | "offering_locked" | "other_offering" | "stage_backward") => void
         }) => void
       }
       hasContactFreeReadTools: false | true
