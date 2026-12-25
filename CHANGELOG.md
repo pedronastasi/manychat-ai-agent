@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.44.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.44.0...v0.44.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* a contact who writes before the prospect write lands can be sent a flow ([976fe91](https://github.com/pedronastasi/manychat-ai-agent/commit/976fe912759182a5e13fac626ffef918db79bc92))
+* open the sale as soon as the agent marks a contact as interested ([ce11a46](https://github.com/pedronastasi/manychat-ai-agent/commit/ce11a46a399ab6a7ef4243f772b8eb265122b1a0))
+
+
+### Specs and Docs
+
+* say a staged intent write counts everywhere the rule is stated ([3bb9e3c](https://github.com/pedronastasi/manychat-ai-agent/commit/3bb9e3cbda9279f2070f569f828a9bdda3f31735))
+
+## [0.44.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.43.0...v0.44.0) (2026-12-24)
+
+
+### Features
+
+* an eval suite can be split into files, and a run can take part of it ([1cbe691](https://github.com/pedronastasi/manychat-ai-agent/commit/1cbe69199ba005b62d4ade1bed3c84dedd928119))
+* an eval suite can be split into files, and a run can take part of it (specs/009) ([cb83672](https://github.com/pedronastasi/manychat-ai-agent/commit/cb83672d78c78c25dd7e558bec9835629183ef41))
+
+
+### Bug Fixes
+
+* a case file name is unique in its suite, and the eval header stays as it was ([81f948c](https://github.com/pedronastasi/manychat-ai-agent/commit/81f948c2d62e5be6a8ffc7f3fe93fbf7acd59b44))
+
+## [0.43.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.2...v0.43.0) (2026-12-24)
+
+
+### Features
+
+* record a choice only when the chat names it (spec 060) ([ad49205](https://github.com/pedronastasi/manychat-ai-agent/commit/ad49205fd702196c9547ed6bfdf36fc1485947c5))
+* record a choice only when the chat names it (spec 060) ([b6c7f3d](https://github.com/pedronastasi/manychat-ai-agent/commit/b6c7f3d62800f94dcf77f181539534c46bc3b71d))
+
+
+### Specs and Docs
+
+* list spec 056 among the amendments and verify the choice's figures (spec 057) ([63f3052](https://github.com/pedronastasi/manychat-ai-agent/commit/63f305225d91e694bd54768d6982213ff5b71483))
+* list the gates a recorded choice passes among the amendments (spec 057) ([7c1343d](https://github.com/pedronastasi/manychat-ai-agent/commit/7c1343d1c5e39d671b0a6696f6ab3b9417836ef6))
+* record PR 376 in spec 060 ([a9059a2](https://github.com/pedronastasi/manychat-ai-agent/commit/a9059a278ef66f6bc6b407874e13e8f70f390232))
+* say when spec 056 still decides on the reply (spec 057) ([a9eb263](https://github.com/pedronastasi/manychat-ai-agent/commit/a9eb2636499d909283cce41ec60c9027c6039fbd))
+* specify that choosing a payment method sends its link (spec 057) ([e53e92c](https://github.com/pedronastasi/manychat-ai-agent/commit/e53e92c5f2eb63fed1e27546cde4d33a37ac1b04))
+* specify that choosing a payment method sends its link (spec 057) ([a30e220](https://github.com/pedronastasi/manychat-ai-agent/commit/a30e2208d2f1564c84e0468fa6a124da136797dc))
+
 ## [0.42.2](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.42.1...v0.42.2) (2026-12-24)
 
 

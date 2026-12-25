@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { caseFiles } from '../evals/files.ts';
 import { offerings } from './offerings.ts';
 
 /**
@@ -9,7 +10,7 @@ import { offerings } from './offerings.ts';
  */
 export interface MigrationTarget {
   configDir: string;
-  /** Every `cases.jsonl` the project holds, each once. */
+  /** Every case file of every suite the project holds, each once. */
   evalFiles: string[];
 }
 
@@ -21,7 +22,7 @@ export interface ConfigMigration {
 const migrations: ConfigMigration[] = [offerings];
 
 export interface MigrationOptions {
-  /** The project root whose `evals/<name>/cases.jsonl` are rewritten. Default: the cwd. */
+  /** The project root whose suites in `evals/<name>/` are rewritten. Default: the cwd. */
   root?: string | undefined;
   /** `EVAL_DIR`, when it is set and may lie outside `evals/`. */
   evalDir?: string | undefined;
@@ -54,8 +55,7 @@ function evalFiles({ root = process.cwd(), evalDir }: MigrationOptions): string[
         .map(entry => join(evals, entry.name))
     : [];
   if (evalDir !== undefined) dirs.push(resolve(root, evalDir));
-  const files = dirs.map(dir => resolve(dir, 'cases.jsonl')).filter(file => existsSync(file));
-  return [...new Set(files)];
+  return [...new Set(dirs.flatMap(dir => caseFiles(resolve(dir))))];
 }
 
 function snapshot(target: MigrationTarget): string {

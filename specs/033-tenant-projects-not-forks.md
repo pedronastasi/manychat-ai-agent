@@ -194,10 +194,10 @@ the field.
 
 A renamed eval case field is breaking in the same sense, and a tenant's suites
 live in its project beside `config/`. So `agent upgrade` also rewrites every
-`evals/<name>/cases.jsonl` under the working directory, and the one under
-`EVAL_DIR` when it is set elsewhere, with the same migrations (`042`). It
-cannot rely on `EVAL_DIR` alone: a project scaffolded by `035` sets it only
-inside its `eval` script.
+case file (`009`) of the suites in `evals/<name>/` under the working directory,
+and of the one at `EVAL_DIR` when it is set elsewhere, with the same migrations
+(`042`). It cannot rely on `EVAL_DIR` alone: a project scaffolded by `035` sets
+it only inside its `eval` script.
 
 ## An urgent fix is a `pnpm patch` and an upstream pull request, together
 

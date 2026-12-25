@@ -6,7 +6,7 @@ import type { Plugins } from '../plugins/plugins.ts';
 export const COMMANDS: Record<string, string> = {
   serve: 'Start the server (applies migrations at boot)',
   worker: 'Run the outbox and nudge workers',
-  eval: 'Run the eval suite at EVAL_DIR against CONFIG_DIR (--runs <n>, --record <file>)',
+  eval: 'Run the eval suite at EVAL_DIR against CONFIG_DIR (--runs, --record, --file, --case)',
   'eval conversations': 'Run the scripted conversations at EVAL_DIR twice (--validate: check only)',
   'eval compare': 'Compare two files `agent eval --record` wrote (specs/059)',
   simulate: 'Send a Dynamic Block request to a running server',
