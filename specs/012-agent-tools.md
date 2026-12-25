@@ -287,6 +287,39 @@ model calling it carries `origin`: `opening` or `stage` (`032`), or `reply` for
 a payment link the reply carried and the model did not record (`056`). A payment
 link the model sent before `prepared` carries `contactAsked: true` (`032`).
 
+## A refused call is logged, and is not an action
+
+The server refuses some calls before they are staged. A refusal makes no
+request, takes no slot of the cap and is returned to the model, so nothing else
+shows it: a reply that announces a flow the server refused looks, afterwards,
+like a model that never tried. So each refusal is logged at `info` as
+`tool call refused`, with the conversation's id, the `tool`, the `id` and, for a
+field, the `value` it named, and one `reason`:
+
+| `reason`          | The call was refused because                                              |
+| ----------------- | ------------------------------------------------------------------------- |
+| `not_prospect`    | The contact is not a prospect yet (`034`)                                 |
+| `other_offering`  | The flow belongs to another offering, or none is known yet (`028`)        |
+| `not_prepared`    | The payment link came too early and `contactAsked` was not passed (`032`) |
+| `intent_final`    | The write would take the contact back from `prospect` (`034`)             |
+| `stage_backward`  | The write would move the funnel back (`023`)                              |
+| `offering_locked` | The offering may no longer change (`028`)                                 |
+| `empty_note`      | Nothing was left of a note once cleaned (`024`, `036`)                    |
+
+- A plugin tool's line carries its `plugin` and no parameter, since one may
+  hold text. No line carries a note's or a contact's text (C5).
+- `not_named` keeps the line `060` gives it, `field value not named`.
+- The reason is for the log. What the model is told does not change.
+- A call dropped over the cap, and a flow ManyChat refused, are not refusals
+  in this sense: `turns.actions` already holds both.
+
+**It is not recorded in `turns.actions`.** That is the tempting place, since the
+column already says what became of each action. But a refused call was never an
+action. The column is what later turns read as history and as the contact's
+facts, and what the metrics count, and each of those would have to learn to skip
+it. A refusal is a question asked while looking into one turn, and the log
+answers it.
+
 ## Performed actions reach the model on later turns
 
 Today the history the model sees is text only. Without more, the model on the
@@ -340,6 +373,11 @@ it is not customer copy under C9.
    `dead_lettered` when the row is.
 10. A unit test asserts the next turn's prompt carries the note for a
     `performed` action and omits discarded, failed and staged ones.
+11. Unit tests assert that each reason in § A refused call is logged, and is not
+    an action is logged once with the tool and id, that an accepted call logs
+    nothing, that no line holds a note's text or a plugin's parameters, and that
+    the turn's record has no entry for the call. An integration test asserts
+    that a live turn's line names the conversation and no text of the contact's.
 
 What this misses: as in `002`, ManyChat returning success is not WhatsApp
 delivering. A flow that was renamed, is unpublished or points at a missing file

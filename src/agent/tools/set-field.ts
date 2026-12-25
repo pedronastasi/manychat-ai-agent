@@ -6,7 +6,7 @@ import { eventFor, offeringEventFor } from './contact-actions.ts';
 import { idsOf, NOT_NAMED_NOTE, STAGED } from './copy.ts';
 import { OFFERING_LOCKED_FROM, openingFlow, stageIndex } from './lookups.ts';
 import { fitsOffering, NOT_NAMED, NOT_PROSPECT } from './turn.ts';
-import type { ToolTurn } from './turn.ts';
+import type { RefusalReason, ToolTurn } from './turn.ts';
 
 /**
  * `set_field`: the tenant's enum fields, the funnel, the offering and intent
@@ -66,12 +66,18 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
       return NOT_NAMED;
     };
 
+    const refused = (field: string, value: string, reason: RefusalReason) =>
+      turn.refused({ tool: 'set_field', id: field, value }, reason);
+
     const write = async ({ field, value }: { field: string; value: string }) => {
       if (field === intent?.id) {
         // Intent moves one way, and `prospect` is final (specs/034 § Intent
         // is a field the model records).
         const before = turn.turnIntent();
-        if (before === PROSPECT && value !== PROSPECT) return { staged: false };
+        if (before === PROSPECT && value !== PROSPECT) {
+          refused(field, value, 'intent_final');
+          return { staged: false };
+        }
         const staged = stage.stage({
           tool: 'set_field',
           id: field,
@@ -86,11 +92,17 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
           ? { staged, openingQueued: { flow: opening.id, description: opening.description } }
           : { staged };
       }
-      if (turn.closed()) return NOT_PROSPECT;
+      if (turn.closed()) {
+        refused(field, value, 'not_prospect');
+        return NOT_PROSPECT;
+      }
       // The stage only moves forward (specs/023 § The funnel is a field the
       // agent moves).
       const floor = turn.stageFloor();
-      if (field === funnel?.id && stageIndex(value) < floor) return { staged: false };
+      if (field === funnel?.id && stageIndex(value) < floor) {
+        refused(field, value, 'stage_backward');
+        return { staged: false };
+      }
       if (field !== offering?.id) {
         if (!turn.valueNamed(fields.get(field)!, value)) return notNamed(field, value);
         // The server's measurement of the write, never the model's choice
@@ -110,6 +122,7 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
       // decides a switch (specs/028 § The offering may change until the offer),
       // unless the tenant keeps it open (specs/045).
       if (!offering?.switchable && turn.stageFloor() >= stageIndex(OFFERING_LOCKED_FROM)) {
+        refused(field, value, 'offering_locked');
         return { staged: false };
       }
       if (!turn.valueNamed(offering, value)) return notNamed(field, value);

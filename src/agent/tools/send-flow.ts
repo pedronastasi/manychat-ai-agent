@@ -90,12 +90,17 @@ export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
     // (specs/032 § The payment link waits for readiness).
     const gated = funnel !== undefined && turn.unsent.some(flow => flow.role === 'payment_link');
     const send = async (input: SendInput) => {
-      if (turn.closed()) return sends ? { sent: false, reason: 'not_prospect' } : NOT_PROSPECT;
       const { flow } = input;
+      if (turn.closed()) {
+        turn.refused({ tool: 'send_flow', id: flow }, 'not_prospect');
+        return sends ? { sent: false, reason: 'not_prospect' } : NOT_PROSPECT;
+      }
       const entry = flows.get(flow)!;
       // Another offering's content is refused, whatever the model names.
-      if (!fitsOffering(entry, turn.turnOffering()))
+      if (!fitsOffering(entry, turn.turnOffering())) {
+        turn.refused({ tool: 'send_flow', id: flow }, 'other_offering');
         return sends ? { sent: false } : { staged: false };
+      }
       // The link waits for `prepared`, or for the tenant's own payment step
       // (specs/055 § Reaching the payment step opens the payment link).
       const early =
@@ -107,6 +112,7 @@ export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
       // bypasses, not every claim the model makes (specs/032).
       const asked = early && input.contactAsked === true;
       if (early && !asked) {
+        turn.refused({ tool: 'send_flow', id: flow }, 'not_prepared');
         return sends
           ? { sent: false, reason: 'not_prepared' }
           : { staged: false, reason: 'not_prepared' };

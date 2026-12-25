@@ -13,18 +13,24 @@ export function addTagTools(turn: ToolTurn, tools: AgentTools) {
     tools.add_tag = agentTool('add_tag', {
       description: `Add one of these tags to the contact.\n${catalogOf(config.tags)}\n${STAGED}`,
       inputSchema: input,
-      execute: ({ tag }) =>
-        turn.closed()
-          ? NOT_PROSPECT
-          : { staged: stage.stage({ tool: 'add_tag', id: tag, tag: tags.get(tag)!.tag }) },
+      execute: ({ tag }) => {
+        if (turn.closed()) {
+          turn.refused({ tool: 'add_tag', id: tag }, 'not_prospect');
+          return NOT_PROSPECT;
+        }
+        return { staged: stage.stage({ tool: 'add_tag', id: tag, tag: tags.get(tag)!.tag }) };
+      },
     });
     tools.remove_tag = agentTool('remove_tag', {
       description: `Remove one of these tags from the contact.\n${catalogOf(config.tags)}\n${STAGED}`,
       inputSchema: input,
-      execute: ({ tag }) =>
-        turn.closed()
-          ? NOT_PROSPECT
-          : { staged: stage.stage({ tool: 'remove_tag', id: tag, tag: tags.get(tag)!.tag }) },
+      execute: ({ tag }) => {
+        if (turn.closed()) {
+          turn.refused({ tool: 'remove_tag', id: tag }, 'not_prospect');
+          return NOT_PROSPECT;
+        }
+        return { staged: stage.stage({ tool: 'remove_tag', id: tag, tag: tags.get(tag)!.tag }) };
+      },
     });
   }
 }

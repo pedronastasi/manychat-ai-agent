@@ -181,7 +181,7 @@ export interface AgentTurnInput {
   channel?: string | undefined;
   /** False on an unbound turn while tokens are enforced: no step is named (specs/055). */
   namesStep?: boolean | undefined;
-  /** Where a refused `set_field` is logged (specs/060); absent, it is not. */
+  /** Where a refused tool call is logged (specs/012, 060); absent, it is not. */
   logger?: RefusalLogger | undefined;
   /** The turn's trace, when tracing is on: its root run holds every model call (specs/052). */
   trace?: TurnTrace | undefined;

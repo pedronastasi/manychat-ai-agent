@@ -55,6 +55,7 @@ export function buildTools(
     stage,
     () => turn.closed(),
     description => `${description}\n${STAGED}`,
+    (call, reason) => turn.refused(call, reason),
   );
   if (options.pluginReads) options.plugins?.addReadTools(tools, options.pluginReads);
 
