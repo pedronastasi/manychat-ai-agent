@@ -167,9 +167,19 @@ delivered:
 
 **A rewrite that fails is not a handoff.** If the call fails, or its output
 does not match the schema or carries working notes, the first reply is delivered
-and the claim stays dropped. That reply is safe to send: it is only early.
-`001` hands off in the same place because its draft cannot be trusted. An abort
-is rethrown, as there (C7).
+and the claim stays dropped. An abort is rethrown, as in `001` (C7).
+
+This is within C6, which hands off when the agent has no answer it can stand
+behind. Here it has one. The first reply came from a call that succeeded, matched
+the schema and passed every guardrail, and it is the reply that goes out today
+with nothing checked. The rewrite is a help to it, not a precondition of it, as
+the contact read is in `024`. No unproven fact survives the failure: the stage,
+its flow and its event are all dropped. `001` hands off in the same place
+because its draft holds the model's working notes and cannot be trusted.
+
+What the contact may get is a question asked too early, or a line that announces
+the flow that was not sent. Both are accepted. A person called in for either
+would stop a sale that the next turn puts back in order.
 
 There is no rewrite, and the claim is only dropped:
 
