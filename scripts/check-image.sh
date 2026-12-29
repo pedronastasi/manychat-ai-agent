@@ -94,8 +94,10 @@ if ! wait_for get /health; then
   docker logs "$name-app" >&2
   fail 'the image did not answer /health'
 fi
-echo "ok: /health answers $(get /health)"
-echo "ok: /ready answers $(get /ready)"
+health=$(get /health) || fail 'the image stopped answering /health'
+echo "ok: /health answers $health"
+ready=$(get /ready) || fail 'the image did not answer /ready'
+echo "ok: /ready answers $ready"
 
 docker logs "$name-app" 2>&1 | grep 'migrations applied' >/dev/null || fail 'no migration was applied'
 echo 'ok: migrations applied'
