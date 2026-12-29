@@ -373,6 +373,38 @@ describe('a proven stage sends its flow before the reply (specs/061 V5)', () => 
     expect(result.interventions).toEqual([]);
   });
 
+  it.each<[string, Partial<Turn>, string]>([
+    ['the reply has to show the stage', {}, 'before your reply, and only if'],
+    ['its flows follow the reply', { inbound: false }, 'after your reply, and only if'],
+    [
+      'an earlier message shows it',
+      { history: [agent('It is two full days.')] },
+      'before your reply.',
+    ],
+  ])('says when the held flow goes out, when %s', async (_name, input, expected) => {
+    // Three steps, so the last call is the reply step, which reads the notice.
+    const more: Call = ['add_tag', { tag: 'interested_foundation' }];
+    const { answers, calls } = await run({
+      ...input,
+      steps: [[NURTURING], [more], [more]],
+      replies: [EXPLAINED],
+    });
+    expect(answers[0]!.note).toContain(expected);
+    const notice = JSON.stringify(calls.at(-1)!.messages.at(-1)!.content);
+    expect(notice).toContain('HELD for set_field funnel_stage=nurturing');
+    expect(notice).toContain(expected);
+  });
+
+  it('holds nothing in the notice once the model staged the flow itself', async () => {
+    const own: Call = ['send_flow', { flow: 'student_results' }];
+    const { calls } = await run({
+      inbound: false,
+      steps: [[NURTURING], [own], [own]],
+      replies: [EXPLAINED],
+    });
+    expect(JSON.stringify(calls.at(-1)!.messages.at(-1)!.content)).not.toContain('HELD');
+  });
+
   it('stages the flow on a turn whose flows follow the reply', async () => {
     const { stage } = await run({ inbound: false, replies: [EXPLAINED] });
     expect(stage.staged.map(({ id }) => id)).toEqual(['funnel_stage', 'student_results']);

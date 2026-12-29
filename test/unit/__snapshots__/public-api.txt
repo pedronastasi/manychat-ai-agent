@@ -551,6 +551,7 @@ type ActionStage = {
       origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
     }
+    note?: string | undefined
   }>)[]
   dropped: readonly {
     contactAsked?: true | undefined
@@ -628,7 +629,7 @@ type ActionStage = {
       id: string
       origin?: "choice" | "opening" | "reply" | "stage" | undefined
       tool: "send_flow"
-    }) => false | true
+    }, note: string) => false | true
   }
   isWithheld: {
     (action: {
@@ -784,6 +785,7 @@ type ActionStage = {
         origin?: "choice" | "opening" | "reply" | "stage" | undefined
         tool: "send_flow"
       }
+      note?: string | undefined
     }>) => void
   }
   send: {

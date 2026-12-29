@@ -1,4 +1,5 @@
 import type { SendFlowAction } from '../flows.ts';
+import { heldNote } from './copy.ts';
 import type { StageClaim } from './stage.ts';
 import { fitsOffering } from './turn.ts';
 import type { ToolTurn } from './turn.ts';
@@ -9,10 +10,6 @@ import type { ToolTurn } from './turn.ts';
  */
 
 const overCap = (id: string) => ({ flowDropped: id, reason: 'over the per-turn limit' });
-
-/** What the model is told of a flow that waits for its reply (specs/061). */
-export const HELD_NOTE =
-  'The flow is not sent yet. It goes out before your reply, and only if your reply does what this stage says.';
 
 /**
  * The flow the server sends with a move to `stage`: once per contact and only
@@ -42,9 +39,17 @@ export async function sendTied(turn: ToolTurn, action: SendFlowAction): Promise<
   return sent ? { flowSent: action.id } : { flowRefused: action.id };
 }
 
-/** Holds the flow tied to the stage just claimed, and says so to the model. */
-export function holdTied(turn: ToolTurn, action: SendFlowAction): object {
-  return turn.stage.hold(action) ? { flowHeld: action.id, note: HELD_NOTE } : overCap(action.id);
+/**
+ * Holds the flow tied to the stage just claimed, and tells the model when it
+ * goes out and what it depends on: nothing more, when an earlier message
+ * already shows the stage (specs/061).
+ */
+export function holdTied(turn: ToolTurn, action: SendFlowAction, stage: string): object {
+  const note = heldNote({
+    shown: turn.shown(stage),
+    afterReply: turn.options.flows === undefined,
+  });
+  return turn.stage.hold(action, note) ? { flowHeld: action.id, note } : overCap(action.id);
 }
 
 export interface Settled {

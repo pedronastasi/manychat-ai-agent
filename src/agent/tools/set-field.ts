@@ -90,7 +90,7 @@ export function addSetField(turn: ToolTurn, tools: AgentTools) {
         // The flow goes with the stage written, never one skipped (specs/032).
         const tied = moved ? tiedFlow(turn, value) : undefined;
         if (!tied) return { staged };
-        return { staged, ...(claims ? holdTied(turn, tied) : await sendTied(turn, tied)) };
+        return { staged, ...(claims ? holdTied(turn, tied, value) : await sendTied(turn, tied)) };
       }
       // Once an offering and its price have been put to the contact, a person
       // decides a switch (specs/028 § The offering may change until the offer),

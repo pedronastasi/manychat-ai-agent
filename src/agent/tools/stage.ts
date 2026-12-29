@@ -20,6 +20,8 @@ export interface StageClaim {
   action: SetFieldAction;
   /** The flow tied to the stage, not sent until the claim is proven. */
   held?: SendFlowAction | undefined;
+  /** What the model was told of that flow. */
+  note?: string | undefined;
 }
 
 /** `send_flow intro_course_brochure`, `set_field preferred_shift=evening`. */
@@ -134,13 +136,14 @@ export class ActionStage {
   }
 
   /** Keeps a place for the flow tied to the last claim; false when it is over the cap. */
-  hold(flow: SendFlowAction): boolean {
+  hold(flow: SendFlowAction, note: string): boolean {
     const claim = this.claimed.at(-1);
     if (!claim || this.full) {
       this.overCap.push(flow);
       return false;
     }
     claim.held = flow;
+    claim.note = note;
     return true;
   }
 

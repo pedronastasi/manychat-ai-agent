@@ -131,7 +131,8 @@ written and before anything is delivered. Until then:
   propose what follows it;
 - the flow tied to the stage (`032`) is **not sent**. The tool result says
   `flowHeld` with the flow's id, and that it goes out before the reply if the
-  reply does what the stage says;
+  reply does what the stage says. It says after the reply on a nudge turn, and
+  leaves the condition out when an earlier message already proves the stage;
 - the stage's event (`027`) stays attached to the write.
 
 A stage the contact is already at, or past, is not a claim: writing it again says
