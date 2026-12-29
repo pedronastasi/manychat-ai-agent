@@ -10,6 +10,7 @@ import {
   paymentMethodIds,
   NO_TOOLS,
   PromptOverridesSchema,
+  provenByMismatches,
   RulesSchema,
   ToolsSchema,
 } from '../contracts/config.ts';
@@ -289,6 +290,12 @@ function loadTools(dir: string, reserved: ReservedNames, catalog: Catalog): Tool
   const mismatches = [
     ...offeringMismatches(tools.data, catalog),
     ...paymentFieldMismatches(tools.data, catalog),
+    ...tools.data.fields.flatMap(field =>
+      provenByMismatches(
+        field,
+        catalog.offerings.map(({ id }) => id),
+      ),
+    ),
   ];
   if (mismatches.length > 0) {
     throw new ConfigError(

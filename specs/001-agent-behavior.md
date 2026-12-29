@@ -200,6 +200,11 @@ draft was wrong. So:
   `working_notes_handed_off` with `escalatedBy: 'leak'`. An abort is rethrown,
   as it is from the draft (C7).
 
+A draft is also written again when it did not show a stage the model recorded
+(`061 § A reply built on a false claim is written again, once`). That rewrite is
+the same call with another note, a turn has at most one of the two, and one that
+fails does **not** hand off: its draft passed every check, so it is delivered.
+
 A built-in marker could match a real reply: one naming JSON to a technical
 contact, opening a bracketed note, or naming emoji in parentheses. That costs
 one rewrite, which is the point of rewriting first rather than handing off.

@@ -128,7 +128,9 @@ on the deferred path could each see the old stage; that window is the same one
 `023`'s floor already accepts, and is not closed here.
 
 A contact whose stage jumps (`qualifying` straight to `offered`) fires only
-the event for the stage written, not those for stages skipped. The event
+the event for the stage written, not those for stages skipped. A stage dropped
+because the reply did not show it (`061`) sends no event and does not spend it:
+the later write that is kept carries it. The event
 reports what the agent recorded, not a path the contact did not take.
 
 ## The first recorded offering fires once per contact

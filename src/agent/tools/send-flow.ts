@@ -171,7 +171,14 @@ export function addSendFlow(turn: ToolTurn, tools: AgentTools) {
       // its `link_sent` is the last stage ManyChat is given.
       const first =
         entry.role === 'payment_link' && funnel
-          ? stage.staged.filter(staged => staged.tool === 'set_field' && staged.id === funnel.id)
+          ? stage.staged.filter(
+              staged =>
+                staged.tool === 'set_field' &&
+                staged.id === funnel.id &&
+                // A claim no earlier message shows is not written with it: the
+                // reply that would show it does not exist yet (specs/061).
+                (!turn.needsProof(staged.value) || turn.shown(staged.value)),
+            )
           : [];
       const sent = await stage.send(action, sends, first);
       if (sent === undefined) return { sent: false, reason: 'over the per-turn limit' };

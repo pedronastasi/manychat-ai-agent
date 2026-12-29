@@ -60,7 +60,9 @@ the payment sets it (`042`).
 The stage only moves forward. A staged write to a stage earlier than the last
 one recorded as `performed` for this contact is refused with
 `{ staged: false }`, so a confused turn cannot send a lead back to
-`qualifying` after the offer. Only one field per `tools.json` may be marked
+`qualifying` after the offer. For a tenant that lists what proves a stage
+(`provenBy`, `061`), it moves forward only if the agent's own messages show it.
+Only one field per `tools.json` may be marked
 `funnel`, and a marked field must list its values in funnel order; both are
 checked at load. A second marked field, `offering`, may exist beside it (`028`);
 one field may not be both.

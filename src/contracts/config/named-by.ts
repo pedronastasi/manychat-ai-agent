@@ -52,6 +52,30 @@ export function isNamed(terms: readonly string[], texts: readonly string[]): boo
   });
 }
 
+/**
+ * Terms that prove nothing, being blank, or that would prove two things at
+ * once, compared as they are matched. `terms` is keyed by what they prove.
+ */
+export function termMistakes(where: string, key: string, terms: Record<string, string[]>) {
+  const mistakes: string[] = [];
+  const ownerOf = new Map<string, string>();
+  for (const [value, listed] of Object.entries(terms)) {
+    for (const term of listed) {
+      const compared = normalizeTerm(term);
+      if (compared === '') {
+        mistakes.push(`${where} has a blank ${key} term for '${value}'`);
+        continue;
+      }
+      const owner = ownerOf.get(compared) ?? value;
+      if (owner !== value) {
+        mistakes.push(`${where} has the ${key} term '${term}' for '${owner}' and '${value}'`);
+      }
+      ownerOf.set(compared, owner);
+    }
+  }
+  return mistakes;
+}
+
 interface NamedField {
   id: string;
   values: string[];
@@ -73,25 +97,10 @@ export function namedByMistakes(field: NamedField): string[] {
       mistakes.push(`field '${id}' has no "namedBy" term for its value '${value}'`);
     }
   }
-  const ownerOf = new Map<string, string>();
-  for (const [value, terms] of Object.entries(namedBy)) {
+  for (const value of Object.keys(namedBy)) {
     if (!values.includes(value)) {
       mistakes.push(`field '${id}' has "namedBy" for '${value}', which is not one of its values`);
     }
-    for (const term of terms) {
-      const compared = normalizeTerm(term);
-      if (compared === '') {
-        mistakes.push(`field '${id}' has a blank "namedBy" term for '${value}'`);
-        continue;
-      }
-      const owner = ownerOf.get(compared) ?? value;
-      if (owner !== value) {
-        mistakes.push(
-          `field '${id}' has the "namedBy" term '${term}' for '${owner}' and '${value}'`,
-        );
-      }
-      ownerOf.set(compared, owner);
-    }
   }
-  return mistakes;
+  return [...mistakes, ...termMistakes(`field '${id}'`, '"namedBy"', namedBy)];
 }

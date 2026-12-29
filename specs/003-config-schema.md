@@ -108,8 +108,9 @@ the agent is offered no tools and behaves as it did before `012`.
 - `tags[]` — `id`, `tag`, `description`
 - `fields[]` — `id`, `field`, `values` (at least one, unique), `description`,
   optional `funnel` (`023`), `offering` (`028`), `switchable` (`045`),
-  `intent` (`034`), `paymentMethod` (`057`) and `namedBy`, a list of terms for
-  each of the values (`060`)
+  `intent` (`034`), `paymentMethod` (`057`), `namedBy`, a list of terms for
+  each of the values (`060`), and `provenBy`, what the agent's messages must
+  hold before a stage is recorded (`061`)
 - `readable` — `tags[]` and `fields[]` in the shapes above, which `get_contact`
   returns but no tool writes (`024`)
 - `notes[]` — `id`, `field`, `maxLength` (at most 500), `neverRendered` (must be
@@ -177,6 +178,14 @@ A field's `namedBy` has at least one term for every one of its values and no
 other key, no term is blank, and none names two values once case, accents,
 percent-encoding and white space are ignored. The `funnel` and `intent` fields
 may not carry it. The terms are never shown to the model (`060`).
+
+Only the `funnel` field may carry `provenBy`, and only when a field is marked
+`offering`. Its keys are stages other than `new` and `link_sent`, and each entry
+holds either `price: true` or `terms`, not both. `terms` lists at least one term
+for every catalog offering and names no other; no term is blank, and none is
+under two offerings, compared as `namedBy` terms are. The offerings are checked
+against `catalog.json` when both load. The terms are never shown to the model
+(`061`).
 
 Loading also refuses a flow or event whose `flowNs`, or any value of its map,
 is `MANYCHAT_REPLY_FLOW_NS` or a channel's own reply flow (`048`), a

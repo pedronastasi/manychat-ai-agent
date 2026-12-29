@@ -22,7 +22,7 @@ import {
   carriesWorkingNotes,
   escalationReply,
 } from './guardrails.ts';
-import type { EscalationCause } from './guardrails.ts';
+import type { EscalationCause, GuardedReply } from './guardrails.ts';
 import type { ContactReads } from './contact.ts';
 import type { PluginReads } from '../plugins/reads.ts';
 import type { FlowSends } from './flows.ts';
@@ -30,6 +30,7 @@ import { estimateCostUsd } from './registry.ts';
 import {
   ActionStage,
   buildTools,
+  describeAction,
   offeringField,
   funnelField,
   intentField,
@@ -37,6 +38,7 @@ import {
   PAYMENT_NOTES,
   recordReplyLink,
   sendChosenLink,
+  settleClaims,
   silentPaymentLink,
   stepForModel,
   stagesProspect,
@@ -324,11 +326,18 @@ export interface PreparedTurn {
   /** Absent when the turn offers no tools: one model call. */
   tools: ReturnType<typeof buildTools> | undefined;
   /** The reply step's note of what was staged, read when that step starts. */
-  replyNotice(): BaseMessage;
+  replyNotice(
+    /** Says the next step even when the turn did not change it (specs/061). */
+    alwaysStep?: boolean,
+  ): BaseMessage;
   signal: AbortSignal | undefined;
   /** The turn's root run, which every model call joins (specs/052). Absent untraced. */
   callbacks?: Callbacks | undefined;
 }
+
+/** Why a reply is written again: it held working notes (specs/001), or did not show a stage (specs/061). */
+export type RewriteReason =
+  { kind: 'working_notes' } | { kind: 'stage_not_shown'; stages: readonly string[] };
 
 /** What a runner's model call produced: the reply before guardrails, and its tokens. */
 export interface Generated {
@@ -378,11 +387,11 @@ export abstract class PromptedRunner<
   protected abstract generate(turn: PreparedTurn): Promise<Generated>;
 
   /**
-   * Writes the reply again with no tools offered, after a draft carried the
-   * model's working notes: what the turn did stands, and only the words are
-   * redone (specs/001 § Working notes never reach the contact). Throws on any failure.
+   * Writes the reply again with no tools offered: what the turn did stands,
+   * and only the words are redone (specs/001 § Working notes never reach the
+   * contact, specs/061). Throws on any failure.
    */
-  protected abstract rewrite(turn: PreparedTurn): Promise<Generated>;
+  protected abstract rewrite(turn: PreparedTurn, reason: RewriteReason): Promise<Generated>;
 
   /**
    * Rebuilds only when ConfigStore swaps in a new object, so the prefix stays
@@ -454,6 +463,7 @@ export abstract class PromptedRunner<
       tools: tenantTools,
     } = this.current(builtInTools);
     const playbookVersion = playbook?.id ?? null;
+    const earlierReplies = history.filter(turn => turn.role === 'agent').map(turn => turn.text);
     const toolOptions: BuildToolsOptions = {
       nudgeTurn: nudge !== undefined,
       flows,
@@ -465,6 +475,7 @@ export abstract class PromptedRunner<
       namesStep,
       namingTexts: namingTexts(text, history, nudge !== undefined),
       logger,
+      proof: { catalog: config.catalog, earlier: earlierReplies },
       // Read from the resolved config, so a reload cannot split a turn.
       payment: config.rules.paymentMessage && {
         catalog: config.catalog,
@@ -502,8 +513,9 @@ export abstract class PromptedRunner<
       system: `${staticPrefix}\n\n${catalogBlock}`,
       messages,
       tools,
-      replyNotice: () => {
+      replyNotice: (alwaysStep = false) => {
         const step = sale.nextStep();
+        const unchanged = alwaysStep ? !step && !sale.stepsBehind() : step?.id === startStep?.id;
         // Worked out here, last, from everything the turn staged. The payment
         // message takes the place of the next step (specs/057).
         const payment = sale.paymentOutlook();
@@ -515,7 +527,7 @@ export abstract class PromptedRunner<
             opening && stagesProspect(stage, tenantTools) ? opening : undefined,
             pluginReads?.latest,
             tenantTools.flows,
-            serverWrites || step?.id === startStep?.id ? undefined : stepForModel(step),
+            serverWrites || unchanged ? undefined : stepForModel(step),
             serverWrites ? PAYMENT_NOTES[payment] : undefined,
           ),
         );
@@ -534,7 +546,7 @@ export abstract class PromptedRunner<
         playbookVersion,
         tools,
         tenantTools,
-        history,
+        earlierReplies,
         stage,
         contact,
         sale,
@@ -559,7 +571,7 @@ export abstract class PromptedRunner<
       playbookVersion,
       tools,
       tenantTools,
-      history,
+      earlierReplies,
       stage,
       contact,
       sale,
@@ -569,7 +581,7 @@ export abstract class PromptedRunner<
       playbookVersion: string | null;
       tools: PreparedTurn['tools'];
       tenantTools: Tools;
-      history: HistoryTurn[];
+      earlierReplies: string[];
       stage: ActionStage;
       contact: ContactActions | undefined;
       sale: ToolTurn;
@@ -620,7 +632,7 @@ export abstract class PromptedRunner<
       notes.push('working_notes_detected');
       let rewritten: Generated | undefined;
       try {
-        rewritten = await this.rewrite(turn);
+        rewritten = await this.rewrite(turn, { kind: 'working_notes' });
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') throw error;
         if (signal?.aborted) throw error;
@@ -642,39 +654,62 @@ export abstract class PromptedRunner<
       notes.push('working_notes_rewritten');
     }
 
-    const setup = sale.options.payment;
-    const earlierReplies = history.filter(turn => turn.role === 'agent').map(turn => turn.text);
     // Before the reply is guarded for good, since a flow staged here decides
     // what it says, and only for a reply that is not a handoff (specs/057).
-    if (setup && !applyGuardrails(output, config.rules).reply.escalate) sendChosenLink(sale);
-    const paymentLink = silentPaymentLink(tenantTools, config.catalog, stage, contact);
-    const built = sale.paymentMessage();
-    let guarded = applyGuardrails(output, config.rules, earlierReplies, {
-      paymentLink: paymentLink ?? undefined,
-      payment: setup && built ? { built, setup } : undefined,
-    });
+    if (sale.options.payment && !applyGuardrails(output, config.rules).reply.escalate) {
+      sendChosenLink(sale);
+    }
+    const guard = (draft: unknown) =>
+      this.guard(draft, { config, tenantTools, earlierReplies, stage, contact, sale });
+    let guarded = guard(output);
     if (notes.length > 0)
       guarded = { ...guarded, interventions: [...notes, ...guarded.interventions] };
-    // Sent, with no link to put in the reply: the loader's checks leave only a
-    // contact with no offering recorded. A reply without the link would leave
-    // them at link_sent with no way to pay, so a person finishes the turn
-    // (specs/023 § A silent payment flow leaves the link to the reply, C6).
-    if (paymentLink === null && !guarded.reply.escalate) {
-      guarded = {
-        reply: escalationReply('low_confidence', config.rules.messages.escalation),
-        interventions: [...guarded.interventions, 'payment_link_unknown'],
-        escalatedBy: 'error',
-      };
-    }
     // The other half: the link is in the reply and nothing recorded it. Read
     // from the reply that would be delivered, after every guardrail, whichever
     // offering's link it is (specs/056).
-    const { reply } = guarded;
-    if (
-      !reply.escalate &&
-      config.catalog.offerings.some(({ url }) => url && carriesLink(reply.messages, url))
-    ) {
-      recordReplyLink(sale);
+    const recordLink = ({ escalate, messages }: AgentReply) => {
+      const carries = config.catalog.offerings.some(({ url }) => url && carriesLink(messages, url));
+      if (!escalate && carries) recordReplyLink(sale);
+    };
+    recordLink(guarded.reply);
+
+    // A stage the model recorded is kept only if the reply, or an earlier one,
+    // shows it. An escalation settles nothing: its actions are discarded
+    // (specs/061).
+    if (!guarded.reply.escalate && stage.claims.length > 0) {
+      const { dropped, misled } = await settleClaims(sale, guarded.reply.messages);
+      for (const { action } of dropped) {
+        // The id and the stage only, never the chat's words (C5).
+        sale.options.logger?.info({ field: action.id, stage: action.value }, 'stage not shown');
+      }
+      if (dropped.length > 0) {
+        guarded = { ...guarded, interventions: [...guarded.interventions, 'stage_not_shown'] };
+      }
+      // Written again once, and never on a turn already rewritten or paying.
+      if (misled && notes.length === 0 && !sale.paymentLinkOut()) {
+        let rewritten: Generated | undefined;
+        try {
+          const stages = dropped.map(({ action }) => describeAction(action));
+          rewritten = await this.rewrite(turn, { kind: 'stage_not_shown', stages });
+        } catch (error) {
+          if (error instanceof Error && error.name === 'AbortError') throw error;
+          if (signal?.aborted) throw error;
+        }
+        if (rewritten) usage = addUsage(usage, rewritten.usage);
+        // The first reply passed every check, so nothing wrong with the second
+        // hands off: it is only not used (specs/061 § A rewrite that fails is
+        // not a handoff).
+        const second =
+          rewritten && !hasNotes(rewritten.output) ? guard(rewritten.output) : undefined;
+        if (second && !second.reply.escalate) {
+          await settleClaims(sale, second.reply.messages, dropped);
+          recordLink(second.reply);
+          guarded = {
+            ...second,
+            interventions: ['stage_not_shown', 'stage_reply_rewritten', ...second.interventions],
+          };
+        }
+      }
     }
 
     return {
@@ -687,5 +722,45 @@ export abstract class PromptedRunner<
       toolsOffered: tools !== undefined,
       usage: { ...usage, costUsd: estimateCostUsd(this.opts.modelSpec, usage) },
     };
+  }
+
+  /** The reply that would be delivered, after every guardrail. */
+  private guard(
+    output: unknown,
+    {
+      config,
+      tenantTools,
+      earlierReplies,
+      stage,
+      contact,
+      sale,
+    }: {
+      config: TenantConfig;
+      tenantTools: Tools;
+      earlierReplies: string[];
+      stage: ActionStage;
+      contact: ContactActions | undefined;
+      sale: ToolTurn;
+    },
+  ): GuardedReply {
+    const setup = sale.options.payment;
+    const paymentLink = silentPaymentLink(tenantTools, config.catalog, stage, contact);
+    const built = sale.paymentMessage();
+    const guarded = applyGuardrails(output, config.rules, earlierReplies, {
+      paymentLink: paymentLink ?? undefined,
+      payment: setup && built ? { built, setup } : undefined,
+    });
+    // Sent, with no link to put in the reply: the loader's checks leave only a
+    // contact with no offering recorded. A reply without the link would leave
+    // them at link_sent with no way to pay, so a person finishes the turn
+    // (specs/023 § A silent payment flow leaves the link to the reply, C6).
+    if (paymentLink === null && !guarded.reply.escalate) {
+      return {
+        reply: escalationReply('low_confidence', config.rules.messages.escalation),
+        interventions: [...guarded.interventions, 'payment_link_unknown'],
+        escalatedBy: 'error',
+      };
+    }
+    return guarded;
   }
 }

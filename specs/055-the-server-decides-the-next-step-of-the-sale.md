@@ -122,6 +122,11 @@ The facts are the ones the service already keeps in `turns.actions` and on the
 conversation. The server never reads the text of a reply to decide that a step
 was done, nor the contact's ManyChat fields (`034`).
 
+There is one exception, for a tenant that lists what proves a stage (`061`): the
+server reads the agent's messages to decide whether a stage the model recorded
+is kept. It still never finishes a step from the text alone, since the model has
+to claim the stage first. Until the reply is written the claim counts as staged.
+
 **The next step is the first one, in the declared order, that applies to the
 turn's offering, is not finished, and has not been passed over.** Nothing else
 decides it: the same facts give the same step, whatever model is running.

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ToolDescription, ToolEntryId, uniqueIds } from './entries.ts';
 import { FUNNEL_STAGES, INTENT_VALUES } from './funnel.ts';
 import { namedByMistakes } from './named-by.ts';
+import { provenByMistakes, ProvenBySchema } from './proven-by.ts';
 import { stepMistakes, Steps } from './steps.ts';
 
 /** The channels a flow may be authored for (specs/049). */
@@ -224,7 +225,7 @@ const Flows = z
     return new Set(tied).size === tied.length;
   }, 'at most one flow per "onStage"');
 
-/** The enum fields the agent may write, and the marks only one of them may carry (specs/023, 028, 034, 045, 057, 060). */
+/** The enum fields the agent may write, and the marks only one of them may carry (specs/023, 028, 034, 045, 057, 060, 061). */
 const Fields = z
   .array(
     EnumFieldEntry.extend({
@@ -252,6 +253,11 @@ const Fields = z
        * the model never sees the terms.
        */
       namedBy: z.record(z.string(), z.array(z.string())).optional(),
+      /**
+       * On the funnel field: for a stage, what the agent's own messages must
+       * hold before it is recorded (specs/061). Server-side, as `namedBy` is.
+       */
+      provenBy: ProvenBySchema.optional(),
       /**
        * The field the contact's choice of payment method is kept in. Its values
        * must be the catalog's payment method ids, checked beside the catalog
@@ -323,6 +329,10 @@ const Fields = z
     for (const [index, field] of fields.entries()) {
       for (const message of namedByMistakes(field)) {
         context.addIssue({ code: 'custom', message, path: [index, 'namedBy'] });
+      }
+      const hasOffering = fields.some(entry => entry.offering);
+      for (const message of provenByMistakes(field, hasOffering)) {
+        context.addIssue({ code: 'custom', message, path: [index, 'provenBy'] });
       }
     }
   });

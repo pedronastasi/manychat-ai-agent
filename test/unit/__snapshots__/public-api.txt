@@ -435,6 +435,10 @@ type Tools = {
     namedBy?: Record<string, string[]> | undefined
     offering?: false | true | undefined
     paymentMethod?: false | true | undefined
+    provenBy?: Record<string, {
+      price?: false | true | undefined
+      terms?: Record<string, string[]> | undefined
+    }> | undefined
     switchable?: false | true | undefined
     values: string[]
   }[]
@@ -501,6 +505,53 @@ ActionStage: {
 }
 
 type ActionStage = {
+  claim: {
+    (action: {
+      field: string
+      followOn?: undefined | {
+        flowNs: string
+        id: string
+        tool: "send_event"
+      }
+      id: string
+      offering?: true | undefined
+      tool: "set_field"
+      value: string
+    }) => false | true
+  }
+  claims: readonly (Readonly<{
+    action: {
+      field: string
+      followOn?: undefined | {
+        flowNs: string
+        id: string
+        tool: "send_event"
+      }
+      id: string
+      offering?: true | undefined
+      tool: "set_field"
+      value: string
+    }
+    held?: undefined | {
+      contactAsked?: true | undefined
+      flowNs: string
+      followOn?: undefined | {
+        field: string
+        followOn?: undefined | {
+          flowNs: string
+          id: string
+          tool: "send_event"
+        }
+        id: string
+        offering?: true | undefined
+        tool: "set_field"
+        value: string
+      }
+      id: string
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
+      tool: "send_flow"
+    }
+  }>)[]
   dropped: readonly {
     contactAsked?: true | undefined
     flowNs: string
@@ -555,6 +606,30 @@ type ActionStage = {
     tag: string
     tool: "remove_tag"
   }[]
+  hasFlow: {
+    (id: string) => false | true
+  }
+  hold: {
+    (flow: {
+      contactAsked?: true | undefined
+      flowNs: string
+      followOn?: undefined | {
+        field: string
+        followOn?: undefined | {
+          flowNs: string
+          id: string
+          tool: "send_event"
+        }
+        id: string
+        offering?: true | undefined
+        tool: "set_field"
+        value: string
+      }
+      id: string
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
+      tool: "send_flow"
+    }) => false | true
+  }
   records: {
     (status: "discarded" | "staged", kept?: readonly {
       contactAsked?: true | undefined
@@ -619,6 +694,41 @@ type ActionStage = {
       tool: "add_tag" | "plugin" | "remove_tag" | "schedule_nudge" | "send_event" | "send_flow" | "set_field" | "write_note"
       value?: string | undefined
     }[]
+  }
+  releaseHeld: {
+    (claim: Readonly<{
+      action: {
+        field: string
+        followOn?: undefined | {
+          flowNs: string
+          id: string
+          tool: "send_event"
+        }
+        id: string
+        offering?: true | undefined
+        tool: "set_field"
+        value: string
+      }
+      held?: undefined | {
+        contactAsked?: true | undefined
+        flowNs: string
+        followOn?: undefined | {
+          field: string
+          followOn?: undefined | {
+            flowNs: string
+            id: string
+            tool: "send_event"
+          }
+          id: string
+          offering?: true | undefined
+          tool: "set_field"
+          value: string
+        }
+        id: string
+        origin?: "choice" | "opening" | "reply" | "stage" | undefined
+        tool: "send_flow"
+      }
+    }>) => void
   }
   send: {
     (action: {
@@ -1001,6 +1111,62 @@ type ActionStage = {
       tool: "remove_tag"
     }[]
   }
+  withhold: {
+    (action: {
+      contactAsked?: true | undefined
+      flowNs: string
+      followOn?: undefined | {
+        field: string
+        followOn?: undefined | {
+          flowNs: string
+          id: string
+          tool: "send_event"
+        }
+        id: string
+        offering?: true | undefined
+        tool: "set_field"
+        value: string
+      }
+      id: string
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
+      tool: "send_flow"
+    } | {
+      field: string
+      followOn?: undefined | {
+        flowNs: string
+        id: string
+        tool: "send_event"
+      }
+      id: string
+      offering?: true | undefined
+      tool: "set_field"
+      value: string
+    } | {
+      field: string
+      id: string
+      onEscalation: false | true
+      text: string
+      tool: "write_note"
+    } | {
+      id: string
+      minutes: number
+      tool: "schedule_nudge"
+    } | {
+      id: string
+      notes?: Record<string, string> | undefined
+      params: Record<string, false | number | string | true>
+      plugin: string
+      tool: "plugin"
+    } | {
+      id: string
+      tag: string
+      tool: "add_tag"
+    } | {
+      id: string
+      tag: string
+      tool: "remove_tag"
+    }, withheld?: false | true) => void
+  }
 }
 
 type AgentTool = {
@@ -1378,6 +1544,10 @@ buildTools: {
           writes: string[]
         }[]
       }
+    }
+    proof?: undefined | {
+      catalog: Catalog
+      earlier: readonly string[]
     }
   }) => AgentTools | undefined
 }
