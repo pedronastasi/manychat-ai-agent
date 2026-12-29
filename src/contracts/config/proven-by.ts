@@ -33,7 +33,7 @@ export function provenByMistakes(field: ProvenField, hasOffering: boolean): stri
   if (!field.funnel) {
     mistakes.push(`field '${id}' is not marked "funnel", so it may not have "provenBy"`);
   }
-  if (!hasOffering && Object.keys(provenBy).length > 0) {
+  if (!hasOffering) {
     mistakes.push(`field '${id}' has "provenBy", but no field is marked "offering"`);
   }
   for (const [stage, { terms, price }] of Object.entries(provenBy)) {

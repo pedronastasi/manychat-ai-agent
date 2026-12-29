@@ -393,6 +393,18 @@ describe('a proven stage sends its flow before the reply (specs/061 V5)', () => 
     expect(requests).toEqual(['student_results']);
   });
 
+  it.each([
+    ['after the stage', [NURTURING, ['send_flow', { flow: 'student_results' }]]],
+    ['before the stage', [['send_flow', { flow: 'student_results' }], NURTURING]],
+  ] as [string, Call[]][])(
+    'stages it once when the model also calls it %s',
+    async (_name, step) => {
+      const { stage } = await run({ inbound: false, steps: [step], replies: [EXPLAINED] });
+      const flows = stage.staged.filter(({ tool }) => tool === 'send_flow');
+      expect(flows.map(({ id }) => id)).toEqual(['student_results']);
+    },
+  );
+
   it('keeps the place of the stage and its flow under the cap', async () => {
     const others: Call[] = [
       ['add_tag', { tag: 'interested_foundation' }],
@@ -710,6 +722,15 @@ describe('a provenBy that could not work is refused at load (specs/061 V11)', ()
     expect(refusal()).toContain(
       'field \'funnel_stage\' has "provenBy", but no field is marked "offering"',
     );
+  });
+
+  it('refuses an empty one with no offering field', () => {
+    write(fields =>
+      fields.map(({ offering: _mark, ...field }) =>
+        field.id === 'funnel_stage' ? { ...field, provenBy: {} } : field,
+      ),
+    );
+    expect(refusal()).toContain('no field is marked "offering"');
   });
 
   it('refuses a price that is not a boolean, and a mistyped key', () => {

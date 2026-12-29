@@ -22,9 +22,8 @@ export function tiedFlow(turn: ToolTurn, stage: string): SendFlowAction | undefi
   const tied = turn.config.flows.find(flow => flow.onStage === stage);
   if (!tied || !fitsOffering(tied, turn.turnOffering())) return undefined;
   if (!tied.repeatable && turn.contact.sentFlows.has(tied.id)) return undefined;
-  if (turn.stage.sent.some(({ action }) => action.tool === 'send_flow' && action.id === tied.id)) {
-    return undefined;
-  }
+  // Staged counts too: on a nudge turn the model's own call waits there.
+  if (turn.stage.hasFlow(tied.id)) return undefined;
   return { tool: 'send_flow', id: tied.id, flowNs: tied.flowNs, origin: 'stage' };
 }
 
