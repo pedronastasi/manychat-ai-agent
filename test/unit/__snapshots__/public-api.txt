@@ -630,6 +630,62 @@ type ActionStage = {
       tool: "send_flow"
     }) => false | true
   }
+  isWithheld: {
+    (action: {
+      contactAsked?: true | undefined
+      flowNs: string
+      followOn?: undefined | {
+        field: string
+        followOn?: undefined | {
+          flowNs: string
+          id: string
+          tool: "send_event"
+        }
+        id: string
+        offering?: true | undefined
+        tool: "set_field"
+        value: string
+      }
+      id: string
+      origin?: "choice" | "opening" | "reply" | "stage" | undefined
+      tool: "send_flow"
+    } | {
+      field: string
+      followOn?: undefined | {
+        flowNs: string
+        id: string
+        tool: "send_event"
+      }
+      id: string
+      offering?: true | undefined
+      tool: "set_field"
+      value: string
+    } | {
+      field: string
+      id: string
+      onEscalation: false | true
+      text: string
+      tool: "write_note"
+    } | {
+      id: string
+      minutes: number
+      tool: "schedule_nudge"
+    } | {
+      id: string
+      notes?: Record<string, string> | undefined
+      params: Record<string, false | number | string | true>
+      plugin: string
+      tool: "plugin"
+    } | {
+      id: string
+      tag: string
+      tool: "add_tag"
+    } | {
+      id: string
+      tag: string
+      tool: "remove_tag"
+    }) => false | true
+  }
   records: {
     (status: "discarded" | "staged", kept?: readonly {
       contactAsked?: true | undefined
