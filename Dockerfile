@@ -1,20 +1,26 @@
 # syntax=docker/dockerfile:1
 
-# ---- build ------------------------------------------------------------------
-FROM node:26-alpine AS build
+# ---- manifests --------------------------------------------------------------
+FROM node:26-alpine AS manifests
 WORKDIR /app
 # Node 25+ no longer bundles corepack; install it so `packageManager` pins pnpm.
 RUN npm install -g corepack@latest && corepack enable
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+# ---- production dependencies ------------------------------------------------
+# A stage of its own, never `--prod` over the full install below: that leaves
+# the dev packages in node_modules/.pnpm, and they reach the runtime image.
+FROM manifests AS prod-deps
+RUN pnpm install --frozen-lockfile --prod
+
+# ---- build ------------------------------------------------------------------
+FROM manifests AS build
 RUN pnpm install --frozen-lockfile
 
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN pnpm build
-
-# Reinstall without dev dependencies so they cannot reach the runtime image.
-RUN pnpm install --frozen-lockfile --prod
 
 # ---- runtime ----------------------------------------------------------------
 FROM node:26-alpine AS runtime
@@ -26,7 +32,7 @@ ENV NODE_ENV=production
 # without it every video gets the media fallback.
 RUN apk add --no-cache tini ffmpeg && chown -R node:node /app
 
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./
 # Migrations are applied at startup, so they must ship with the image.
