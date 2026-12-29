@@ -309,10 +309,12 @@ made here first and the contract table above records it.
   file list contains neither, including the two published by hand before
   trusted publishing worked.
 - `ci.yml`'s `image` job builds the image on every pull request and runs
-  `scripts/check-image.sh` on it. It fails when a dev package such as `vitest`
-  is anywhere in `node_modules`, when ffmpeg does not run, or when the image,
-  given a Postgres, an invented `config/` and a plugin, does not apply its
-  migrations and answer `/health`.
+  `scripts/check-image.sh` on it. It fails when a package `devDependencies`
+  names, such as `vitest`, is anywhere in `node_modules`, except one a runtime
+  package also depends on, which the script lists (today only `yaml`). It also
+  fails when ffmpeg does not run, or when the image, given a Postgres, an
+  invented `config/` and a plugin, does not apply its migrations and answer
+  `/health` and `/ready`.
 - The fork's migration is checked against the list above by reading the
   deployment repository. That repository is private, and no test here can see
   it. So the pull request that implements the package leaves this spec
