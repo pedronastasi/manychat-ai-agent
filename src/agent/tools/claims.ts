@@ -87,7 +87,8 @@ export async function settleClaims(
       dropped.some(({ held }) => held && !stage.hasFlow(held.id)));
   for (const claim of shown) {
     const held = claim.held;
-    if (!held) continue;
+    // Not written, so its flow is not spent either.
+    if (!held || (late && !gone(claim))) continue;
     stage.releaseHeld(claim);
     // Read again: the offering may have changed, or the model sent it itself.
     if (tiedFlow(turn, claim.action.value)) await sendTied(turn, held);

@@ -142,8 +142,8 @@ keep their places under the per-turn cap until they are settled.
 writes ahead of it (`029`), and the reply that would prove a claim does not exist
 yet. So a claim goes with it only if an earlier message already proves it. One
 that only the reply proves is not written, because it would land after
-`link_sent` and take the contact back. It is not logged as dropped, and its event
-is not sent, as for any stage skipped (`027`).
+`link_sent` and take the contact back. It is not logged as dropped, and its flow
+and its event are not sent, as for any stage skipped (`027`).
 
 If the claim is proven, the write is staged, and the tied flow is sent, or
 staged on a nudge turn. On an inbound turn the reply waits for it, so the contact

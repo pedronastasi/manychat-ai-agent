@@ -452,6 +452,19 @@ describe('a dropped claim leaves nothing behind (specs/061 V6)', () => {
     expect(lines).toEqual([]);
     expect(rewrites).toBe(0);
   });
+
+  it.each([
+    ['is not sent when only the reply shows it', [], ['enrolment_link', 'funnel_stage']],
+    [
+      'is sent when an earlier message let the stage go ahead',
+      [agent('It is two full days.')],
+      ['funnel_stage', 'explained', 'enrolment_link', 'funnel_stage', 'student_results'],
+    ],
+  ])('a flow held behind a sent link %s', async (_name, history, expected) => {
+    const link: Call = ['send_flow', { flow: 'enrolment_link', contactAsked: true }];
+    const { requests } = await run({ history, steps: [[NURTURING, link]], replies: [EXPLAINED] });
+    expect(requests).toEqual(expected);
+  });
 });
 
 describe('a reply built on a dropped claim is written again, once (specs/061 V7)', () => {
