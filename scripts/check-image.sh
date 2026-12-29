@@ -41,9 +41,11 @@ in_image 'echo "node_modules: $(du -sm node_modules | cut -f1) MB, $(ls node_mod
 
 # --- no dev package ----------------------------------------------------------
 # Every depth is searched: pnpm can leave a package that nothing links any more
-# in node_modules/.pnpm. The names are listed here and not read from
-# devDependencies, because a runtime package may depend on one of those, as
-# yaml's dependents do.
+# in node_modules/.pnpm. Every devDependency is refused except those a runtime
+# package depends on too; a new one of those fails here until it is added.
+also_runtime=' yaml '
+dev_packages=$(in_image "node -p 'Object.keys(require(\"/app/package.json\").devDependencies).join(\" \")'")
+[ -n "$dev_packages" ] || fail 'package.json names no devDependencies'
 paths=$(in_image "find /app/node_modules -path '*/node_modules/*'")
 holds() {
   grep -q "/node_modules/$1\$" <<<"$paths"
@@ -53,8 +55,8 @@ holds() {
 holds fastify || fail 'fastify, a runtime package, was not found'
 
 found=''
-for package in @electric-sql/pglite drizzle-kit eslint prettier typescript vite vitepress vitest vue; do
-  if holds "$package"; then found="$found $package"; fi
+for package in $dev_packages; do
+  if [[ $also_runtime != *" $package "* ]] && holds "$package"; then found="$found $package"; fi
 done
 [ -z "$found" ] || fail "dev packages in the image:$found"
 echo 'ok: no dev package'
