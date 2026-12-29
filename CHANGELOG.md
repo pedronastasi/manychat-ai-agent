@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.45.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.45.0...v0.45.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update patch dependencies ([c3694d5](https://github.com/pedronastasi/manychat-ai-agent/commit/c3694d58519ec830babead16b6bcce046f9e07d8))
+* **deps:** update patch dependencies ([b4a699b](https://github.com/pedronastasi/manychat-ai-agent/commit/b4a699b18b6c849830067b1cd1c10ad8f6021d81))
+* keep dev packages out of the runtime image ([cddfec4](https://github.com/pedronastasi/manychat-ai-agent/commit/cddfec448cad5e8cab1632230e10c10c459ed4bd))
+* keep dev packages out of the runtime image ([b29c853](https://github.com/pedronastasi/manychat-ai-agent/commit/b29c85353de4cb11e70a6531bed8aa2402d21ccc))
+* log a tool call the server refuses ([f1d014e](https://github.com/pedronastasi/manychat-ai-agent/commit/f1d014e301b52e99eebf3d2cd39eed58fabe5b55))
+
+
+### Specs and Docs
+
+* say which dev dependencies the image check allows (spec 033) ([9e07cce](https://github.com/pedronastasi/manychat-ai-agent/commit/9e07cce15d1804a71a272ae1b42f8070f760bd36))
+* say why a failed stage rewrite is not a handoff (spec 061) ([c5906f4](https://github.com/pedronastasi/manychat-ai-agent/commit/c5906f4f287b97b5a59bab09520cf9865ec3b058))
+* specify that a stage is recorded only when the chat shows it (spec 061) ([9e3ffb1](https://github.com/pedronastasi/manychat-ai-agent/commit/9e3ffb14a9014d9c9b33b90fa61ce87a8c253071))
+* specify that a stage is recorded only when the chat shows it (spec 061) ([73a2790](https://github.com/pedronastasi/manychat-ai-agent/commit/73a27900d4b9d494710a4321c74c7bc626ef9e6c))
+
+
+### Dependencies
+
+* **deps:** update minor dependencies ([c624ea3](https://github.com/pedronastasi/manychat-ai-agent/commit/c624ea3388d23a93c8be9acf56d7174c3fff432b))
+* **deps:** update minor dependencies ([16c2322](https://github.com/pedronastasi/manychat-ai-agent/commit/16c23221a45f4fe8e9b688471705457403bc9118))
+
 ## [0.45.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.44.1...v0.45.0) (2026-12-25)
 
 
