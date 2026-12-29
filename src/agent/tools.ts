@@ -7,7 +7,7 @@ export { MAX_STEPS, buildTools } from './tools/build.ts';
 export { DEFAULT_CHANNEL, stepForModel, ToolTurn } from './tools/turn.ts';
 export type { BuildToolsOptions, RefusalLogger } from './tools/turn.ts';
 export { recordReplyLink, sendChosenLink } from './tools/send-flow.ts';
-export { settleClaims } from './tools/claims.ts';
+export { sendHeld, settleClaims } from './tools/claims.ts';
 export { flowOn, toolsOn } from './tools/channel.ts';
 export type { ChannelTools } from './tools/channel.ts';
 export { MAX_ACTIONS_PER_TURN, ActionStage, describeAction, recordOf } from './tools/stage.ts';

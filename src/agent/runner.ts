@@ -38,6 +38,7 @@ import {
   PAYMENT_NOTES,
   recordReplyLink,
   sendChosenLink,
+  sendHeld,
   settleClaims,
   silentPaymentLink,
   stepForModel,
@@ -677,11 +678,17 @@ export abstract class PromptedRunner<
     // shows it. An escalation settles nothing: its actions are discarded
     // (specs/061).
     if (!guarded.reply.escalate && stage.claims.length > 0) {
-      const { dropped, misled } = await settleClaims(sale, guarded.reply.messages);
-      for (const { action } of dropped) {
-        // The id and the stage only, never the chat's words (C5).
-        sale.options.logger?.info({ field: action.id, stage: action.value }, 'stage not shown');
-      }
+      const logged = new Set<object>();
+      const logDropped = (claims: ReturnType<typeof settleClaims>['dropped']) => {
+        for (const { action } of claims) {
+          if (logged.has(action)) continue;
+          logged.add(action);
+          // The id and the stage only, never the chat's words (C5).
+          sale.options.logger?.info({ field: action.id, stage: action.value }, 'stage not shown');
+        }
+      };
+      const { dropped, misled } = settleClaims(sale, guarded.reply.messages);
+      logDropped(dropped);
       if (dropped.length > 0) {
         guarded = { ...guarded, interventions: [...guarded.interventions, 'stage_not_shown'] };
       }
@@ -702,7 +709,8 @@ export abstract class PromptedRunner<
         const second =
           rewritten && !hasNotes(rewritten.output) ? guard(rewritten.output) : undefined;
         if (second && !second.reply.escalate) {
-          await settleClaims(sale, second.reply.messages, dropped);
+          // All of them: what only the discarded draft showed was never said.
+          logDropped(settleClaims(sale, second.reply.messages).dropped);
           recordLink(second.reply);
           guarded = {
             ...second,
@@ -710,6 +718,7 @@ export abstract class PromptedRunner<
           };
         }
       }
+      await sendHeld(sale);
     }
 
     return {

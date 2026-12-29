@@ -173,7 +173,9 @@ delivered:
   what the turn really did: no such stage, no such flow, and the right next step.
   It is told that the draft claimed something it did not say, and is shown
   nothing from the draft;
-- the new reply goes through the guardrails, and the claim is settled on it. A
+- the new reply goes through the guardrails, and every claim of the turn is
+  settled again on it: one that only the discarded draft showed is dropped. No
+  held flow goes out before the reply to deliver is known. A
   rewrite that does explain the course proves the stage, which is then recorded
   and its flow sent. Otherwise the claim is dropped for good;
 - its tokens are added to the turn's.
@@ -209,7 +211,7 @@ is delivered as any late one is (`002`).
 
 ## The record shows what was dropped, never the words
 
-- A dropped claim is logged once, when the first reply does not show it, as `stage not shown`, with the conversation, the
+- A dropped claim is logged once, by the first reply that does not show it, as `stage not shown`, with the conversation, the
   field `id` and the stage, and never any text of the chat (C5).
 - The turn's interventions gain `stage_not_shown` at the same moment, and `stage_reply_rewritten`
   when the rewrite is the reply delivered.

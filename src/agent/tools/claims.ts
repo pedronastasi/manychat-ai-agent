@@ -56,17 +56,13 @@ export interface Settled {
 }
 
 /**
- * Settles the turn's claims on the reply about to be delivered, which the
- * caller has checked does not escalate: a claim it shows stays staged and its
- * flow goes out, any other is dropped (specs/061 § A claimed stage waits for
- * the reply). Called again on a rewritten reply, it settles only the ones
- * dropped before.
+ * Settles every claim of the turn on a reply that may be delivered, which the
+ * caller has checked does not escalate: a claim it shows stays staged, any
+ * other is dropped (specs/061 § A claimed stage waits for the reply). It sends
+ * nothing, so a rewritten reply settles them all again: one that only the
+ * discarded draft showed is dropped.
  */
-export async function settleClaims(
-  turn: ToolTurn,
-  reply: readonly string[],
-  claims: readonly Readonly<StageClaim>[] = turn.stage.claims,
-): Promise<Settled> {
+export function settleClaims(turn: ToolTurn, reply: readonly string[]): Settled {
   const { stage } = turn;
   const before = turn.nextStep();
   // A claim the payment link took ahead of it was proven then.
@@ -74,24 +70,28 @@ export async function settleClaims(
     stage.sent.some(({ action }) => action === claim.action);
   const isShown = (claim: Readonly<StageClaim>) =>
     gone(claim) || turn.shown(claim.action.value, reply);
-  const shown = claims.filter(isShown);
-  const dropped = claims.filter(claim => !shown.includes(claim));
-  for (const { action } of dropped) stage.withhold(action);
+  const dropped = stage.claims.filter(claim => !isShown(claim));
   // `link_sent` has been written: a stage performed after it would take the
   // contact back, so a claim proven only now is not written (specs/023).
   const late = turn.paymentLinkSent();
-  for (const claim of shown) stage.withhold(claim.action, late && !gone(claim));
+  for (const claim of stage.claims) {
+    stage.withhold(claim.action, dropped.includes(claim) || (late && !gone(claim)));
+  }
   const misled =
     dropped.length > 0 &&
     (turn.nextStep()?.id !== before?.id ||
       dropped.some(({ held }) => held && !stage.hasFlow(held.id)));
-  for (const claim of shown) {
-    const held = claim.held;
-    // Not written, so its flow is not spent either.
-    if (!held || (late && !gone(claim))) continue;
+  return { dropped, misled };
+}
+
+/** Sends the flow of each claim that was kept, once the reply to deliver is settled. */
+export async function sendHeld(turn: ToolTurn): Promise<void> {
+  const { stage } = turn;
+  for (const claim of stage.claims) {
+    const { held } = claim;
+    if (!held || stage.isWithheld(claim.action)) continue;
     stage.releaseHeld(claim);
     // Read again: the offering may have changed, or the model sent it itself.
     if (tiedFlow(turn, claim.action.value)) await sendTied(turn, held);
   }
-  return { dropped, misled };
 }

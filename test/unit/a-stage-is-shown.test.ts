@@ -59,6 +59,17 @@ function toolsWith(provenBy: object | null = PROVEN_BY, silentLink = false): Too
   });
 }
 
+/** The same, with a flow tied to `offered` as well, so dropping that stage asks for a rewrite. */
+const withTiedOffer = (): Tools => {
+  const tools = toolsWith();
+  return {
+    ...tools,
+    flows: tools.flows.map(flow =>
+      flow.id === 'fitting_it_in' ? { ...flow, onStage: 'offered' as const } : flow,
+    ),
+  };
+};
+
 const catalog = CatalogSchema.parse({
   ...base.catalog,
   offerings: base.catalog.offerings.map(offering =>
@@ -519,6 +530,38 @@ describe('the claim is settled on the reply written again (specs/061 V8)', () =>
       replies: [SILENT, EXPLAINED],
     });
     expect(written).toEqual(['nurturing', 'prepared']);
+  });
+
+  it('settles every claim again, since only this reply is delivered', async () => {
+    const priced = say('It costs $1,313.');
+    const { written, requests, lines, result } = await run({
+      steps: [[NURTURING, OFFERED]],
+      replies: [priced, EXPLAINED],
+    });
+    expect(written).toEqual(['nurturing']);
+    expect(requests).toEqual(['student_results']);
+    expect(lines).toEqual([notShown('nurturing'), notShown('offered')]);
+    expect(result.step).toBe('price');
+  });
+
+  it('sends no flow for a stage only the discarded reply showed', async () => {
+    const { written, requests } = await run({
+      steps: [[NURTURING, OFFERED]],
+      tools: withTiedOffer(),
+      replies: [EXPLAINED, say('It costs $1,313.')],
+    });
+    expect(written).toEqual(['offered']);
+    expect(requests).toEqual(['fitting_it_in']);
+  });
+
+  it('keeps what the first reply showed when the rewrite fails', async () => {
+    const { written, said } = await run({
+      steps: [[NURTURING, OFFERED]],
+      tools: withTiedOffer(),
+      replies: [EXPLAINED, new Error('provider down')],
+    });
+    expect(said).toEqual(EXPLAINED.messages);
+    expect(written).toEqual(['nurturing']);
   });
 
   it('delivers it with the claim dropped when it does not', async () => {

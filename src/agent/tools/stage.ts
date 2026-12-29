@@ -161,6 +161,11 @@ export class ActionStage {
     else this.withheld.delete(action);
   }
 
+  /** Whether the claim was dropped, or came too late to be written. */
+  isWithheld(action: StagedAction): boolean {
+    return this.withheld.has(action);
+  }
+
   /**
    * Sends a flow now (specs/029). Returns whether ManyChat accepted it, or
    * `undefined` when it is over the cap and was not sent. A flow already sent
