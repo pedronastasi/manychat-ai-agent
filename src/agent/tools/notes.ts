@@ -25,7 +25,10 @@ export function addWriteNote(turn: ToolTurn, tools: AgentTools) {
         const entry = notes.get(note)!;
         // Cleaned when staged, so the outbox never holds what the field will not.
         const cleaned = cleanNote(text, entry.maxLength);
-        if (cleaned.length === 0) return { staged: false };
+        if (cleaned.length === 0) {
+          turn.refused({ tool: 'write_note', id: note }, 'empty_note');
+          return { staged: false };
+        }
         return {
           staged: stage.stage({
             tool: 'write_note',

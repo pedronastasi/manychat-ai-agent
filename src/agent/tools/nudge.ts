@@ -18,16 +18,19 @@ export function addScheduleNudge(turn: ToolTurn, tools: AgentTools) {
         `A later call replaces an earlier one. ${STAGED}`,
       inputSchema: z.object({ delay: z.enum(idsOf(config.nudge.delays)) }),
       // A non-prospect is never followed up (specs/034).
-      execute: ({ delay }) =>
-        turn.closed()
-          ? NOT_PROSPECT
-          : {
-              staged: stage.stage({
-                tool: 'schedule_nudge',
-                id: delay,
-                minutes: delays.get(delay)!.minutes,
-              }),
-            },
+      execute: ({ delay }) => {
+        if (turn.closed()) {
+          turn.refused({ tool: 'schedule_nudge', id: delay }, 'not_prospect');
+          return NOT_PROSPECT;
+        }
+        return {
+          staged: stage.stage({
+            tool: 'schedule_nudge',
+            id: delay,
+            minutes: delays.get(delay)!.minutes,
+          }),
+        };
+      },
     });
   }
 }

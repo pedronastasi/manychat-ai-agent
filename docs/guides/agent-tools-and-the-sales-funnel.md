@@ -67,6 +67,10 @@ flow has already gone out, and the outbox worker delivers the reply after it.
   ([spec 060](../../specs/060-a-choice-is-recorded-only-when-the-chat-shows-it.md)).
 - **Every action is recorded** on its turn with what became of it, and the next
   turn's history tells the model what it already sent.
+- **A refused call is only in the log.** When a reply announces something the
+  contact never got, search the logs for `tool call refused`: the line names the
+  conversation, the tool, the flow or field, and the `reason`
+  ([spec 012](../../specs/012-agent-tools.md)).
 
 ### Reading the contact and writing notes
 

@@ -457,7 +457,8 @@ describe('the rules already there come first (specs/060 V8)', () => {
     });
     const refused = { staged: false, reason: 'not_prospect' };
     expect(answers).toEqual([refused, refused]);
-    expect(lines).toEqual([]);
+    // Refused by the gate before anything looked for the name (specs/012 V11).
+    expect(lines.map(line => line.message)).toEqual(['tool call refused', 'tool call refused']);
   });
 });
 
