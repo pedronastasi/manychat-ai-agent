@@ -83,6 +83,13 @@ may return `reason: "not_named"`: nothing the contact wrote, nor the agent's
 message they are answering, named the value. It too is refused with no request
 and takes no slot of the cap.
 
+When the funnel field lists what proves a stage (`061`), a `set_field` to that
+stage is staged as a claim, and may answer `flowHeld`: the stage's flow goes out
+only if the reply does what the stage says. The claim and its flow keep their
+places under the cap meanwhile. A claim the reply does not show is dropped after
+the reply is written: it is not an action, so `turns.actions` does not hold it,
+and it gives its places back.
+
 When the tenant declares steps (`055`), the result of a `set_field` or
 `send_flow` call that changes the next step carries it as `nextStep`, an `id`
 and a `description`, or `null` when none is left.

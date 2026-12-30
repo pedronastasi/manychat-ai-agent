@@ -76,6 +76,7 @@ Ports-and-adapters (hexagonal). Key boundaries:
 - **ContactReader** (`src/channels/manychat/client.ts`) — port for `get_contact` (specs/024). `ManyChatHttpClient` implements it; `ContactReads` (`src/agent/contact.ts`) bounds it to two reads a turn, 1.5 s each.
 - **FlowSends** (`src/agent/flows.ts`) — sends a flow when the model calls `send_flow` on an inbound turn, so the reply follows it (specs/029, ADR-0019), and keeps when the last one finishes playing, which the reply waits for (specs/030). Every other write is staged on `ActionStage` and performed after the reply (ADR-0010).
 - **Steps of the sale** (`src/agent/tools/steps.ts`) — picks the next step a tenant's `steps` declare from recorded facts, never from a reply's text; `ToolTurn` gathers the facts, the runner tells the model the step, `TurnRecorder` keeps the one proposed in `turns.step` (specs/055).
+- **Claimed stages** (`src/agent/tools/claims.ts`, `src/contracts/config/proven-by.ts`) — a stage listed in the funnel field's `provenBy` is kept, and its tied flow sent, only when the agent's own messages show it. `ActionStage` holds the claim, `settleClaims` settles it on the guarded reply, and `answer()` in the runner writes a reply built on a dropped one again, once (specs/061).
 - **Payment message** (`src/agent/payment-message.ts`, `src/contracts/config/payment-message.ts`) — the message that asks for money, built from the offering's `paymentMethods` and the tenant's `paymentMessage` template. `ToolTurn` says who writes it, `applyGuardrails` puts it in place of all but the model's first message, and a recorded choice of a method with a link sends the payment flow (specs/057).
 - **Registry** (`src/agent/registry.ts`) — the ONLY file that imports provider packages.
 - **Contracts** (`src/contracts/`) — Zod schemas are the source of truth; types are inferred.
@@ -117,7 +118,7 @@ test/
 config/                # Tenant config (gitignored; *.example committed)
 .vitepress/            # Docs site config: allowlist, derived sidebar, link rewriting (specs/014)
 docs/adr/              # Architecture Decision Records (0001–0031)
-specs/                 # Specification documents (000–060)
+specs/                 # Specification documents (000–061)
 evals/golden/          # Golden eval cases (cases.jsonl), conversations (conversations.jsonl, branches.json, conversation-calibration.jsonl)
 packages/create/       # create-manychat-ai-agent: scaffolds a tenant project (specs/035)
 ```

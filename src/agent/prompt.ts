@@ -699,6 +699,12 @@ export function stagedNotice(
   stage: {
     staged: readonly StagedAction[];
     dropped: readonly StagedAction[];
+    /** Stages the reply has yet to show, with the flow each holds back (specs/061). */
+    claims?: readonly {
+      action: StagedAction;
+      held?: { id: string } | undefined;
+      note?: string | undefined;
+    }[];
     /** Flows sent when called (specs/029), with what became of each. */
     sent?: readonly { action: StagedAction; records: readonly { status: string }[] }[];
   },
@@ -732,6 +738,17 @@ export function stagedNotice(
   const link = recorded.some(entry => silentLink(entry.action));
   const stagedLink = stage.staged.some(silentLink);
   const failed = sent.filter(entry => entry.records[0]?.status !== 'performed');
+  // Not one the model sent or staged itself: that one waits for nothing.
+  const own = new Set(
+    [...stage.staged, ...sent.map(entry => entry.action)].flatMap(action =>
+      action.tool === 'send_flow' ? [action.id] : [],
+    ),
+  );
+  const held = (stage.claims ?? []).flatMap(claim =>
+    claim.held && stage.staged.includes(claim.action) && !own.has(claim.held.id)
+      ? [`HELD for ${describeAction(claim.action)}: send_flow ${claim.held.id}. ${claim.note}`]
+      : [],
+  );
   const lines = [
     went.length > 0
       ? `SENT: Already sent to the contact, who receives it before your reply: ${went.map(entry => describeAction(entry.action)).join(', ')}. Your reply follows it; do not repeat what it contains.`
@@ -751,6 +768,7 @@ export function stagedNotice(
       : sent.length > 0
         ? null
         : 'ACTIONS: None of your tool calls were staged.',
+    ...held,
     payment ?? null,
     stagedLink && payment === undefined
       ? 'The payment link flow is silent and sends the contact nothing: put the link of the contact’s offering from the CATALOG in this reply.'

@@ -156,6 +156,10 @@ contact receives it before the reply, and the reply waits for it (`030`).
   as `flowDropped` with the reason, since it was never sent and the stage
   move will not send it again, so the model knows it may still send the flow
   itself on a later turn.
+- **It waits for the reply when the stage does.** For a stage listed in
+  `provenBy` (`061`), the flow is not sent at that point. The result says
+  `flowHeld`, and the flow goes out once the reply is written and shows the
+  stage, still ahead of it, or not at all.
 - **It counts against the cap**, since the model's write caused it, and it is
   recorded with `"origin": "stage"`.
 

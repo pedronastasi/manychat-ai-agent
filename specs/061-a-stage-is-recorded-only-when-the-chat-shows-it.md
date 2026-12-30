@@ -1,5 +1,7 @@
 ---
-status: specified
+status: implemented
+implemented: 2026-12-30
+pr: 390
 constitution: [C3, C4, C5, C6, C7]
 ---
 
@@ -129,8 +131,20 @@ written and before anything is delivered. Until then:
   propose what follows it;
 - the flow tied to the stage (`032`) is **not sent**. The tool result says
   `flowHeld` with the flow's id, and that it goes out before the reply if the
-  reply does what the stage says;
+  reply does what the stage says. It says after the reply on a nudge turn, and
+  leaves the condition out when an earlier message already proves the stage;
 - the stage's event (`027`) stays attached to the write.
+
+A stage the contact is already at, or past, is not a claim: writing it again says
+nothing new, and its proof may have left the window. The claim and the held flow
+keep their places under the per-turn cap until they are settled.
+
+**A payment link sent in the same turn does not wait.** It takes the turn's stage
+writes ahead of it (`029`), and the reply that would prove a claim does not exist
+yet. So a claim goes with it only if an earlier message already proves it. One
+that only the reply proves is not written, because it would land after
+`link_sent` and take the contact back. It is not logged as dropped, and its flow
+and its event are not sent, as for any stage skipped (`027`).
 
 If the claim is proven, the write is staged, and the tied flow is sent, or
 staged on a nudge turn. On an inbound turn the reply waits for it, so the contact
@@ -160,14 +174,18 @@ delivered:
   what the turn really did: no such stage, no such flow, and the right next step.
   It is told that the draft claimed something it did not say, and is shown
   nothing from the draft;
-- the new reply goes through the guardrails, and the claim is settled on it. A
+- the new reply goes through the guardrails, and every claim of the turn is
+  settled again on it: one that only the discarded draft showed is dropped. No
+  held flow goes out before the reply to deliver is known. A
   rewrite that does explain the course proves the stage, which is then recorded
   and its flow sent. Otherwise the claim is dropped for good;
 - its tokens are added to the turn's.
 
 **A rewrite that fails is not a handoff.** If the call fails, or its output
 does not match the schema or carries working notes, the first reply is delivered
-and the claim stays dropped. An abort is rethrown, as in `001` (C7).
+and the claim stays dropped. So it is when the rewrite escalates, by the model's
+choice or a guardrail's: the first call, which had the tools and their results,
+saw no reason to. An abort is rethrown, as in `001` (C7).
 
 This is within C6, which hands off when the agent has no answer it can stand
 behind. Here it has one. The first reply came from a call that succeeded, matched
@@ -194,9 +212,9 @@ is delivered as any late one is (`002`).
 
 ## The record shows what was dropped, never the words
 
-- A dropped claim is logged as `stage not shown`, with the conversation, the
+- A dropped claim is logged once, by the first reply that does not show it, as `stage not shown`, with the conversation, the
   field `id` and the stage, and never any text of the chat (C5).
-- The turn's interventions gain `stage_not_shown`, and `stage_reply_rewritten`
+- The turn's interventions gain `stage_not_shown` at the same moment, and `stage_reply_rewritten`
   when the rewrite is the reply delivered.
 - `turns.actions` holds only what was staged, as today. A dropped claim is not
   an action.
@@ -206,6 +224,10 @@ a stage that is often logged and seldom recorded.
 
 ## What it does not check
 
+- **A price the reader does not recognise.** `findUngroundedPrices` reads a
+  figure of three characters or more after `$`, or before `pesos`, `ARS` or
+  `USD`. An offering whose price is written any other way, as `€300` or `$45`,
+  would never be recorded at a stage with `price`: leave that entry out.
 - **Whether the explanation is good.** A term shows that the subject came up.
   "It is not recorded" holds the word too.
 - **A stage that was skipped.** A later stage still finishes the steps of the

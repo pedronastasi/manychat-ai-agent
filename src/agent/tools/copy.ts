@@ -33,6 +33,11 @@ export const NOT_NAMED_NOTE =
 export const SENT_NOW =
   'The flow is sent when you call this, before your reply: the contact receives it first and your reply follows it. Do not repeat what it contains. The result says whether it went out.';
 
+/** What the model is told of a flow that waits for its reply to be written (specs/061). */
+export const heldNote = ({ shown, afterReply }: { shown: boolean; afterReply: boolean }) =>
+  `The flow is not sent yet. It goes out ${afterReply ? 'after' : 'before'} your reply` +
+  (shown ? '.' : ', and only if your reply does what this stage says.');
+
 export const SILENT =
   'A silent flow sends the contact nothing: write your reply in full, as if it had not been sent.';
 

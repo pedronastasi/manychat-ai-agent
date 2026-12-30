@@ -65,6 +65,11 @@ flow has already gone out, and the outbox worker delivers the reply after it.
   that name each of its values. A write is then refused as `not_named` unless the
   contact wrote one of them, or the agent's message they are answering did
   ([spec 060](../../specs/060-a-choice-is-recorded-only-when-the-chat-shows-it.md)).
+- **A stage can need proof in the chat.** With `provenBy`, a stage is recorded,
+  and its flow sent, only if the agent's own messages show it: a word of the
+  offering's explanation, or its price. A reply that claimed a stage it did not
+  show is written again once
+  ([spec 061](../../specs/061-a-stage-is-recorded-only-when-the-chat-shows-it.md)).
 - **Every action is recorded** on its turn with what became of it, and the next
   turn's history tells the model what it already sent.
 - **A refused call is only in the log.** When a reply announces something the

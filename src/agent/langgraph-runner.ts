@@ -14,7 +14,13 @@ import { AgentReplyForModel, AgentReplyFromModel } from '../contracts/agent.ts';
 import { invalidToolInputText, modelJsonSchema, unknownToolText } from './model-schema.ts';
 import type { ChatModelHandle } from './registry.ts';
 import { PromptedRunner } from './runner.ts';
-import type { AgentUsage, Generated, PreparedTurn, RunnerOptions } from './runner.ts';
+import type {
+  AgentUsage,
+  Generated,
+  PreparedTurn,
+  RewriteReason,
+  RunnerOptions,
+} from './runner.ts';
 import { MAX_STEPS } from './tools.ts';
 
 /**
@@ -93,6 +99,17 @@ export const REWRITE_NOTE =
   'Your draft of this reply put your working notes in a message the contact reads. ' +
   'Write the reply again. Messages hold only what you say to the contact; anything ' +
   'you need to weigh goes in notes.';
+
+/**
+ * Why the reply is asked for again when it did not do what a stage it recorded
+ * says. It quotes nothing from the draft and names no word that would prove the
+ * stage (specs/061 § A reply built on a false claim is written again, once).
+ */
+export const stageRewriteNote = (stages: readonly string[]) =>
+  `Your draft of this reply recorded ${stages.join(' and ')}, and its messages did not do what ` +
+  'that stage says. So the stage was not recorded and no flow was sent with it: do not mention ' +
+  'one. Write the reply again. Either do now what the stage says, or leave it for later, and ' +
+  'propose no step beyond the NEXT STEP note.';
 
 /** The tools as the model sees them: the names, descriptions and schemas `buildTools` produces. */
 function toolDefinitions(tools: AgentTools) {
@@ -240,23 +257,19 @@ export class LangGraphRunner extends PromptedRunner<LangGraphRunnerOptions> {
     return { output: parseReply(reply), usage: sumUsage(responses) };
   }
 
-  protected async rewrite(turn: PreparedTurn): Promise<Generated> {
+  protected async rewrite(turn: PreparedTurn, reason: RewriteReason): Promise<Generated> {
     const { handle } = this;
     const { signal } = turn;
     const schema = modelJsonSchema(AgentReplyForModel);
     // The staged note, as the reply node sees it, so the rewrite knows what
     // already went out and does not offer it again.
-    const notice = turn.tools ? [turn.replyNotice()] : [];
+    const notice = turn.tools ? [turn.replyNotice(reason.kind === 'stage_not_shown')] : [];
+    const note = reason.kind === 'working_notes' ? REWRITE_NOTE : stageRewriteNote(reason.stages);
     const response = (await raceAbort(
       handle.model
         .withConfig(handle.replyFormat(schema))
         .invoke(
-          [
-            handle.systemMessage(turn.system),
-            ...turn.messages,
-            ...notice,
-            new HumanMessage(REWRITE_NOTE),
-          ],
+          [handle.systemMessage(turn.system), ...turn.messages, ...notice, new HumanMessage(note)],
           {
             ...(signal ? { signal } : {}),
             ...(turn.callbacks ? { callbacks: turn.callbacks } : {}),

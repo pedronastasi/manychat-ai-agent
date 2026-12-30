@@ -13,6 +13,17 @@ import type { FlowSends, SendFlowAction } from '../flows.ts';
  */
 export const MAX_ACTIONS_PER_TURN = 8;
 
+export type SetFieldAction = Extract<StagedAction, { tool: 'set_field' }>;
+
+/** A stage the model recorded that the reply has yet to show (specs/061). */
+export interface StageClaim {
+  action: SetFieldAction;
+  /** The flow tied to the stage, not sent until the claim is proven. */
+  held?: SendFlowAction | undefined;
+  /** What the model was told of that flow. */
+  note?: string | undefined;
+}
+
 /** `send_flow intro_course_brochure`, `set_field preferred_shift=evening`. */
 export function describeAction(action: { tool: string; id: string; value?: string | undefined }) {
   return action.value === undefined
@@ -66,6 +77,9 @@ export class ActionStage {
   }[] = [];
   /** Staged and sent entries in the order the model made them, for the record. */
   private readonly order: (StagedAction | { sent: number })[] = [];
+  private readonly claimed: StageClaim[] = [];
+  /** Claims the reply did not show: neither performed, recorded nor counted (specs/061). */
+  private readonly withheld = new Set<StagedAction>();
   /** Flows the cap does not count, being the server's (specs/032, 056). */
   private uncapped = 0;
 
@@ -91,9 +105,68 @@ export class ActionStage {
     return true;
   }
 
-  /** A flow sent this turn counts against the cap as a staged action does. */
+  /**
+   * A flow sent this turn counts against the cap as a staged action does, and
+   * so does one a claim holds, whose place is kept for it (specs/061).
+   */
   private get full(): boolean {
-    return this.accepted.length + this.sentNow.length - this.uncapped >= MAX_ACTIONS_PER_TURN;
+    const held = this.claimed.filter(
+      ({ action, held: flow }) => flow && !this.withheld.has(action) && !this.hasFlow(flow.id),
+    );
+    const taken = this.staged.length + this.sentNow.length + held.length;
+    return taken - this.uncapped >= MAX_ACTIONS_PER_TURN;
+  }
+
+  /** Whether the flow was already staged or sent on this turn, whatever became of it. */
+  hasFlow(id: string): boolean {
+    return [...this.accepted, ...this.sentNow.map(entry => entry.action)].some(
+      action => action.tool === 'send_flow' && action.id === id,
+    );
+  }
+
+  /**
+   * Stages a funnel write that the reply still has to show (specs/061 § A
+   * claimed stage waits for the reply). It counts as staged until `withhold`.
+   */
+  claim(action: SetFieldAction): boolean {
+    const before = this.accepted.length;
+    const staged = this.stage(action);
+    if (this.accepted.length > before) this.claimed.push({ action });
+    return staged;
+  }
+
+  /** Keeps a place for the flow tied to the last claim; false when it is over the cap. */
+  hold(flow: SendFlowAction, note: string): boolean {
+    const claim = this.claimed.at(-1);
+    if (!claim || this.full) {
+      this.overCap.push(flow);
+      return false;
+    }
+    claim.held = flow;
+    claim.note = note;
+    return true;
+  }
+
+  /** The turn's claims, in the order the model made them. */
+  get claims(): readonly Readonly<StageClaim>[] {
+    return this.claimed;
+  }
+
+  /** Gives up the place kept for a claim's flow, which is about to be sent or was not needed. */
+  releaseHeld(claim: Readonly<StageClaim>): void {
+    const own = this.claimed.find(entry => entry.action === claim.action);
+    if (own) own.held = undefined;
+  }
+
+  /** Drops a claim, or puts it back in its own place among the turn's actions. */
+  withhold(action: StagedAction, withheld = true): void {
+    if (withheld) this.withheld.add(action);
+    else this.withheld.delete(action);
+  }
+
+  /** Whether the claim was dropped, or came too late to be written. */
+  isWithheld(action: StagedAction): boolean {
+    return this.withheld.has(action);
   }
 
   /**
@@ -182,7 +255,9 @@ export class ActionStage {
 
   /** In the order the model staged them, which is the order they are performed in. */
   get staged(): readonly StagedAction[] {
-    return this.accepted;
+    return this.withheld.size === 0
+      ? this.accepted
+      : this.accepted.filter(action => !this.withheld.has(action));
   }
 
   get dropped(): readonly StagedAction[] {
@@ -212,7 +287,9 @@ export class ActionStage {
       ...this.order.flatMap(entry =>
         'sent' in entry
           ? this.sentNow[entry.sent]!.records
-          : [recordOf(entry, kept.includes(entry) ? 'staged' : status)],
+          : this.withheld.has(entry)
+            ? []
+            : [recordOf(entry, kept.includes(entry) ? 'staged' : status)],
       ),
       ...this.overCap.map(action => recordOf(action, 'dropped_over_cap')),
     ];

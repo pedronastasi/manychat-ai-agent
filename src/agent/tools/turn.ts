@@ -2,6 +2,7 @@ import { LINK_SENT, PROSPECT } from '../../contracts/config.ts';
 import type { Catalog, Step, Tools } from '../../contracts/config.ts';
 import { isNamed } from '../../contracts/config/named-by.ts';
 import type { StagedAction } from '../../contracts/agent.ts';
+import { statesPrice } from '../prices.ts';
 import { buildPaymentMessage, methodOf } from '../payment-message.ts';
 import type { PaymentMessage, PaymentSetup } from '../payment-message.ts';
 import type { Plugins } from '../../plugins/plugins.ts';
@@ -67,8 +68,17 @@ export interface BuildToolsOptions {
   namingTexts?: readonly string[] | undefined;
   /** Where a refused call is logged, never with the contact's words (specs/012, 060; C5). */
   logger?: RefusalLogger | undefined;
+  /** What a claimed stage is proven against. Absent, only the reply's own words are (specs/061). */
+  proof?: StageProof | undefined;
   /** What the payment message is built from. Absent, the model writes it (specs/057). */
   payment?: PaymentSetup | undefined;
+}
+
+/** Where the proof of a stage is looked for besides the reply (specs/061 § The agent's own messages are the proof). */
+export interface StageProof {
+  catalog: Catalog;
+  /** The agent's earlier messages within the history window. */
+  earlier: readonly string[];
 }
 
 export interface RefusalLogger {
@@ -222,6 +232,54 @@ export class ToolTurn {
     return isNamed(field.namedBy[value] ?? [], this.options.namingTexts ?? []);
   }
 
+  /**
+   * Whether recording this stage is a claim the reply has to show: the tenant
+   * lists what proves it, and the contact is not already there (specs/061).
+   */
+  needsProof(stage: string): boolean {
+    return (
+      Object.hasOwn(this.funnel?.provenBy ?? {}, stage) &&
+      stageIndex(stage) > stageIndex(this.contact.funnelStage)
+    );
+  }
+
+  /**
+   * Whether the agent's own messages show what the stage says, `reply` being
+   * those about to be delivered (specs/061 § The tenant says what proves a
+   * stage). With no offering recorded, every offering has to be explained, and
+   * no price proves anything.
+   */
+  shown(stage: string, reply: readonly string[] = []): boolean {
+    const entry = this.funnel?.provenBy?.[stage];
+    if (!entry) return true;
+    const { catalog, earlier } = this.options.proof ?? { catalog: undefined, earlier: [] };
+    const texts = [...reply, ...earlier];
+    const current = this.turnOffering();
+    const { terms } = entry;
+    if (terms) {
+      const needed = current === undefined ? Object.keys(terms) : [current];
+      return needed.every(id => Object.hasOwn(terms, id) && isNamed(terms[id]!, texts));
+    }
+    const offering = catalog?.offerings.find(({ id }) => id === current);
+    return offering !== undefined && statesPrice(texts, offering);
+  }
+
+  /** Whether the turn's payment-link flow went out, or is staged for after the reply. */
+  paymentLinkOut(): boolean {
+    const id = paymentLinkFlow(this.config)?.id;
+    const isLink = (action: StagedAction) => action.tool === 'send_flow' && action.id === id;
+    return this.stage.staged.some(isLink) || this.paymentLinkSent();
+  }
+
+  /** Whether ManyChat accepted the payment-link flow on this turn, `link_sent` with it. */
+  paymentLinkSent(): boolean {
+    const id = paymentLinkFlow(this.config)?.id;
+    return this.stage.sent.some(
+      ({ action, records }) =>
+        action.tool === 'send_flow' && action.id === id && records[0]?.status === 'performed',
+    );
+  }
+
   /** The payment method staged on this turn, if one was (specs/057). */
   private stagedChoice(): string | undefined {
     const id = paymentMethodField(this.config)?.id;
@@ -274,15 +332,7 @@ export class ToolTurn {
 
   /** Whether the turn sent the payment link's silent flow, or staged it for after the reply. */
   private linkOut(): boolean {
-    const link = paymentLinkFlow(this.config);
-    if (!link?.silent) return false;
-    const isLink = (action: StagedAction) => action.tool === 'send_flow' && action.id === link.id;
-    return (
-      this.stage.staged.some(isLink) ||
-      this.stage.sent.some(
-        ({ action, records }) => isLink(action) && records[0]?.status === 'performed',
-      )
-    );
+    return paymentLinkFlow(this.config)?.silent === true && this.paymentLinkOut();
   }
 
   /**

@@ -299,6 +299,32 @@ These keys turn on the sales funnel of `specs/023-sales-funnel.md`:
   the sale stands. Its `values` must be exactly `new`, `qualifying`, `nurturing`,
   `offered`, `link_sent`, in that order. The stage only moves forward, and the
   agent never writes `link_sent` itself.
+- **`provenBy`** on the funnel field (optional) lists, for a stage, what the
+  agent's own messages must hold before the stage is recorded
+  (`specs/061-a-stage-is-recorded-only-when-the-chat-shows-it.md`):
+
+  ```jsonc
+  "provenBy": {
+    "nurturing": {
+      "terms": {
+        "foundation": ["from scratch"],
+        "weekend-intensive": ["two full days", "one weekend"]
+      }
+    },
+    "offered": { "price": true }
+  }
+  ```
+
+  `terms` needs words for every offering, which any explanation of it uses. A
+  contact with no offering recorded has to hear about all of them. `price` is
+  proven by the offering's price, the total of one of its payment methods or an
+  amount in its description, written with `$`, `pesos`, `ARS` or `USD` and at
+  least three digits. A stage that is not shown is not recorded, its `onStage`
+  flow and its event are not sent, and the reply is written again once when it
+  counted on it. Matching works as for `namedBy`, and the agent never sees the
+  words. Each refusal is logged as `stage not shown`: a stage that is often
+  logged and seldom recorded is missing a word.
+
 - **`role: "payment_link"`** on one flow marks the flow that sends your payment
   link. When it is performed, the server writes the funnel field to
   `link_sent`.
@@ -740,6 +766,11 @@ if its values are not exactly the method ids your offerings use.
 A `namedBy` is refused on the funnel or intent field, or if it leaves a value
 without a term, has a key that is not one of the field's values, has a blank
 term, or lists one term under two values.
+
+A `provenBy` is refused on a field that is not the funnel, with no field marked
+`offering`, for `new`, `link_sent` or a key that is not a stage, or for an entry
+without exactly one of `terms` and `price: true`. Its `terms` must cover exactly
+the catalog's offerings, with no blank term and none under two offerings.
 
 It is also refused if more than one field is marked `funnel`, if a funnel field's
 values are not the five stages in order, or if more than one flow has

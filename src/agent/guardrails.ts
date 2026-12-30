@@ -8,6 +8,7 @@ import {
 import type { Catalog, Rules } from '../contracts/config.ts';
 import { openedBy } from './payment-message.ts';
 import type { PaymentMessage, PaymentSetup } from './payment-message.ts';
+import { digits, PRICE_PATTERN, pricesIn, writtenForms } from './prices.ts';
 import { ACTION_NOTE_LINE, FENCE, FENCE_END, PROMPT_MARKERS } from './prompt.ts';
 
 /**
@@ -526,12 +527,6 @@ export function carriesLink(messages: readonly string[], link: string): boolean 
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Numbers with a currency cue nearby, e.g. "$45.000", "45000 pesos". */
-const PRICE_PATTERN = /(?:\$\s?)([\d][\d.,]{2,})|([\d][\d.,]{2,})\s?(?:pesos|ars|usd)/gi;
-
-/** Digits only, so "45.000", "45,000" and "45000" compare equal. */
-const digits = (value: string) => value.replace(/[.,]/g, '');
-
 /**
  * Flags prices that do not appear in the catalog.
  *
@@ -548,8 +543,6 @@ const digits = (value: string) => value.replace(/[.,]/g, '');
  * gets the whole assertion switched off.
  */
 export function findUngroundedPrices(messages: string[], catalog: Catalog): string[] {
-  const allowed = new Set<string>();
-
   // What each payment method charges is a catalog price too (specs/057).
   const amounts = catalog.offerings.flatMap(({ price, paymentMethods = [] }) => [
     price.amount,
@@ -558,13 +551,6 @@ export function findUngroundedPrices(messages: string[], catalog: Catalog): stri
       ...parts.map(part => part.amount),
     ]),
   ]);
-  for (const amount of amounts) {
-    const major = amount / 100;
-    allowed.add(digits(String(major)));
-    allowed.add(digits(String(amount)));
-    allowed.add(digits(major.toLocaleString('es-AR')));
-    allowed.add(digits(major.toLocaleString('en-US')));
-  }
 
   const prose = [
     ...catalog.offerings.map(offering => offering.description),
@@ -573,9 +559,7 @@ export function findUngroundedPrices(messages: string[], catalog: Catalog): stri
     // (specs/023 § Verification item 6).
     ...catalog.paymentOptions.map(option => option.description),
   ].join(' ');
-  for (const match of prose.matchAll(PRICE_PATTERN)) {
-    allowed.add(digits((match[1] ?? match[2] ?? '').trim()));
-  }
+  const allowed = new Set([...amounts.flatMap(writtenForms), ...pricesIn(prose)]);
 
   const found: string[] = [];
   for (const message of messages) {
