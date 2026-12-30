@@ -33,7 +33,7 @@ jobs:
     # timeout-minutes here: GitHub refuses it on a job that calls a reusable
     # workflow; the shared job stops at 50 minutes.
     if: github.repository == 'pedronastasi/manychat-ai-agent'
-    uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@c04980eb73ade2daa6f49520fc95a64b929da905 # main, 2026-12-30, dev-standards#59
+    uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@835e4d1f89cf59160d1ea5b792c97b4a1f176184 # main, 2026-12-30, dev-standards#65
     permissions: { contents: read, pull-requests: write, checks: write }
     secrets:
       deepseek-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
