@@ -9,12 +9,17 @@ name: DeepSeek Review
 on:
   pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
+  # An answer to a finding, below the pull request or on a line of it.
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
 
-# A push makes a running review stale; cancel it rather than let two reviews
-# of the same PR post side by side.
+# A push makes a running review stale, so it cancels it. A comment waits for the
+# running review to end, and starts none if that one already read it.
 concurrency:
-  group: deepseek-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: deepseek-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -24,10 +29,11 @@ jobs:
     # Same guard as release.yml: a copy of this file in a tenant project has no
     # DEEPSEEK_API_KEY, so it must stay inert there. Fork, draft and bot skips
     # live in the pinned shared workflow; a fork pull request gets no secret on
-    # `pull_request` in any case. No timeout-minutes here: GitHub refuses it on
-    # a job that calls a reusable workflow; the shared job stops at 50 minutes.
+    # `pull_request`, and that workflow reviews none on a comment. No
+    # timeout-minutes here: GitHub refuses it on a job that calls a reusable
+    # workflow; the shared job stops at 50 minutes.
     if: github.repository == 'pedronastasi/manychat-ai-agent'
-    uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@8278ac31f434be825f78431602349986c9483a50 # main, 2026-12-19, dev-standards#38
+    uses: pedronastasi/dev-standards/.github/workflows/deepseek-review.yml@c04980eb73ade2daa6f49520fc95a64b929da905 # main, 2026-12-30, dev-standards#59
     permissions: { contents: read, pull-requests: write, checks: write }
     secrets:
       deepseek-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
