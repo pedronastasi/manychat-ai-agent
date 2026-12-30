@@ -1,0 +1,5 @@
+# One path per line. A comma also separates paths so comments use none.
+# Paths the DeepSeek reviewer never reads: in this repository's reviews or in
+# those of another. Without this file no other repository can read this one:
+# https://github.com/pedronastasi/dev-standards (Reading other repositories)
+# nothing private
