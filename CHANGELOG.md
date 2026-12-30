@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.46.0](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.45.1...v0.46.0) (2026-12-30)
+
+
+### Features
+
+* record a stage only when the chat shows it (spec 061) ([e9575c6](https://github.com/pedronastasi/manychat-ai-agent/commit/e9575c6b8eaccb6928a18ad6839f0f653261c7a9))
+
+
+### Bug Fixes
+
+* never stage a stage's flow twice on a nudge turn (spec 061) ([fecf5bb](https://github.com/pedronastasi/manychat-ai-agent/commit/fecf5bbf39881aeb4bd0472539e296838ed3a0d9))
+* settle every claimed stage on the reply that is delivered (spec 061) ([dc55440](https://github.com/pedronastasi/manychat-ai-agent/commit/dc55440def7d0fdc3794590d41072cdd153611cf))
+* tell the model when a held flow really goes out (spec 061) ([44647d6](https://github.com/pedronastasi/manychat-ai-agent/commit/44647d66a92ea445c1aee44e5264a1c1d59ee3f1))
+
 ## [0.45.1](https://github.com/pedronastasi/manychat-ai-agent/compare/v0.45.0...v0.45.1) (2026-12-29)
 
 
